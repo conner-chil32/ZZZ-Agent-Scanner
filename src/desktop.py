@@ -17,7 +17,7 @@ import dashboard
 import persistent_ocr
 from queue import Queue, Empty
 import json, os, sys, time, traceback, subprocess, tempfile
-import workflow as w
+import agent_workflow as w
 import scanner as s
 import character_keys as ck
 

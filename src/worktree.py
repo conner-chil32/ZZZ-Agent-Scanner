@@ -211,7 +211,7 @@ class WorkTree:
         self.caption.configure(text=summary if self.path else 'Start a scan or choose a JSON file')
 
     def update(self,path,data,notes):
-        from workflow import review_queue
+        from agent_workflow import review_queue
         self.queue=review_queue(data,notes) if data else []
         if self.changed:self.changed()
         if path!=self.path:
