@@ -1,0 +1,322 @@
+{
+  "Astral Voice": {
+    "2_piece": "ATK +10%",
+    "4_piece": "Whenever any squad member enters the field using a Quick Assist, all squad members gain 1 stack of Astral, up to a maximum of 3 stacks, and lasting 15s. Repeated triggers reset the duration. Each stack of Astral increases the DMG dealt by the character entering the field using a Quick Assist by 8%. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_Astral_Voice_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Astral_Voice_S.webp",
+      "A": "disc_drives/Drive_Disc_Astral_Voice_A.webp",
+      "B": "disc_drives/Drive_Disc_Astral_Voice_B.webp"
+    }
+  },
+  "Bloodwing Nocturne": {
+    "2_piece": "Energy Regen +20%",
+    "4_piece": "Grants 30% CRIT DMG and 5% more Daze from attacks. A Stun equipper with at least 50% CRIT Rate grants the squad 8% more Sharp DMG for 25s after using an EX Special Attack or Chain Attack. Triggering again refreshes the duration. Only one instance applies per squad.",
+    "icon": "disc_drives/Drive_Disc_Bloodwing_Nocturne_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Bloodwing_Nocturne_S.webp",
+      "A": "disc_drives/Drive_Disc_Bloodwing_Nocturne_A.webp",
+      "B": "disc_drives/Drive_Disc_Bloodwing_Nocturne_B.webp"
+    }
+  },
+  "Branch & Blade Song": {
+    "2_piece": "CRIT DMG +16%",
+    "4_piece": "When Anomaly Mastery exceeds or equals 115 points, the equipper's CRIT DMG increases by 30%. When any squad member applies Freeze or triggers the Shatter effect on an enemy, the equipper's CRIT Rate increases by 12%, lasting 15s.",
+    "icon": "disc_drives/Drive_Disc_Branch_&_Blade_Song_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Branch_&_Blade_Song_S.webp",
+      "A": "disc_drives/Drive_Disc_Branch_&_Blade_Song_A.webp",
+      "B": "disc_drives/Drive_Disc_Branch_&_Blade_Song_B.webp"
+    }
+  },
+  "Bunny in Wonderland": {
+    "2_piece": "HP +10%",
+    "4_piece": "When the equipper is a Defense character: When the equipper launches an EX Special Attack or any squad member triggers a Defensive Assist or Evasive Assist, all squad members' DMG increases by 6%, stacking up to 3 times, lasting 25s. Stacks decay one at a time, and duration refreshes when gained or decayed. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_Bunny_in_Wonderland_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Bunny_in_Wonderland_S.webp",
+      "A": "disc_drives/Drive_Disc_Bunny_in_Wonderland_A.webp",
+      "B": "disc_drives/Drive_Disc_Bunny_in_Wonderland_B.webp"
+    }
+  },
+  "Chaos Jazz": {
+    "2_piece": "Anomaly Proficiency +30",
+    "4_piece": "Fire DMG and Electric DMG increases by 15%. While off-field, EX Special Attack and Assist Attack DMG increases by 20%. When switching on-field, this buff continues for 5s, and this continuation effect can trigger once every 7.5s.",
+    "icon": "disc_drives/Drive_Disc_Chaos_Jazz_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Chaos_Jazz_S.webp",
+      "A": "disc_drives/Drive_Disc_Chaos_Jazz_A.webp",
+      "B": "disc_drives/Drive_Disc_Chaos_Jazz_B.webp"
+    }
+  },
+  "Chaotic Metal": {
+    "2_piece": "Ether DMG +10%",
+    "4_piece": "Grants 20% CRIT DMG. Whenever a squad member triggers Corruption DMG, gain another 5.5% CRIT DMG for 8s, up to 6 stacks. Triggering again refreshes the duration.",
+    "icon": "disc_drives/Drive_Disc_Chaotic_Metal_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Chaotic_Metal_S.webp",
+      "A": "disc_drives/Drive_Disc_Chaotic_Metal_A.webp",
+      "B": "disc_drives/Drive_Disc_Chaotic_Metal_B.webp"
+    }
+  },
+  "Dawn's Bloom": {
+    "2_piece": "Basic Attack DMG +15%",
+    "4_piece": "Basic Attack DMG rises by 20%. For Attack characters, an EX Special Attack or Ultimate adds another 20% for 25s. Triggering again refreshes the duration.",
+    "icon": "disc_drives/Drive_Disc_Dawn's_Bloom_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Dawn's_Bloom_S.webp",
+      "A": "disc_drives/Drive_Disc_Dawn's_Bloom_A.webp",
+      "B": "disc_drives/Drive_Disc_Dawn's_Bloom_B.webp"
+    }
+  },
+  "Fanged Metal": {
+    "2_piece": "Physical DMG +10%",
+    "4_piece": "Whenever a squad member inflicts Assault on an enemy, the equipper deals 35% additional DMG to the target for 12s.",
+    "icon": "disc_drives/Drive_Disc_Fanged_Metal_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Fanged_Metal_S.webp",
+      "A": "disc_drives/Drive_Disc_Fanged_Metal_A.webp",
+      "B": "disc_drives/Drive_Disc_Fanged_Metal_B.webp"
+    }
+  },
+  "Feathered Fate": {
+    "2_piece": "Anomaly Proficiency +30",
+    "4_piece": "When the equipper enters the battlefield or is switched in as the active character, they gain the following buff: Anomaly Proficiency increases by 50. If the equipper is a Lumiflux character, Attribute Anomaly DMG increases by 15%, lasting 15s. This buff remains active while the equipper is off-field.",
+    "icon": "disc_drives/Drive_Disc_Feathered_Fate_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Feathered_Fate_S.webp",
+      "A": "disc_drives/Drive_Disc_Feathered_Fate_A.webp",
+      "B": "disc_drives/Drive_Disc_Feathered_Fate_B.webp"
+    }
+  },
+  "Freedom Blues": {
+    "2_piece": "Anomaly Proficiency +30",
+    "4_piece": "When an EX Special Attack hits an enemy, reduce the target's Anomaly Buildup RES to the equipper's Attribute by 20% for 8s. This effect does not stack with others of the same attribute.",
+    "icon": "disc_drives/Drive_Disc_Freedom_Blues_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Freedom_Blues_S.webp",
+      "A": "disc_drives/Drive_Disc_Freedom_Blues_A.webp",
+      "B": "disc_drives/Drive_Disc_Freedom_Blues_B.webp"
+    }
+  },
+  "Hormone Punk": {
+    "2_piece": "ATK +10%",
+    "4_piece": "Upon becoming the active character in combat, the equipper's ATK increases by 25% for 10s. This effect can trigger once every 20s.",
+    "icon": "disc_drives/Drive_Disc_Hormone_Punk_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Hormone_Punk_S.webp",
+      "A": "disc_drives/Drive_Disc_Hormone_Punk_A.webp",
+      "B": "disc_drives/Drive_Disc_Hormone_Punk_B.webp"
+    }
+  },
+  "Inferno Metal": {
+    "2_piece": "Fire DMG +10%",
+    "4_piece": "Upon hitting a Burning enemy, the equipper's CRIT Rate is increased by 28% for 8s.",
+    "icon": "disc_drives/Drive_Disc_Inferno_Metal_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Inferno_Metal_S.webp",
+      "A": "disc_drives/Drive_Disc_Inferno_Metal_A.webp",
+      "B": "disc_drives/Drive_Disc_Inferno_Metal_B.webp"
+    }
+  },
+  "King of the Summit": {
+    "2_piece": "Increases Daze of attacks by 6%",
+    "4_piece": "When the equipper is a Stun character and uses an EX Special Attack or Chain Attack, increases CRIT DMG of all squad members by 15%, and when the equipper's CRIT Rate is more than or equal to 50%, further increases CRIT DMG by 15%, lasting 15s. Repeated triggers reset the duration. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_King_of_the_Summit_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_King_of_the_Summit_S.webp",
+      "A": "disc_drives/Drive_Disc_King_of_the_Summit_A.webp",
+      "B": "disc_drives/Drive_Disc_King_of_the_Summit_B.webp"
+    }
+  },
+  "Monument of the Star": {
+    "2_piece": "DEF +16%",
+    "4_piece": "The equipper's CRIT Rate increases by 12%. When the equipper deals Fire Sharp DMG, they ignore 20% of the enemy's DEF.",
+    "icon": "disc_drives/Drive_Disc_Monument_of_the_Star_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Monument_of_the_Star_S.webp",
+      "A": "disc_drives/Drive_Disc_Monument_of_the_Star_A.webp",
+      "B": "disc_drives/Drive_Disc_Monument_of_the_Star_B.webp"
+    }
+  },
+  "Moonlight Lullaby": {
+    "2_piece": "Energy Regen +20%",
+    "4_piece": "When the equipper is a Support character and uses an EX Special Attack or Ultimate, the DMG dealt by all squad members increases by 18% for 25s. Repeated triggers reset the duration. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_Moonlight_Lullaby_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Moonlight_Lullaby_S.webp",
+      "A": "disc_drives/Drive_Disc_Moonlight_Lullaby_A.webp",
+      "B": "disc_drives/Drive_Disc_Moonlight_Lullaby_B.webp"
+    }
+  },
+  "Notes From the Chained": {
+    "2_piece": "Ice DMG +10%.",
+    "4_piece": "When the equipper triggers Abloom, their Anomaly Proficiency increases by 48 for 30s; repeated triggers reset the duration. When the equipper triggers a Freeze effect, their All-Attribute Anomaly DMG and Disorder DMG increase by 16% for 30s; repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_Notes_From_the_Chained_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Notes_From_the_Chained_S.webp",
+      "A": "disc_drives/Drive_Disc_Notes_From_the_Chained_A.webp",
+      "B": "disc_drives/Drive_Disc_Notes_From_the_Chained_B.webp"
+    }
+  },
+  "Phaethon's Melody": {
+    "2_piece": "Anomaly Mastery +8%.",
+    "4_piece": "When any squad member uses an EX Special Attack, the equipper's Anomaly Proficiency increases by 45 for 8s. If the character using the EX Special Attack is not the equipper, the equipper's Ether DMG is increased by 25%.",
+    "icon": "disc_drives/Drive_Disc_Phaethon's_Melody_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Phaethon's_Melody_S.webp",
+      "A": "disc_drives/Drive_Disc_Phaethon's_Melody_A.webp",
+      "B": "disc_drives/Drive_Disc_Phaethon's_Melody_B.webp"
+    }
+  },
+  "Polar Metal": {
+    "2_piece": "Ice DMG +10%",
+    "4_piece": "Increase the DMG of Basic Attack and Dash Attack by 20%. When any squad member inflicts Freeze or Shatter, this effect increases by an additional 20% for 12s.",
+    "icon": "disc_drives/Drive_Disc_Polar_Metal_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Polar_Metal_S.webp",
+      "A": "disc_drives/Drive_Disc_Polar_Metal_A.webp",
+      "B": "disc_drives/Drive_Disc_Polar_Metal_B.webp"
+    }
+  },
+  "Proto Punk": {
+    "2_piece": "Increases Shield effect by 15%.",
+    "4_piece": "When any squad member triggers a Defensive Assist or Evasive Assist, all squad members deal 15% increased DMG, lasting 10s. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_Proto_Punk_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Proto_Punk_S.webp",
+      "A": "disc_drives/Drive_Disc_Proto_Punk_A.webp",
+      "B": "disc_drives/Drive_Disc_Proto_Punk_B.webp"
+    }
+  },
+  "Puffer Electro": {
+    "2_piece": "PEN Ratio +8%",
+    "4_piece": "Ultimate DMG increases by 20%. Launching an Ultimate increases the equipper's ATK by 15% for 12s.",
+    "icon": "disc_drives/Drive_Disc_Puffer_Electro_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Puffer_Electro_S.webp",
+      "A": "disc_drives/Drive_Disc_Puffer_Electro_A.webp",
+      "B": "disc_drives/Drive_Disc_Puffer_Electro_B.webp"
+    }
+  },
+  "Shadow Harmony": {
+    "2_piece": "The DMG of Aftershocks and Dash Attacks is increased by 15%.",
+    "4_piece": "Upon hitting an enemy with an Aftershock or Dash Attack, if the DMG dealt aligns with the equipper's attribute, the equipper gains 1 stack of a buff effect, at most once per use of a skill. For each stack, the equipper's ATK increases by 4%, and CRIT Rate increases by 4%. The effect can stack up to 3 times and lasts for 15s. Repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_Shadow_Harmony_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Shadow_Harmony_S.webp",
+      "A": "disc_drives/Drive_Disc_Shadow_Harmony_A.webp",
+      "B": "disc_drives/Drive_Disc_Shadow_Harmony_B.webp"
+    }
+  },
+  "Shining Aria": {
+    "2_piece": "Ether DMG +10%",
+    "4_piece": "When the equipper's Basic Attack hits an enemy, their Anomaly Proficiency increases by 36, lasting 8s. Repeated triggers reset the duration. When any enemy on the field is stunned, the equipper's DMG increases by 25% for 18s. Repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_Shining_Aria_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Shining_Aria_S.webp",
+      "A": "disc_drives/Drive_Disc_Shining_Aria_A.webp",
+      "B": "disc_drives/Drive_Disc_Shining_Aria_B.webp"
+    }
+  },
+  "Shockstar Disco": {
+    "2_piece": "Impact +6%",
+    "4_piece": "Basic Attacks, Dash Attacks, and Dodge Counters inflict 20% more Daze to the main target.",
+    "icon": "disc_drives/Drive_Disc_Shockstar_Disco_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Shockstar_Disco_S.webp",
+      "A": "disc_drives/Drive_Disc_Shockstar_Disco_A.webp",
+      "B": "disc_drives/Drive_Disc_Shockstar_Disco_B.webp"
+    }
+  },
+  "Soul Rock": {
+    "2_piece": "DEF +16%",
+    "4_piece": "Upon receiving an enemy attack and losing HP, the equipper takes 40% less DMG for 2.5s. This effect can trigger once every 15s.",
+    "icon": "disc_drives/Drive_Disc_Soul_Rock_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Soul_Rock_S.webp",
+      "A": "disc_drives/Drive_Disc_Soul_Rock_A.webp",
+      "B": "disc_drives/Drive_Disc_Soul_Rock_B.webp"
+    }
+  },
+  "Swing Jazz": {
+    "2_piece": "Energy Regen +20%",
+    "4_piece": "Launching a Chain Attack or Ultimate increases all squad members' DMG by 15% for 12s. Passive effects of the same name do not stack.",
+    "icon": "disc_drives/Drive_Disc_Swing_Jazz_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Swing_Jazz_S.webp",
+      "A": "disc_drives/Drive_Disc_Swing_Jazz_A.webp",
+      "B": "disc_drives/Drive_Disc_Swing_Jazz_B.webp"
+    }
+  },
+  "The Sky Ablaze": {
+    "2_piece": "Ether DMG +10%.",
+    "4_piece": "When the equipper is an Ether attribute Agent, their CRIT DMG increases by 30%. When the equipper uses an EX Special Attack or Ultimate, their ATK increases by 10% for 30s. Repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_The_Sky_Ablaze_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_The_Sky_Ablaze_S.webp",
+      "A": "disc_drives/Drive_Disc_The_Sky_Ablaze_A.webp",
+      "B": "disc_drives/Drive_Disc_The_Sky_Ablaze_B.webp"
+    }
+  },
+  "Thorned Rose": {
+    "2_piece": "DEF +16%",
+    "4_piece": "The equipper's DMG increases by 15%. When the equipper's initial DEF is at least 1000/1800, CRIT Rate increases by 8/16%.",
+    "icon": "disc_drives/Drive_Disc_Thorned_Rose_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Thorned_Rose_S.webp",
+      "A": "disc_drives/Drive_Disc_Thorned_Rose_A.webp",
+      "B": "disc_drives/Drive_Disc_Thorned_Rose_B.webp"
+    }
+  },
+  "Thunder Metal": {
+    "2_piece": "Electric DMG +10%",
+    "4_piece": "As long as an enemy in combat is Shocked, the equipper's ATK is increased by 28%.",
+    "icon": "disc_drives/Drive_Disc_Thunder_Metal_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Thunder_Metal_S.webp",
+      "A": "disc_drives/Drive_Disc_Thunder_Metal_A.webp",
+      "B": "disc_drives/Drive_Disc_Thunder_Metal_B.webp"
+    }
+  },
+  "White Water Ballad": {
+    "2_piece": "Physical DMG +10%",
+    "4_piece": "When the equipper is within any Ether Veil, their CRIT Rate increases by 10%. After leaving the Ether Veil, this buff remains for 15s. If the equipper is an Attack character, activating an Ether Veil or extending an Ether Veil's duration increases their CRIT Rate by 10% and ATK by 10% for 30s. Repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_White_Water_Ballad_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_White_Water_Ballad_S.webp",
+      "A": "disc_drives/Drive_Disc_White_Water_Ballad_A.webp",
+      "B": "disc_drives/Drive_Disc_White_Water_Ballad_B.webp"
+    }
+  },
+  "Woodpecker Electro": {
+    "2_piece": "CRIT Rate +8%",
+    "4_piece": "Landing a critical hit on an enemy with a Basic Attack, Dodge Counter, or EX Special Attack increases the equipper's ATK by 9% for 6s. The buff duration for different skills are calculated separately.",
+    "icon": "disc_drives/Drive_Disc_Woodpecker_Electro_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Woodpecker_Electro_S.webp",
+      "A": "disc_drives/Drive_Disc_Woodpecker_Electro_A.webp",
+      "B": "disc_drives/Drive_Disc_Woodpecker_Electro_B.webp"
+    }
+  },
+  "Wuthering Salon": {
+    "2_piece": "Wind DMG +10%.",
+    "4_piece": "When the equipper uses an EX Special Attack, their Anomaly Proficiency increases by 25, stacking up to 2 times, and lasting 40s; repeated triggers reset the duration. When the equipper triggers Windswept, their DMG increases by 18% for 40s. Repeated triggers reset the duration.",
+    "icon": "disc_drives/Drive_Disc_Wuthering_Salon_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Wuthering_Salon_S.webp",
+      "A": "disc_drives/Drive_Disc_Wuthering_Salon_A.webp",
+      "B": "disc_drives/Drive_Disc_Wuthering_Salon_B.webp"
+    }
+  },
+  "Yunkui Tales": {
+    "2_piece": "HP +10%",
+    "4_piece": "When using EX Special Attack, Chain Attack, or Ultimate, CRIT Rate increases by 4%, stacking up to 3 times and lasting 15s. Repeated triggers reset the duration. When having 3 stacks of this effect, Sheer DMG increases by 10%.",
+    "icon": "disc_drives/Drive_Disc_Yunkui_Tales_Icon.webp",
+    "ranks": {
+      "S": "disc_drives/Drive_Disc_Yunkui_Tales_S.webp",
+      "A": "disc_drives/Drive_Disc_Yunkui_Tales_A.webp",
+      "B": "disc_drives/Drive_Disc_Yunkui_Tales_B.webp"
+    }
+  }
+}

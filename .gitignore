@@ -1,0 +1,13 @@
+.build-env/
+.venv/
+__pycache__/
+*.pyc
+*.spec
+build/
+dist/
+release/
+*.log
+captures/
+characters*.json
+*review*.json
+*.backup.json
