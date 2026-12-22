@@ -1,0 +1,109 @@
+# User guide
+
+- [Scanning](#scanning)
+- [Manual review](#manual-review)
+- [Dashboard and build viewer](#dashboard-and-build-viewer)
+- [Settings](#settings)
+- [Files](#files)
+- [Speed and timing](#speed-and-timing)
+- [Troubleshooting](#troubleshooting)
+
+For installation, see the [README](../README.md). For the W-Engine catalog, see [Catalog-README.txt](../src/Catalog-README.txt).
+
+## Scanning
+
+| Mode | What it does |
+| --- | --- |
+| **New scan** | Scans the roster in order into a new timestamped folder. Leave the limit blank for all visible agents. |
+| **Retry flagged** | Rechecks flagged readings in an existing export. Confirmed empty slots are skipped. It cannot find wrong values that were never flagged. |
+| **Update by name** | Refreshes the agents you check. An incomplete result needs your approval before it replaces the saved build. |
+| **Manual review** | Corrects flagged values using saved screenshots, without a browser or OCR. |
+
+Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
+
+In **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
+
+### Pause, stop and close
+
+- **Pause** takes effect once the current agent is saved. You can then review flags and resume. Keep the browser on its current page. A long pause can let the login expire.
+- **Stop safely** ends the scan between operations and keeps saved progress.
+- **Closing the window** also stops the scan, then waits for the browser and OCR to exit.
+
+If you edit an agent that is still waiting for an update, the scanner skips its refresh to protect your changes.
+
+## Manual review
+
+Review opens after a scan if anything is flagged. Select an item on the left and compare it with its screenshot. **Save & next** saves only the tab you are viewing, and leaving the editor discards unsaved edits.
+
+- **Edit fields**: enter one stat per line. For agents use `hp = 25682` or `crit_rate = 14.6`. For equipment use `DEF = 30` or `DEF = 4.8%`. For skins use `Full outfit name = owned` or `= locked`.
+- **Paste / edit JSON**: replace the displayed section, keeping its field names.
+- **Mark missing**: confirm that a slot is empty.
+- **Keep flagged**: skip the item for now. **Finish later** closes the editor and keeps pending items.
+- **Build preview**: resolve the agent's other flags first, then save the whole build. **Keep old build** discards the update.
+
+A `card_N` name means the agent could not be identified. Enter the correct name when editing its details. Leave Potential Vision blank if the agent does not have it, and use 0 for `0/6`.
+
+## Dashboard and build viewer
+
+Click an agent to open their build. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
+
+In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
+
+**Scan setup** opens the modes, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
+
+| Color | Status |
+| --- | --- |
+| Green | Complete |
+| Blue | Scanning |
+| Gray | Pending |
+| Amber | Review |
+| Red | Failed |
+
+## Settings
+
+- **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
+- **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
+- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages.
+- **Background browser**: scan without a visible window. The app opens one if you need to sign in.
+- **OCR threads**: 1–16. More threads use more memory and are not always faster.
+
+The account, background browser and OCR threads are locked during a scan.
+
+To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
+
+## Files
+
+New scans are saved beside the application by default, or in `src/` when running from source.
+
+| File | Purpose |
+| --- | --- |
+| `characters.json` | Your export |
+| `characters.json.<number>.bak` | Copy of an existing export from before its first change |
+| `characters.json.review.json` | Pending flags and builds. Keep it beside the export. |
+| `characters-timing-*.json` | Timing report for one run |
+| Numbered and `review-*` folders | Screenshots kept for review |
+
+Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentScanner` on Linux:
+
+| Item | Purpose |
+| --- | --- |
+| `BrowserProfile` | HoYoLAB login. Never share it. |
+| `dashboard.json` | Preferences, including your UID and region. Delete it while the app is closed to reset them. |
+| `Portraits` | Cached portraits |
+| `last-full-<count>.seconds` | Previous full-scan time, for comparison |
+
+Back up `w_engine_lookup.json` and `w_engines` if you have edited the catalog, and extract each new version to its own folder.
+
+## Speed and timing
+
+The estimate appears after the first agent and adjusts as the scan continues. **Timing** shows where the time went, by activity and by agent. Sign-in and manual pauses are excluded.
+
+In the timing report, only `seconds` and `percent` add up to the total. The `overlap` values describe work that ran at the same time and are already included. To see whether more OCR threads might help, check **Waiting for equipment OCR**.
+
+## Troubleshooting
+
+- **The app does not start**: check `AgentScanner-startup.log` in your home folder (packaged builds only).
+- **Tesseract is not found when running from source**: install Tesseract 5 with English data. The app can offer to install it through winget or let you locate it.
+- **The log says "Using standard Tesseract"**: the faster OCR library could not load. Scanning still works. On Windows, use a Tesseract build that includes its DLL and matches Python's architecture.
+- **The roster is not detected**: check your UID and region in Settings. Also check that the page is in English, unfiltered and fully visible.
+- **A scan was interrupted**: saved agents are kept. Open the export in **Manual review**, or use **Update by name** for the affected agents.

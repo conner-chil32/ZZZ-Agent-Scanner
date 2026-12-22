@@ -1,0 +1,46 @@
+# Changelog
+
+Notable changes to Agent Scanner, condensed from the original release notes.
+
+## Unreleased
+
+- Reorganized the source into the `agent_scanner` package. Exports are unchanged.
+- The scanner no longer opens a fixed HoYoLAB account. The app asks for your UID and region on first launch, and Settings can change them.
+- Rewrote the README and added a user guide and build guide.
+
+## 4.26
+
+- Remielle no longer needs an elemental damage bonus to pass checks.
+
+## 4.25
+
+- Equipment capture waits for a stable popup and skips redundant frames.
+- Sheer Force needs a matching label. Impossible PEN ratios and missing damage bonuses are flagged.
+- Ye Shunguang has no Potential Vision field.
+
+## 4.20–4.24
+
+- Added detail views for W-Engines, Drive Discs, and stats and skills, with Overclock previews.
+- Added a catalog alias for Dreamilit Hearth.
+- Improved Mindscape artwork, including framing for Miyabi, and dashboard spacing.
+
+## 4.10–4.19
+
+- Added the build viewer and shared W-Engine catalog.
+- Added local Drive Disc data, which shortens OCR for known sets.
+- Added themed window controls, artwork for all known agents, and rotating covers and slides.
+- Reworked scan setup with task instructions and a searchable agent list.
+
+## 4.0–4.4
+
+- Reduced screenshot work by capturing only the area needed.
+- Added the work tree, dashboard styles, background browser and saved preferences.
+- Added Mindscapes, Potential Vision and skins to exports.
+- Improved dashboard responsiveness during scans.
+
+## 3.3–3.9
+
+- Added name search, parallel OCR and persistent OCR workers.
+- Added elapsed time, estimates and timing reports.
+- Added pause and resume, and safe shutdown.
+- Added Wind DMG Bonus.

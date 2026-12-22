@@ -1,31 +1,132 @@
-# AgentScanner 4.26 portable builds
+# ZZZ Agent Scanner
 
-This is a builder project. Give recipients the platform archive produced in release/, keeping its contents together. No Python setup is needed on their machines. The browser and OCR runtime make these archives large.
+**Export your Zenless Zone Zero roster to JSON, and show it off.**
 
-## Build both releases without installing Python locally
+> This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
 
-1. Extract the builder ZIP. In GitHub Desktop create a new repository. Copy the contents of the extracted folder into its root. Check that .github/workflows/build.yml, src/, tools/ and build.py are at the top level. Commit the files and publish the repository privately. Only upload material you have permission to host.
-2. On GitHub open Actions → Build AgentScanner → Run workflow. Select your default branch and run. The two jobs build on Windows Server 2022 and Ubuntu 24.04 x64.
-3. Open the run and check both jobs passed. Under Artifacts download AgentScanner-4.26-Windows-x64.zip and AgentScanner-4.26-Linux-x64.tar.gz. Share these files as they are. Keep the Linux tarball intact to preserve permissions.
-4. Before wider distribution, try a full scan and catalog edit on a clean desktop of each target OS. The automated checks use a local page and do not sign into your account.
+Agent Scanner opens your HoYoLAB Battle Records page in a real browser, visits each agent, and reads the page using its text and local OCR. The result is one structured `characters.json` file, plus a desktop dashboard for browsing your builds. You sign in to HoYoLAB yourself in the browser window. OCR and exports stay on your computer.
 
-For updates, commit your revised source and rerun the workflow. Use a clean copy of src. Never commit account data, exports, captures or a browser profile. The workflow does not publish releases.
+This is an unofficial fan project. It is not affiliated with or endorsed by HoYoverse.
 
-## Local alternative
+## What it captures
 
-Build on the target OS using x64 Python 3.12 with Tk and internet access. Use a short, writable build path. Local builds replace dist/AgentScanner and the matching release archive. Keep personal files elsewhere.
+- **Agents**: level, stats, skill levels, Mindscapes, Potential Vision and owned or locked skins
+- **W-Engines**: name, level, stats, effect and Overclock level
+- **Drive Discs**: set, slot, level, main stat, substats and active set bonuses
 
-- Windows — Install Python with the py launcher and Tesseract 5 x64 with its DLLs. Double-click Build-Windows.bat. For a custom installation set TESSERACT_CMD to the full path of tesseract.exe before running. The kit includes English OCR data as a fallback.
-- Ubuntu 24.04 desktop — Run the commands below from the project folder. The optional --install-browser-deps flag requests administrator access for Chromium system libraries. On later builds run bash build-linux.sh.
+The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes artwork for them.
 
-```sh
-sudo apt update
-sudo apt install python3-venv python3-tk tesseract-ocr tesseract-ocr-eng xvfb xauth
-bash build-linux.sh --install-browser-deps
+## Features
+
+- **Four modes**: scan the whole roster, retry flagged readings, update selected agents, or review by hand
+- **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
+- **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
+- **Build viewer**: agent cards with stats, gear and Overclock previews in three styles (Cover Story, Random Play and Night Signal)
+- **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
+
+## Getting started
+
+### Portable build
+
+Packages are built for **Windows 10/11 x64** and **Ubuntu 24.04 desktop x64**. They include Python, Chromium and Tesseract, so there is nothing else to install.
+
+1. Get a package from someone who has built one, or [build it yourself](docs/building.md).
+2. Extract the whole archive to a new folder you can write to.
+3. Run `AgentScanner.exe` on Windows or `./AgentScanner` on Linux. The Windows build is unsigned, so Windows may show a warning.
+
+### From source on Windows
+
+Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the `py` launcher, and Tesseract OCR 5 with English data. Then double-click `src/Start.bat`. The first launch installs the remaining dependencies and Chromium.
+
+### Your first scan
+
+1. Enter your UID and region when the app first opens. You can change them later in **Settings**.
+2. Choose **New scan** and an output folder. Enter a small agent limit for a quick test.
+3. Start the scan and sign in to your own HoYoLAB account when asked. Keep the site in English with the roster unfiltered.
+4. Review anything the scanner flagged. Your export is `characters.json` in a new `scan-…` folder.
+
+The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
+
+## Export format
+
+Exports are plain JSON, ready for use in showcase sites, build calculators and spreadsheets. This shortened example uses made-up values:
+
+```json
+{
+  "characters": {
+    "ellen": {
+      "level": 60,
+      "stats": { "hp": 11000, "atk": 2900, "crit_rate": 60.2 },
+      "skills": { "basic_attack": 11, "core_skill": 6 },
+      "mindscapes": 0,
+      "skins": {},
+      "set_effects": { "Woodpecker Electro": { "pieces": 4, "active": [2, 4] } },
+      "equipment": {
+        "engine": { "name": "Deep Sea Visitor", "level": 60, "overclock": 1 },
+        "upper_left": {
+          "name": "Woodpecker Electro",
+          "slot": 1,
+          "level": 15,
+          "base_stats": [{ "name": "HP", "value": 2200, "percent": false }]
+        }
+      }
+    }
+  },
+  "disc_sets": {
+    "Woodpecker Electro": { "2_piece": "…", "4_piece": "…" }
+  }
+}
 ```
 
-## Checks and limitations
+An empty slot is `{"status": "missing"}`. Entries with `unread_fields` or a `status` of `review` still need checking.
 
-The builder checks bundled OCR, equipment icons, dashboard and catalog startup, then Chromium in visible and headless modes before creating the archive. Check the build log and AgentScanner-startup.log in the home directory on failure. Use only the output of a successful build.
+## Known limitations
 
-Linux targets Ubuntu 24.04 desktop x64. Older distributions, minimal installations, ARM and non-glibc systems are outside this build target. The package relies on desktop system libraries. Windows binaries are unsigned. See Read-Me.txt for user instructions and Notices.txt before redistribution. The original src/README.txt covers the legacy source launcher.
+- Only the English HoYoLAB page is supported.
+- Only agents visible when the roster first opens are counted.
+- The scanner depends on HoYoLAB's page layout, so a site redesign can break it until it is updated.
+
+## Privacy
+
+Your browser profile, preferences and portrait cache are stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentScanner` on Linux. The browser profile contains your HoYoLAB login. **Never share or commit it.** Exports can contain account details, so check them before posting.
+
+## Project layout
+
+```text
+build.py                 Portable package builder
+docs/                    User guide and build instructions
+tools/                   English OCR data for Windows builds
+src/
+  launch.py              Entry point for the app, catalog and self-test
+  agent_scanner/
+    paths.py             Every file and folder location
+    self_test.py         Offline check run on each packaged build
+    gamedata/            Agent, W-Engine and Drive Disc lookups
+    scanning/            Browser control, OCR, parsing, review and export
+    catalog/             W-Engine catalog builder and editor
+    ui/                  Tkinter dashboard, build viewer and dialogs
+  agents/, disc_drives/, w_engines/, …   Artwork and reference data
+```
+
+Asset folders stay directly under `src/` because `build.py` copies them from there.
+
+## Contributing
+
+Bug reports and pull requests are welcome, especially for new agents, W-Engines and layout changes on HoYoLAB. A few conventions:
+
+- `gamedata` and `scanning` must not import from `ui` or `catalog`.
+- Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
+- To add an agent, add its key to `gamedata/character_keys.py` and its artwork to `src/agents/<key>/`.
+- When releasing, update the version in both `src/agent_scanner/__init__.py` and `build.py`.
+
+Run the self-test from `src/` before opening a pull request. It needs Tesseract, and does not sign in or scan an account:
+
+```sh
+python launch.py --self-test
+```
+
+Never commit exports, captures or browser profiles.
+
+## Credits and notices
+
+Game names and artwork belong to their respective owners. See [Notices.txt](Notices.txt) for third-party components, and check asset permissions before redistributing a build. Past changes are in the [changelog](CHANGELOG.md).

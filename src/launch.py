@@ -3,19 +3,16 @@ import multiprocessing
 import sys
 
 def main():
-    from portable_runtime import configure
+    from agent_scanner.paths import configure
     configure()
     if '--self-test' in sys.argv:
-        from bundle_test import check
+        from agent_scanner.self_test import check
         check()
     elif '--catalog' in sys.argv:
-        import tkinter as tk
-        from app import App
-        root = tk.Tk()
-        catalog = App(root)
-        root.mainloop()
+        from agent_scanner.catalog import app
+        app.main()
     else:
-        import desktop
+        from agent_scanner.ui import desktop
         desktop.main()
 
 if __name__ == '__main__':
