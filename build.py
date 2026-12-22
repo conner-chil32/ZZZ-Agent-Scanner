@@ -130,8 +130,9 @@ def archive():
     if WIN:
         path=RELEASE/(LABEL+'.zip')
         with zipfile.ZipFile(path,'w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+            # No top-level folder: Windows "Extract All" already creates one.
             for f in APP.rglob('*'):
-                if f.is_file():z.write(f,Path(LABEL)/f.relative_to(APP))
+                if f.is_file():z.write(f,f.relative_to(APP))
     else:
         path=RELEASE/(LABEL+'.tar.gz')
         with tarfile.open(path,'w:gz',compresslevel=5) as z:z.add(APP,arcname=LABEL)

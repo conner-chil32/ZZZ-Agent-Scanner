@@ -56,7 +56,9 @@ class Item:
             star=str(item.get(field))
             if star in self.levels:self.equipped=star;break
         matches=[i for i,t in self.levels.items() if normalized(t)==normalized(self.saved) and '?' not in t]
-        if not self.equipped and len(matches)==1:self.equipped=matches[0]
+        if not self.equipped and not self.disc:
+            level=engine_catalog.overclock(item)
+            if level:self.equipped=str(level)
         self.options=list(sorted(self.levels))
         if self.saved and not matches:self.options.insert(0,'Saved')
         self.selected='Saved' if 'Saved' in self.options else self.equipped or next(iter(self.options),None)

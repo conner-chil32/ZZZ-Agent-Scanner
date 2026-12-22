@@ -1,4 +1,4 @@
-import disc_catalog
+import disc_catalog, engine_catalog
 import performance as perf
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import local
@@ -154,6 +154,7 @@ class Session:
                     for stat in v['base_stats']+v[sub]:
                         if not stat.get('name') or not isinstance(stat.get('value'),(int,float)) or type(stat.get('percent'))!=bool:raise ValueError('Check each stat name, value and percentage.')
                     if engine and not v.get('effect'):raise ValueError('Enter the W-Engine effect.')
+                    if engine:engine_catalog.save_overclock(v)
                     if not engine:
                         v['name'],item=disc_catalog.find(v['name'])
                         desc=disc_catalog.effects(item) if item else {'status':'review','2_piece':'','4_piece':''}

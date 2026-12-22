@@ -1,5 +1,6 @@
 """Reload the shared catalog on the next lookup after an editor save."""
 import json
+import re
 from pathlib import Path
 from threading import Lock
 
@@ -29,6 +30,26 @@ def find(name):
         match=index.get(key(name.rstrip()[:-2]))
     if not match and key(name)=='dreamilithearth':match=index.get('dreamlithearth')
     return match or (name,{})
+
+def overclock(item):
+    """Overclock level 1-5 whose catalog effect matches the saved text, or None if unclear."""
+    saved=item.get('effect') or ''
+    levels={}
+    for level,info in (find(item.get('name'))[1].get('overclock') or {}).items():
+        effect=info.get('effect') if isinstance(info,dict) else None
+        if str(level) in ('1','2','3','4','5') and effect and '?' not in effect:
+            levels[int(level)]=effect
+    # Only the numbers change between levels. Fall back to them if OCR or wording differs.
+    text=lambda t:re.sub(r'[^a-z0-9.%]+','',t.casefold())
+    numbers=lambda t:re.findall(r'\d+(?:\.\d+)?%?',t)
+    for view in (text,numbers):
+        matches=[level for level,effect in levels.items() if view(effect)==view(saved)]
+        if len(matches)==1:return matches[0]
+    return None
+
+def save_overclock(item):
+    level=overclock(item)
+    if level:item['overclock']=level
 
 def apply(item):
     name,entry=find(item.get('name'))

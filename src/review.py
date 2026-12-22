@@ -1,5 +1,6 @@
 import performance as perf
 import character_keys as ck
+import engine_catalog
 """Targeted repair for compact scanner exports."""
 import json, os, tempfile, time
 from pathlib import Path
@@ -27,6 +28,10 @@ class File:
         self.data=ck.convert(json.loads(self.raw.decode('utf-8-sig')))
         if not isinstance(self.data.get('disc_sets'),dict) or not isinstance(self.data.get('characters'),dict):
             raise ValueError('Select a compact scanner export from v2.8 or later.')
+        # Exports from earlier versions have the effect text but no Overclock level.
+        for c in self.data['characters'].values():
+            engine=(c.get('equipment') or {}).get('engine')
+            if isinstance(engine,dict) and 'overclock' not in engine:engine_catalog.save_overclock(engine)
         self.backup=None
 
     @perf.timed('Save JSON')
@@ -176,6 +181,9 @@ def merge_slot(data,name,key,j,result,votes):
                 for field in bad:
                     if field in new:merged[field]=new[field]
                     elif not (j and field=='effect'):return False
+                if not j and 'effect' in bad:
+                    merged.pop('overclock',None)
+                    engine_catalog.save_overclock(merged)
                 merged.pop('unread_fields',None)
                 merged.pop('status',None)
                 eq[key]=merged

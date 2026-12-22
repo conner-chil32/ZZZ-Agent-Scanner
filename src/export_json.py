@@ -3,6 +3,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+import engine_catalog
 
 def split_effect(value):
     value=(value or '').replace('’',chr(39))
@@ -27,7 +28,9 @@ def compact(data):
                 equipment[position]={'status':'review'}
                 continue
             result={k:v for k,v in item.items() if k!='text' and not (k=='status' and v=='read')}
-            if position!='engine':
+            if position=='engine':
+                engine_catalog.save_overclock(result)
+            else:
                 pair=split_effect(result.pop('effect',''))
                 label=item.get('name')
                 if label and pair:
