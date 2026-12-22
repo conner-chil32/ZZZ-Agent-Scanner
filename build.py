@@ -105,7 +105,11 @@ def stage_files():
     shutil.copy2(BASE/"tools"/"English-OCR.txt",LICENSES)
     import importlib.metadata
     for package in ['numpy','scipy','Pillow','playwright','greenlet','pyee','pyinstaller']:
-        dist=importlib.metadata.distribution(package)
+        try:dist=importlib.metadata.distribution(package)
+        except importlib.metadata.PackageNotFoundError:
+            # Only older Playwright releases depend on pyee.
+            if package=='pyee':continue
+            raise
         for f in dist.files or ():
             if 'license' in f.name.lower() or 'notice' in f.name.lower():
                 source=Path(dist.locate_file(f))
