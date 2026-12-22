@@ -7,7 +7,7 @@ if exist .venv\ready-v3 goto launch
 echo Preparing Agent Scanner for first use...
 .venv\Scripts\python.exe -m pip install Pillow playwright numpy scipy || goto error
 .venv\Scripts\python.exe -m playwright install chromium || goto error
-.venv\Scripts\python.exe -c "import tkinter, desktop" || goto error
+.venv\Scripts\python.exe -c "import tkinter, agent_scanner.ui.desktop" || goto error
 echo ready>.venv\ready-v3
 :launch
 .venv\Scripts\python.exe launch.py

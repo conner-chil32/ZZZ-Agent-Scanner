@@ -1,0 +1,329 @@
+"""Agent build overlay. Only consumes records already in the work tree."""
+import colorsys
+import tkinter as tk
+
+from PIL import Image, ImageDraw, ImageOps, ImageTk, ImageFilter
+
+from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
+from agent_scanner.paths import ASSETS, ROOT
+from agent_scanner.ui import portraits
+from agent_scanner.ui.agent_sheet import AgentSheet
+from agent_scanner.ui.cassette_label import paste_label
+from agent_scanner.ui.equipment_view import Sheet
+from agent_scanner.ui.formatting import SLOTS, label, describe, display
+from agent_scanner.ui.typography import font, B, M, F
+
+WHITE='#fffaf4'
+BLACK='#101013'
+
+def accent(image):
+    # Weight saturated colors above skin tones, neutral hair and near-black outlines.
+    bins=[0.0]*24
+    if image:
+        for r,g,b,a in image.resize((48,48)).convert('RGBA').getdata():
+            h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
+            if a>160 and s>.19 and v>.23:
+                bins[round(h*24)%24]+=s*s*v*(.14 if .03<h<.13 and s<.55 else 1)
+    if max(bins)<2:return '#ffac49'
+    h=bins.index(max(bins))/24
+    return '#%02x%02x%02x'%tuple(round(255*x) for x in colorsys.hsv_to_rgb(h,.48 if h>.51 else .67,1))
+
+def backdrop(canvas):
+    # Reconstruct a low-resolution blur from app widgets only, never grab the desktop.
+    im=Image.new('RGB',(max(1,canvas.winfo_width()//4),max(1,canvas.winfo_height()//4)),canvas['bg'])
+    pen=ImageDraw.Draw(im)
+    for item in canvas.find_all():
+        bounds=canvas.bbox(item)
+        if not bounds:continue
+        x,y,u,v=[int(i/4) for i in bounds]
+        try:
+            if canvas.type(item)=='image':
+                photo=canvas.itemcget(item,'image')
+                small=tk.PhotoImage(master=canvas)
+                small.tk.call(str(small),'copy',photo,'-subsample',4,4)
+                tile=ImageTk.getimage(small)
+                im.paste(tile,(x,y),tile)
+            else:
+                color=canvas.itemcget(item,'fill')
+                if color:pen.rectangle((x,y,u,v),color)
+        except (ValueError,tk.TclError,TypeError):continue
+    return Image.blend(im.filter(ImageFilter.GaussianBlur(2)),Image.new('RGB',im.size,'#06080c'),.56)
+
+def open_build(layout,name):
+    if getattr(layout,'build',None):layout.build.close()
+    layout.build=Build(layout,name)
+
+class Build:
+    def __init__(self,layout,name):
+        self.layout=layout
+        self.name=name
+        app=layout.a
+        self.tree=app.worktree
+        self.pop=app.design=='Random Play'
+        self.night=app.design=='Night Signal'
+        self.figure=self.tree.assets.figure(name) or self.tree.assets.source(name)
+        key=portraits.slug(ck.key(name))
+        path=portraits.FIGURES.get(key)
+        self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
+        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#ff364b'
+        self.bg='#242024' if self.pop else '#071423' if self.night else '#151516'
+        self.panel='#393338' if self.pop else '#102539' if self.night else '#27272a'
+        self.icons={}
+        folder=ASSETS/'equipment'
+        if folder.is_dir():
+            for file in sorted(folder.iterdir(),key=lambda p:p.suffix.lower() in ('.jpg','.gif')):
+                if file.suffix.lower() in ('.png','.webp','.jpg','.gif','.jpeg'):
+                    self.icons.setdefault(portraits.slug(file.stem),file)
+        self.back=backdrop(layout.c)
+        self.detail=None
+        self.last=None
+        self.job=None
+        self.previous=app.root.focus_get()
+        self.c=c=tk.Canvas(layout.c,highlightthickness=0,bg=BLACK)
+        c.place(x=0,y=0,relwidth=1,relheight=1)
+        c.bind('<Configure>',self.resize)
+        c.bind('<Escape>',lambda e:self.dismiss())
+        c.bind('<Button-1>',self.click)
+        c.bind('<Motion>',lambda e:c.configure(cursor='hand2' if self.hit(e) else ''))
+        c.focus_set()
+        c.bind('<Tab>',lambda e:'break')
+        self.poll()
+
+    def poll(self):
+        data=self.tree.cache.get(('characters',self.name),({},(),False))
+        signature=repr(data)
+        if signature!=self.last:
+            self.last=signature
+            self.record,self.notes,self.warn=data
+            self.draw()
+            if self.detail:self.show(self.detail)
+        if self.c.winfo_exists():self.c.tk.call('raise',str(self.c))
+        self.job=self.c.after(500,self.poll)
+
+    def close(self):
+        if self.job:self.c.after_cancel(self.job)
+        self.c.destroy()
+        self.layout.build=None
+        if self.previous and self.previous.winfo_exists():self.previous.focus_set()
+
+    def dismiss(self):
+        if self.detail:
+            self.detail=None
+            self.sheet.destroy()
+            self.c.focus_set()
+        else:self.close()
+        return 'break'
+
+    def resize(self,event=None):
+        w,h=self.c.winfo_width(),self.c.winfo_height()
+        if min(w,h)<10:return
+        self.scale=min((w-2)/900,(h-2)/858,1.6)
+        self.x,self.y=w//2,h//2
+        if self.detail and hasattr(self.sheet,'fit'):self.sheet.fit()
+        self.c.delete('all')
+        self.blur=ImageTk.PhotoImage(self.back.resize((w,h),Image.Resampling.BILINEAR),master=self.c)
+        self.pic=ImageTk.PhotoImage(self.card.resize((round(880*self.scale),round(840*self.scale)),Image.Resampling.LANCZOS),master=self.c)
+        for image in (self.blur,self.pic):self.c.create_image(self.x,self.y,image=image)
+
+    def hit(self,e):
+        x=(e.x-self.x)/self.scale+440
+        y=(e.y-self.y)/self.scale+420
+        if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
+        if x<self.split and y>=(790 if self.pop else 753):return 'tree'
+        if x>=self.split and 164<y<451:return 'stats'
+        if x>=self.split and 451<=y<490:return 'equipment'
+        for a,b,k in self.targets:
+            if abs(x-a)<79 and abs(y-b)<52:return k
+
+    def click(self,e):
+        k=self.hit(e)
+        if k=='close':self.close()
+        elif k=='tree':
+            self.close()
+            self.layout.a.show_setup(self.name)
+        elif k:self.show(k)
+
+    def show(self,key):
+        if self.detail:self.sheet.destroy()
+        self.detail=key
+        if key=='stats':
+            self.sheet=AgentSheet(self)
+            return
+        if key=='engine' or key in SLOTS:
+            self.sheet=Sheet(self,key)
+            return
+        self.sheet=s=tk.Frame(self.c,bg=self.bg,highlightbackground=self.ac,highlightthickness=2)
+        s.place(relx=.5,rely=.5,anchor='center',relwidth=.51,relheight=.74)
+        back=(lambda:self.show('stats')) if key=='agent_details' else self.dismiss
+        tk.Button(s,text='‹   Stats + Skills' if key=='agent_details' else '‹   Back to build',command=back,bg=self.ac,fg=BLACK,relief='flat',font=('Montserrat',-15,'bold')).pack(fill='x')
+        scroll=tk.Scrollbar(s)
+        scroll.pack(side='right',fill='y')
+        view=tk.Text(s,wrap='word',bg=self.bg,fg=WHITE,relief='flat',padx=20,pady=15,font=('Montserrat',-15),spacing3=6,yscrollcommand=scroll.set)
+        view.pack(fill='both',expand=True)
+        scroll.configure(command=view.yview)
+        view.tag_configure('head',foreground=self.ac,font=('Barlow Condensed',-24,'bold'))
+        def write(k,v):
+            if isinstance(v,dict) and 'value' in v:
+                view.insert('end',str(v.get('name',label(k)))+'   '+describe(k,v)+'\n')
+            elif isinstance(v,(dict,list)):
+                if k:view.insert('end',label(k)+'\n','head')
+                if not v:view.insert('end','—\n')
+                for a,b in (v.items() if isinstance(v,dict) else [('',n) for n in v]):write(a,b)
+            else:view.insert('end',label(k)+'   '+display(k,v)+'\n')
+        view.insert('end',ck.display(self.name)+'\n','head')
+        if key=='agent_details':
+            for k in ('level','mindscapes','potential_vision','skins','set_effects'):
+                if k in self.record:write(k,self.record[k])
+        else:write(key,self.record.get('equipment',{}) if key=='equipment' else (self.record.get('equipment') or {}).get(key) or 'No saved item')
+        view.configure(state='disabled')
+        for widget in (view,scroll,*s.winfo_children()):widget.bind('<Escape>',lambda e:self.dismiss())
+        view.bind('<Tab>',lambda e:'break')
+        view.focus_set()
+
+    def draw(self):
+        scale=3
+        def xy(*values):return tuple(round(v*scale) for v in values)
+        im=self.card=Image.new('RGB',xy(880,840),self.bg)
+        d=ImageDraw.Draw(im)
+        pop,night,ac=self.pop,self.night,self.ac
+        split=self.split=320 if pop else 303 if night else 352
+        x=split+20
+        w=860-x
+        cx=x+w//2
+        def box(a,b,u,v,c,r=0,edge=None):
+            d.rounded_rectangle(xy(a,b,a+u-1,b+v-1),r*scale,c,edge,2*scale)
+        def txt(a,b,value,size=15,color=WHITE,face=F,width=880,anchor='lm',stroke=0):
+            value=str(value)
+            while size>9 and font(face,size).getlength(value)>width:size-=1
+            if font(face,size).getlength(value)>width:
+                while value and font(face,size).getlength(value+'…')>width:value=value[:-1]
+                value+='…'
+            d.text(xy(a,b),value,color,font(face,size*scale),anchor=anchor,stroke_width=stroke*scale,stroke_fill=BLACK)
+        def circle(a,b,r,c,edge=None):
+            d.ellipse(xy(a-r,b-r,a+r,b+r),c,edge,3*scale)
+        box(0,0,880,164,ac if pop else '#12365c' if night else BLACK)
+        if night:
+            for a in range(0,880,32):d.line(xy(a,0,a,164),'#245477',scale)
+            for b in range(0,164,32):d.line(xy(0,b,880,b),'#245477',scale)
+            for r in (74,95,118):circle(440,82,r,None,ac)
+        elif pop:
+            for a in (104,776):
+                circle(a,82,54,BLACK);circle(a,82,47,'#fff1cf');circle(a,82,34,BLACK);circle(a,82,21,'#fff1cf')
+                for dx,dy in [(0,17),(0,-17),(17,0),(-17,0)]:circle(a+dx,82+dy,6,BLACK)
+        else:d.polygon(xy(0,0,299,0,170,164,0,164),ac)
+        banner=self.banner or self.figure
+        if banner:
+            if pop:
+                compact=self.banner is not None and ck.key(self.name) in ('miyabi','hoshimi_miyabi')
+                paste_label(im,banner,(162,7,556,150) if compact else (162,0,556,164),scale,compact=compact)
+            elif self.banner is not None and ck.key(self.name) in ('miyabi','hoshimi_miyabi'):
+                # Her face sits below the usual top-aligned crop. Keep the hand and sword in frame.
+                art=ImageOps.fit(banner,xy(540,164),method=Image.Resampling.LANCZOS,centering=(.5,.48))
+                im.paste(art,xy(180,0),art)
+            else:
+                art=ImageOps.fit(banner,xy(880,164),method=Image.Resampling.LANCZOS,centering=(.5,.23))
+                im.paste(art,(0,0),art)
+        if night:
+            for top,title,width in [(12,'// NIGHT SIGNAL',164),(116,'BUILD_02',102)]:
+                box(14,top,width,36,'#061624',4,ac)
+                txt(14+width//2,top+18,title,16,WHITE,M,width-12,'mm')
+        elif not pop:
+            txt(19,26,'COVER STORY',24,WHITE,B+'_Italic',stroke=2)
+            txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
+        circle(850,29,19,BLACK,WHITE)
+        for dy in (-5,5):
+            d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
+        box(0,164,split,676,BLACK if pop else '#0b243c' if night else '#da1b36')
+        if night or pop:
+            for r in (range(106,160,9) if pop else (109,128,141)):circle(split//2,444,r,None,ac)
+        if self.figure:
+            pic=ImageOps.fit(self.figure,xy(split,676),method=Image.Resampling.LANCZOS,centering=(.62,.22))
+            im.paste(pic,xy(0,164),pic)
+        rec=self.record
+        if pop:
+            box(0,748,split,92,BLACK)
+            box(0,748,split,3,ac)
+            for i,(title,key) in enumerate([('LV','level'),('MIND','mindscapes'),('STR','potential_vision')]):
+                left=12+i*102
+                if i:box(left-6,759,2,23,self.panel)
+                txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
+            box(0,790,split,50,ac)
+            txt(16,815,'WORK TREE',18,BLACK,F,166)
+            txt(split-16,815,'REVIEW  ›' if self.warn else 'OPEN  ›',15,BLACK,M,112,'rm')
+        else:
+            box(12,753,split-24,78,BLACK,10)
+            txt(24,775,'Lv. '+describe('level',rec.get('level')),18,width=106)
+            txt(split-25,775,'REVIEW  ›' if self.warn else 'WORK TREE  ›',15,ac,M,140,'rm')
+            txt(24,807,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
+            if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
+        box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
+        txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
+        txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
+        gear=rec.get('equipment') or {}
+        sets={}
+        for k in SLOTS:
+            name=(gear.get(k) or {}).get('name')
+            if name:sets[name]=sets.get(name,0)+1
+        for y,title,info in [(273,'STATS','STATS + SKILLS  ›'),(455,'DRIVE DISCS','   '.join(f'{v}× {k}' for k,v in sets.items()) or 'GEAR  +')]:
+            if pop or night:d.line(xy(x,y,860,y),ac,scale)
+            else:box(x,y,w,29,WHITE)
+            txt(x+6,y+15,('TRACK ' if pop else '')+('01 / ' if y==273 else '02 / ')+title,16,ac if pop or night else BLACK,B,150)
+            txt(852,y+15,info,13,WHITE if pop or night else BLACK,M,w-160,'rm')
+        stats=rec.get('stats') or {}
+        keys=['hp','atk' if 'atk' in stats else 'def','impact','crit_rate','crit_dmg','sheer_force' if 'sheer_force' in stats else 'pen_ratio']
+        keys=[k for k in dict.fromkeys(keys+list(stats)) if k in stats]+[k for k in keys if k not in stats]
+        cols=3 if pop else 2
+        u=(w+6)//cols
+        for j,k in enumerate(keys[:6]):
+            a=x+j%cols*u;b=311+j//cols*(68 if pop else 45)
+            box(a,b,u-6,62 if pop else 39,self.panel,11 if pop else 0)
+            txt(a+9,b+20,label(k),14,'#cbd0d8',F,u-20 if pop else u*.57)
+            txt(a+9 if pop else a+u-15,b+43 if pop else b+20,display(k,stats.get(k)),23 if pop else 19,WHITE,M if night else F,u-20 if pop else u*.34,'lm' if pop else 'rm')
+        for side in (-1,1):
+            a=cx+side*w//3
+            d.line(xy(a,545,cx,655,a,765),ac,2*scale);d.line(xy(cx,655,a,655),ac,2*scale)
+        if not pop:circle(cx,655,132,None,self.panel)
+        self.targets=[]
+        for j,(k,(col,row)) in enumerate(zip(('engine',)+SLOTS,[(0,0),(-1,-1),(-1,0),(-1,1),(1,1),(1,0),(1,-1)])):
+            a,b=cx+col*w//3,655+row*110
+            self.targets.append((a,b,k))
+            item=gear.get(k) or {}
+            name=item.get('name') or ('Empty' if item.get('status')=='missing' else '—')
+            stat=next(iter(item.get('base_stats') or []),{}) or {}
+            value=(str(stat.get('name',''))+' '+describe('',stat)).strip() or name
+            if not j:
+                name,_=engine_catalog.find(name)
+                circle(a,b,71,BLACK,ac)
+                txt(a,b+35,name,15,WHITE,F,112,'mm')
+                txt(a,b+52,'W-ENGINE',11,WHITE,M,85,'mm')
+                px,py,r=a,b-16,39
+            elif pop:
+                box(a-79,b-47,158,94,self.panel,19,ac)
+                txt(a-10,b-14,'D0'+str(j),15,ac,M)
+                txt(a-10,b+12,value,18,WHITE,B,83)
+                px,py,r=a-43,b,28
+            else:
+                px,py,r=a,b-9,35
+                box(a-67,b+24,134,25,BLACK,4)
+                txt(a,b+36,value,14,WHITE,F,128,'mm')
+            circle(px,py,r+3,BLACK,ac)
+            slug=portraits.slug(name)
+            icon=portraits.load(self.icons[slug]) if slug in self.icons else None
+            if not j:
+                _,engine=engine_catalog.find(name)
+                if engine.get('icon'):icon=portraits.load(ROOT/engine['icon']) or icon
+            if j and (not icon or self.icons[slug].name in ('thornedrose.jpg','woodpeckerelectro.jpg')):
+                asset=disc_catalog.icon(name)
+                if asset:icon=portraits.load(asset)
+            if icon:
+                tile=ImageOps.contain(icon,xy(2*r,2*r),method=Image.Resampling.LANCZOS)
+                mask=Image.new('L',tile.size)
+                ImageDraw.Draw(mask).ellipse((0,0,tile.width-1,tile.height-1),255)
+                im.paste(tile,(px*scale-tile.width//2,py*scale-tile.height//2),Image.composite(tile.getchannel('A'),Image.new('L',tile.size),mask))
+            else:
+                for radius in (r-4,r-8,r//3):circle(px,py,radius,None,self.panel)
+                txt(px,py,'W' if not j else str(j),18,ac,F,30,'mm')
+            if j and not pop:
+                box(a-55,b-46,32,24,ac,4);txt(a-39,b-34,f'{j:02}',14,BLACK,M,30,'mm')
+        d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+        self.resize()

@@ -11,7 +11,7 @@ if exist .venv\catalog-ready goto launch
 .venv\Scripts\python.exe -m playwright install chromium || goto error
 echo ready>.venv\catalog-ready
 :launch
-.venv\Scripts\python.exe app.py || goto error
+.venv\Scripts\python.exe launch.py --catalog || goto error
 exit /b
 :error
 echo Check Python, Tesseract, and the messages above.
