@@ -11,7 +11,7 @@ from PIL import ImageTk
 
 from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, USER_DATA, catalog_command
+from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
 from agent_scanner.scanning import agent_workflow as w, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
@@ -31,7 +31,7 @@ class App:
         self.editor=None
         self.cover_index=0
         self.prefs=preferences.load()
-        self.output=str(ROOT)
+        self.output=str(SCANS)
         self.dark=tk.BooleanVar(value=self.prefs.get('dark',True))
         self.hidden=tk.BooleanVar(value=self.prefs.get('background',False))
         self.last_frame=None
@@ -489,7 +489,7 @@ class App:
             'Refresh the selected builds in this file. Other characters stay unchanged.',
             'Correct flagged values using saved screenshots. No browser or OCR is needed.'][m])
         screens.steps(self)
-        self.path.set(self.output if not m else (self.json_path or (str(self.session.path) if self.session else '')))
+        self.path.set(self.export_path() if m else self.output)
         self.option.set('')
         self.optlabel.pack_forget()
         self.opt.pack_forget()
@@ -536,8 +536,13 @@ class App:
         if self.session:self.showfolder.pack(side='left')
         self.showfolder.configure(state='normal' if self.session and not self.running else 'disabled')
 
+    def export_path(self):
+        """Export to work on: the last one used, or else the newest scan."""
+        if self.json_path and Path(self.json_path).is_file():return self.json_path
+        return str((self.session.path if self.session else latest_scan()) or '')
     def browse(self):
-        v=filedialog.askdirectory() if self.mode.get()==0 else filedialog.askopenfilename(filetypes=[('JSON','*.json')])
+        start=str(SCANS if SCANS.is_dir() else ROOT)
+        v=filedialog.askdirectory(initialdir=start) if self.mode.get()==0 else filedialog.askopenfilename(initialdir=start,filetypes=[('JSON','*.json')])
         if v:self.path.set(v)
     def show_timing(self):
         if self.breakdown and self.breakdown.win.winfo_exists():
@@ -628,8 +633,9 @@ class App:
             selected=[];limit=0
             if m==0:
                 if not self.path.get().strip():
-                    path=ROOT
+                    path=SCANS
                     self.path.set(str(path))
+                if path==SCANS:path.mkdir(exist_ok=True)
                 limit=int(self.option.get().strip() or 0)
                 if (self.option.get().strip() and limit<=0) or not path.is_dir():raise ValueError('Choose an output folder and a positive count or leave it blank.')
                 out=Path(tempfile.mkdtemp(prefix=time.strftime('scan-%Y%m%d-%H%M%S-'),dir=path))

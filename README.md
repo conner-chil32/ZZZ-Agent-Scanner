@@ -26,6 +26,10 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 
 ## Getting started
 
+### Windows installer
+
+Run `AgentScanner-<version>-Windows-x64-Setup.exe`. It needs no administrator access or other software. The installer is unsigned, so Windows may show a warning.
+
 ### Portable build
 
 Packages are built for **Windows 10/11 x64** and **Ubuntu 24.04 desktop x64**. They include Python, Chromium and Tesseract, so there is nothing else to install.
@@ -41,9 +45,9 @@ Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the
 ### Your first scan
 
 1. Enter your UID and region when the app first opens. You can change them later in **Settings**.
-2. Choose **New scan** and an output folder. Enter a small agent limit for a quick test.
+2. Choose **New scan**. Enter a small agent limit for a quick test.
 3. Start the scan and sign in to your own HoYoLAB account when asked. Keep the site in English with the roster unfiltered.
-4. Review anything the scanner flagged. Your export is `characters.json` in a new `scan-…` folder.
+4. Review anything the scanner flagged. Your export is `characters.json` in a new folder inside `scans`.
 
 The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
 
@@ -94,6 +98,7 @@ Your browser profile, preferences and portrait cache are stored in `%LOCALAPPDAT
 
 ```text
 build.py                 Portable package builder
+installer/               Windows installer script
 docs/                    User guide and build instructions
 tools/                   English OCR data for Windows builds
 src/

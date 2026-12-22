@@ -44,3 +44,29 @@ jobs:
           path: release/*
           if-no-files-found: error
           archive: false
+      # The installer wraps the same dist folder that build.py just tested.
+      - if: runner.os == 'Windows'
+        name: Build installer
+        shell: bash
+        run: |
+          curl -fsSL -o inno.zip https://www.nuget.org/api/v2/package/Tools.InnoSetup/7.1.1
+          echo "116cc1548c861f2f9bb9aef9b3017ed834e49804b6435853a8b6ba2e8f76ba67 *inno.zip" | sha256sum -c -
+          unzip -q inno.zip -d inno
+          version=$(python -c "import sys; sys.path.insert(0, 'src'); from agent_scanner import VERSION; print(VERSION)")
+          MSYS_NO_PATHCONV=1 inno/tools/ISCC.exe /Qp "/DAppVersion=$version" installer/AgentScanner.iss
+      - if: runner.os == 'Windows'
+        name: Test installer
+        shell: pwsh
+        run: |
+          $setup = (Get-Item installer/output/*.exe).FullName
+          $app = "$env:RUNNER_TEMP\installed"
+          $p = Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$app`"" -Wait -PassThru
+          if ($p.ExitCode) { throw "Installer exited with $($p.ExitCode)" }
+          $p = Start-Process "$app\AgentScanner.exe" --self-test -Wait -PassThru
+          if ($p.ExitCode) { throw "Installed app self-test exited with $($p.ExitCode)" }
+      - if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          path: installer/output/*.exe
+          if-no-files-found: error
+          archive: false

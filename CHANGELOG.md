@@ -6,6 +6,8 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 - Reorganized the source into the `agent_scanner` package. Exports are unchanged.
 - The scanner no longer opens a fixed HoYoLAB account. The app asks for your UID and region on first launch, and Settings can change them.
+- New scans go in a `scans` folder, and the other modes open your newest scan automatically.
+- Added a Windows installer.
 - Rewrote the README and added a user guide and build guide.
 
 ## 4.26

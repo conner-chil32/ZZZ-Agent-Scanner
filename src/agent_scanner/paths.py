@@ -7,6 +7,8 @@ FROZEN = getattr(sys, 'frozen', False)
 # Folder the user sees: beside the executable, or src/ in a checkout.
 # Holds the editable W-Engine catalog, exports and the bundled runtime.
 ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parents[1]
+# Each new scan gets its own folder in here.
+SCANS = ROOT / 'scans'
 # Read-only artwork, fonts and templates. PyInstaller keeps these in _internal.
 ASSETS = Path(sys._MEIPASS).resolve() if FROZEN else ROOT
 # Private per-user state. Never placed beside the exports.
@@ -15,6 +17,19 @@ BROWSER_PROFILE = USER_DATA / 'BrowserProfile'
 
 OCR = ROOT / 'runtime' / 'ocr'
 TESS = OCR / ('tesseract.exe' if os.name == 'nt' else 'tesseract')
+
+def latest_scan():
+    """Most recently saved export, or None. Includes scans made before SCANS existed."""
+    found = []
+    for path in (*SCANS.glob('*/characters.json'), *ROOT.glob('scan-*/characters.json')):
+        try:
+            info = path.stat()
+        except OSError:
+            continue
+        # A scan stopped before its first agent leaves an empty export.
+        if info.st_size > 100:
+            found.append((info.st_mtime, path))
+    return max(found)[1] if found else None
 
 def configure():
     if not FROZEN:

@@ -73,7 +73,7 @@ To add equipment artwork when running from source, put square images named after
 
 ## Files
 
-New scans are saved beside the application by default, or in `src/` when running from source.
+Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. You can still browse to another file or folder.
 
 | File | Purpose |
 | --- | --- |
@@ -92,7 +92,9 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `Portraits` | Cached portraits |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 
-Back up `w_engine_lookup.json` and `w_engines` if you have edited the catalog, and extract each new version to its own folder.
+With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. An update replaces the W-Engine catalog and saves your previous `w_engine_lookup.json` in `backups`.
+
+With the ZIP or tarball, extract each new version to its own folder and copy your `scans` folder across. Back up `w_engine_lookup.json` and `w_engines` if you have edited the catalog.
 
 ## Speed and timing
 
