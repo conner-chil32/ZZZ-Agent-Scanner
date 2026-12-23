@@ -21,17 +21,17 @@ Save any build as a picture, in the style you choose:
 | ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) |
 
 <details>
-<summary><b>Dashboard and build details</b></summary>
+<summary><b>Dashboard, build details and activity</b></summary>
 
 | | |
 | --- | --- |
 | ![Cover Story dashboard](docs/images/dashboard-cover-story.jpg) | ![Random Play dashboard](docs/images/dashboard-random-play.jpg) |
 | ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) |
-| ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | |
+| ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | ![Activity page with a time bar for each agent and the event log](docs/images/activity.jpg) |
 
 </details>
 
-The builds shown are made-up examples.
+The builds and timings shown are examples.
 
 ## What it captures
 
