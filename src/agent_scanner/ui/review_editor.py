@@ -20,10 +20,8 @@ class Editor:
         self.app=app
         self.session=app.session
         app.editor=self
-        screens.banner(app)
         app.layout.hide()
-        app.banner.pack(fill='x')
-        app.home_button.configure(state='disabled')
+        app.header.show('review')
         self.win=ttk.Frame(app.root)
         self.win.pack(fill='both',expand=True)
         self.top=label(self.win,'','Title.TLabel')
@@ -72,8 +70,6 @@ class Editor:
         if self.preview_job is not None:self.win.after_cancel(self.preview_job)
         self.win.destroy()
         self.app.editor=None
-        screens.banner(self.app)
-        self.app.home_button.configure(state='normal')
         self.app.layout.show()
         self.app.meta.set(f'{len(self.session.queue())} items for review')
         if self.app.paused:self.app.pause_status()

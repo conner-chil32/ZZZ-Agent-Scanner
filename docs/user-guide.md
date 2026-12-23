@@ -77,11 +77,11 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 
 ## Settings
 
-**Settings** opens in the main window. Changes apply and save straight away. Press Escape or the back button to return.
+**Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
 - **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
-- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works.
+- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
 - **Save new scans in**: the folder for new scans. Scans you already have are not moved.

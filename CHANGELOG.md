@@ -7,7 +7,9 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Redesigned the dashboard in all three styles. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
 - Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
 - Random Play shows your agents as tapes on a shelf. Its cassette reels now turn only while text is being read.
-- Settings open in the main window instead of a second one, and each change saves straight away.
+- Settings open in the main window instead of a second one, with a new layout for each style. Each change saves straight away.
+- Every page has the same links at the top. They are off in Manual review, so you cannot lose an edit by accident.
+- Settings shows when your HoYoLAB login last worked.
 - Edit your UID and region directly in Settings.
 - Set the agent limit for a new scan from the dashboard, in all three styles.
 - Signing in is now its own step. After you enter your UID, the app opens your agent list, waits for you to log in if needed, then closes the browser and tells you it is ready to scan.

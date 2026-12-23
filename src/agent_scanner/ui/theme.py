@@ -1,7 +1,7 @@
 """Dashboard styles and their palettes."""
 from agent_scanner.ui import screens
 
-# Artwork, heading font, dark and light palettes.
+# Artwork name, heading font, dark and light palettes.
 DESIGNS={
     'Cover Story':('soldier',('Impact',18),
         ('#201e1e','#302c2c','#fff6e6','#d3c3b8','#493c3b','#ff8478'),
@@ -16,13 +16,9 @@ DESIGNS={
 
 def apply(app):
     dark=app.dark.get()
-    asset,font,night,day=DESIGNS[app.design]
+    _,font,night,day=DESIGNS[app.design]
     bg,card,fg,muted,line,accent=night if dark else day
     ink=bg if dark else '#ffffff'
-    head=night[0]
-    app.banner.configure(bg=head)
-    app.brand.configure(bg=head,fg=night[-1],font=font)
-    app.art.configure(bg=head,image=app.images.get(asset,'') if app.artwork else '')
     app.log.configure(bg=card,fg=fg,selectbackground=accent,selectforeground=ink)
     app.root.configure(bg=bg)
     app.windowbar.theme(app.design,night if dark else day)
@@ -53,3 +49,4 @@ def apply(app):
     root.option_add('*Canvas.background',bg)
     app.bg=bg
     screens.style(app,(bg,card,fg,muted,line,accent))
+    app.header.refresh()

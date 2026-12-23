@@ -1,34 +1,23 @@
 """Presentation only. Scanner state and callbacks stay in desktop.App."""
-import time
 import tkinter as tk
-from tkinter import font
 
 from PIL import Image, ImageTk, ImageOps
 
-from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS, USER_DATA
 from agent_scanner.scanning.scan_time import last_full
-from agent_scanner.ui import build_view, lettering, playback, portraits, screens, theme
-from agent_scanner.ui.formatting import SLOTS, describe
+from agent_scanner.ui import build_view, lettering, playback, portraits
+from agent_scanner.ui.formatting import SLOTS, describe, when
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE, Painter
 
-BLACK='#101012'
-WHITE='#fffaf1'
-ORANGE='#ffac49'
-PINK='#ffadca'
-RED='#c51c33'
-CREAM='#fff1ce'
-BROWN='#624935'
-MONO='DM Mono'
-SANS='Montserrat'
 MODES=('New scan','Retry flagged','Update by name','Manual review')
 # Height of the scan bar along the bottom.
 BAR=76
 
-class Layout:
+class Layout(Painter):
     def __init__(self,app):
-        self.a=app
         self.c=c=tk.Canvas(app.root,highlightthickness=0,bd=0)
+        super().__init__(app,c)
         self.active=None
         self.peek=None
         self.peek_job=None
@@ -47,9 +36,6 @@ class Layout:
         self.sticker=None
         self.pages=1
         self.images={}
-        self.buttons={}
-        self.commands={}
-        self.fonts={}
         self.areas=[]
         self.job=None
         self.visible=False
@@ -90,11 +76,6 @@ class Layout:
         self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
         for i,title in enumerate(MODES):
             self.modes.add_radiobutton(label=title,variable=app.mode,value=i)
-        self.scans=tk.Menu(c,tearoff=0,font=(SANS,-14))
-        self.scans.add_command(label='Open scan…',command=app.open_scan)
-        self.scans.add_command(label='Import JSON as a new scan…',command=app.import_scan)
-        self.scans.add_separator()
-        self.scans.add_command(label='Open scan folder',command=app.open_scan_folder)
         self.player=playback.Player(self)
 
     def reset(self):
@@ -157,7 +138,7 @@ class Layout:
     def show(self):
         a=self.a
         if a.page:a.page.close(False)
-        a.banner.pack_forget()
+        a.header.hide()
         self.visible=True
         self.c.pack(fill='both',expand=True)
         self.refresh()
@@ -180,45 +161,6 @@ class Layout:
     def resized(self):
         self.resize=None
         self.refresh()
-
-    def box(self,x,y,w,h,color,edge='',r=0):
-        if r:
-            self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
-        else:self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=edge)
-
-    def font(self,size,italic=False,face=SANS):
-        key=(face,-size,'normal' if face==MONO else 'bold italic' if italic else 'bold')
-        if key not in self.fonts:self.fonts[key]=font.Font(root=self.c,font=key)
-        return self.fonts[key]
-
-    def measure(self,value,size,italic=False,face=SANS):
-        return self.font(size,italic,face).measure(value)
-
-    def text(self,x,y,value,size=15,color=None,face=SANS,width=None,italic=False,anchor="w",angle=0):
-        f=self.font(size,italic,face)
-        value=str(value).replace('\n',' ')
-        if width and f.measure(value)>width:
-            low,high=0,len(value)
-            while low<high:
-                mid=(low+high+1)//2
-                if f.measure(value[:mid]+'…')<=width:low=mid
-                else:high=mid-1
-            value=value[:low]+'…'
-        self.c.create_text(x,y,anchor=anchor,text=value,font=f,fill=color or self.fg,angle=angle)
-
-    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None):
-        if key not in self.buttons:
-            self.buttons[key]=tk.Button(self.c,command=lambda:self.commands[key](),relief='flat',borderwidth=0,highlightthickness=1,padx=0,pady=0)
-        b=self.buttons[key]
-        color=bg or self.line
-        self.commands[key]=fn
-        b.configure(text=text,bg=color,fg=fg or self.fg,
-                    disabledforeground=self.muted,highlightbackground=color,highlightcolor=self.fg,
-                    activebackground=self.accent,activeforeground=self.bg,
-                    font=(SANS,-size if size else -14 if w>=100 else -13,'bold italic' if self.a.design=='Random Play' else 'bold'),cursor='hand2' if enabled else '',
-                    state='normal' if enabled else 'disabled')
-        b.place(x=x,y=y,width=w,height=h)
-        self.used.add(key)
 
     def image(self,key,im,x,y,w,h,fit=True,center=(.5,.5)):
         size=(int(w),int(h))
@@ -248,47 +190,10 @@ class Layout:
         self.modes.configure(selectcolor=self.fg)
         self.drop(self.modes,'mode',True)
 
-    def choose_scan(self):
-        for i in range(2):self.scans.entryconfigure(i,state='disabled' if self.a.running else 'normal')
-        self.drop(self.scans,'scans')
-
-    def drop(self,menu,key,above=False):
-        """Open a menu under or above one of the buttons."""
-        b=self.buttons[key]
-        menu.configure(bg=self.card,fg=self.fg,activebackground=self.accent,activeforeground=self.bg,disabledforeground=self.muted)
-        try:menu.tk_popup(b.winfo_rootx(),b.winfo_rooty()+(-menu.winfo_reqheight() if above else b.winfo_height()))
-        finally:menu.grab_release()
-
     def checkbox(self,n,x,y):
         on=self.a.checks[n].get()
         self.box(x,y,22,22,self.accent if on else self.bg,self.accent if on else self.fg)
         if on:self.c.create_line(x+5,y+11,x+9,y+16,x+17,y+6,fill=self.bg,width=3)
-
-    def nav(self,y):
-        """Page links, right aligned. Returns the left edge."""
-        a=self.a
-        pop=a.design=='Random Play'
-        night=a.design=='Night Signal'
-        locked=a.running and not a.paused
-        # Review needs the scan paused, so during a scan this button asks for that first.
-        ready=not locked or (self.flags>0 and a.can_pause)
-        title='Pause to review' if locked and ready else 'Review'
-        if self.flags:title+=f' ({self.flags})'
-        items=[('home','Dashboard',lambda:self.c.focus_set(),True),('activity','Activity',a.show_activity,True),
-               ('review',title,a.toggle_pause if locked else a.review_selected,ready),
-               ('settings','Settings',a.settings,True),('scans','Scans ▾',self.choose_scan,True)]
-        widths=[self.measure(t,13,pop)+(24 if self.w>=1000 else 18) for _,t,_,_ in items]
-        gap=6 if pop else 2
-        x=left=self.w-20-sum(widths)-gap*(len(items)-1)
-        for (key,text,fn,enabled),width in zip(items,widths):
-            here=key=='home'
-            bg=(ORANGE if here else BLACK) if pop else self.fg if here and not night else self.bg
-            fg=(BLACK if here else WHITE) if pop else self.accent if here and night else self.bg if here else self.fg
-            if key=='review' and self.flags and enabled:fg=PINK if pop else self.warn
-            self.button(key,x,y,width,34,text,fn,bg,fg,enabled,13)
-            if here and night:self.box(x,y+35,width,2,self.accent)
-            x+=width+gap
-        return left
 
     def meter(self,x,y,w,bg=None,fill=None):
         self.box(x,y,w,13,bg or self.line)
@@ -483,11 +388,7 @@ class Layout:
         """Agent count, and when this scan last changed."""
         path=self.a.records.path
         if path!=self.dated[0] or self.a.records.queue is not self.dated[1]:
-            try:
-                t=time.localtime(path.stat().st_mtime)
-                now=time.localtime()
-                day='today' if t[:3]==now[:3] else time.strftime('%d %b',t).lstrip('0')+('' if t[0]==now[0] else f' {t[0]}')
-                text=f"Saved {day} at {time.strftime('%H:%M',t)}"
+            try:text='Saved '+when(path.stat().st_mtime)
             except (OSError,AttributeError):text=''
             self.dated=path,self.a.records.queue,text
         return self.dated[2]
@@ -502,11 +403,7 @@ class Layout:
         w,h=self.w,self.h
         for x in range(0,w,42):self.c.create_line(x,0,x,h,fill=self.card)
         for y in range(0,h,42):self.c.create_line(0,y,w,y,fill=self.card)
-        left=self.nav(17)
-        self.text(20,36,'///',28,self.accent,MONO)
-        self.text(80,36,'AGENT SCANNER',30 if left>300 else 24,self.fg,'Barlow Condensed',left-88)
-        if left>390:self.text(272,38,'V'+VERSION,13,self.muted,MONO)
-        self.box(0,70,w,1,self.line)
+        self.masthead()
         top,height=84,h-BAR-96
         (self.night_scan if self.live else self.night_idle)(top,height)
         self.box(0,h-BAR,w,1,self.line)
@@ -617,10 +514,7 @@ class Layout:
 
     def cover(self):
         w,h=self.w,self.h
-        self.box(0,0,w,8,RED)
-        left=self.nav(20)
-        self.text(20,39,'AGENT SCANNER',min(50,int((left-34)/5.6)),self.fg,'Barlow Condensed',left-30,True)
-        self.box(20,66,w-40,4,self.fg)
+        self.masthead()
         y,room=84,h-BAR-96
         poster=min(int(w*.29),int(room*.66))
         name=self.active if self.live else self.shown
@@ -824,15 +718,9 @@ class Layout:
         self.job=None
         if not self.visible:return
         a=self.a
-        self.w,self.h=self.c.winfo_width(),self.c.winfo_height()
-        if self.w<740 or self.h<540:return
-        _,_,night,day=theme.DESIGNS[a.design]
-        self.bg,self.card,self.fg,self.muted,self.line,self.accent=night if a.dark.get() else day
-        self.warn='#ff9090' if a.dark.get() else RED
-        self.c.configure(bg=self.bg)
+        if self.c.winfo_width()<740 or self.c.winfo_height()<540:return
         if a.design!='Random Play':self.player.stop()
-        self.c.delete('all')
-        self.used=set()
+        self.start()
         self.used_entry=False
         self.areas=[]
         if self.path!=a.records.path:
@@ -850,7 +738,6 @@ class Layout:
         self.limited=a.mode.get()==0 and not a.running
         if self.limited and not a.limit_valid():self.status='Enter a whole number above 0, or leave the limit blank'
         self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
-        self.flags=len(a.records.queue)
         # Signing in leaves the last scan on screen.
         self.live=a.running and not a.signing_in
         self.shown=next((n for n in (self.peek,self.active,*self.names) if n in self.names),None)
@@ -859,6 +746,5 @@ class Layout:
         self.fraction=max(0,min(1,(a.progress or 0)/100))
         self.percent=f'{self.fraction*100:.1f}'.removesuffix('.0')+'%'
         {'Night Signal':self.night,'Random Play':self.pop,'Cover Story':self.cover}[a.design]()
-        for k,b in self.buttons.items():
-            if k not in self.used:b.place_forget()
+        self.finish()
         if not self.used_entry:self.entry.place_forget()

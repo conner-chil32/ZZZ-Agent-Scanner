@@ -1,4 +1,5 @@
 """Labels and display text for saved record fields."""
+import time
 
 SLOTS = ('upper_left','left','lower_left','lower_right','right','upper_right')
 LABELS = {'engine':'W-Engine','stats':'Stats','skills':'Skills','equipment':'Equipment',
@@ -41,3 +42,9 @@ PERCENT={'crit_rate','crit_dmg','pen_ratio','energy_regen_percent'}
 
 def display(k,v):
     return describe(k,v)+('%' if isinstance(v,(int,float)) and (k in PERCENT or k.endswith('_dmg_bonus')) else '')
+
+def when(stamp):
+    """A past time in words, such as 'today at 14:05' or '3 Dec at 09:12'."""
+    t,now=time.localtime(stamp),time.localtime()
+    day='today' if t[:3]==now[:3] else f'{t.tm_mday} '+time.strftime('%b',t)+('' if t[0]==now[0] else f' {t[0]}')
+    return day+time.strftime(' at %H:%M',t)

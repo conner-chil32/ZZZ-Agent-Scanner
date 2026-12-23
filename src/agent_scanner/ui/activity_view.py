@@ -17,6 +17,7 @@ class LogView(tk.Text):
 
 class ActivityView(Page):
     title='Activity'
+    key='activity'
 
     def build(self):
         app=self.app

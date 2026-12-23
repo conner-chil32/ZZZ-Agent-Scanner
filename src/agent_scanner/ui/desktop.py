@@ -13,12 +13,13 @@ from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA,
 from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, theme, windowbar
 from agent_scanner.ui.activity_view import ActivityView
+from agent_scanner.ui.header import Header
 from agent_scanner.ui.records import Records
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.settings_view import SettingsView
-from agent_scanner.ui.widgets import btn, open_path, set_icon
+from agent_scanner.ui.widgets import open_path, set_icon
 
 BG='#eff3f7'
 INK='#17293a'
@@ -30,7 +31,6 @@ class App:
         self.editor=None
         self.page=None
         self.signing_in=False
-        self.cover_index=0
         self.prefs=preferences.load()
         self.output=self.prefs.get('output') or str(SCANS)
         self.dark=tk.BooleanVar(value=self.prefs.get('dark',True))
@@ -53,19 +53,7 @@ class App:
         self.design=self.prefs.get('design')
         if self.design not in tuple(theme.DESIGNS):self.design='Night Signal'
         self.artwork=self.prefs.get('artwork',True)
-        self.images={}
-        for asset, *_ in theme.DESIGNS.values():
-            try:self.images[asset]=tk.PhotoImage(master=root,file=str(ASSETS/(asset+'.png')))
-            except tk.TclError:pass
         self.windowbar=windowbar.WindowBar(self)
-        self.banner=banner=tk.Frame(root)
-        banner.pack(fill='x')
-        self.brand=tk.Label(banner,text=f'AGENT SCANNER   /   {VERSION}',padx=16,pady=9)
-        self.brand.pack(side='left')
-        self.home_button=btn(banner,'Dashboard',lambda:self.layout.show())
-        self.home_button.pack(side='right',padx=12,pady=6)
-        self.art=tk.Label(banner,bd=0,padx=0,pady=0)
-        self.art.pack(side='left',expand=True)
         self.records=Records()
         folder=Path(self.prefs.get('portrait_folder') or portraits.DEFAULT)
         self.records.assets.refresh(folder if folder.is_dir() else portraits.DEFAULT)
@@ -94,6 +82,7 @@ class App:
         self.checks_path=None
         # Never shown itself. The dashboard and the Activity page read from it.
         self.log=tk.Text(root,state='disabled')
+        self.header=Header(self)
         theme.apply(self)
         self.layout=layouts.Layout(self)
         self.records.changed=self.records_changed
@@ -101,7 +90,6 @@ class App:
         self.load_last_scan()
         root.protocol('WM_DELETE_WINDOW',self.close)
         root.after(100,self.poll)
-        root.after(screens.INTERVAL,lambda:screens.cycle(self))
 
     def open_catalog(self):
         current=getattr(self,'catalog_process',None)
@@ -114,8 +102,14 @@ class App:
             messagebox.showerror('W-Engine Catalog',str(exc))
 
     def settings(self):
-        if self.page or self.editor:return
-        SettingsView(self)
+        self.open_page(SettingsView)
+
+    def open_page(self,kind):
+        """Switch to a page. Returns it, or None while Manual review is open."""
+        if self.editor:return
+        if isinstance(self.page,kind):return self.page
+        if self.page:self.page.close(False)
+        return kind(self)
 
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
@@ -142,7 +136,7 @@ class App:
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.records.assets.folder) if self.records.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
                 output=self.output if self.output!=str(SCANS) else '',
-                uid=self.prefs.get('uid',''),region=self.prefs.get('region','')))
+                uid=self.prefs.get('uid',''),region=self.prefs.get('region',''),login_checked=self.prefs.get('login_checked',0)))
         except (OSError,ValueError,tk.TclError) as exc:self.line('Settings unavailable '+str(exc))
 
     def limit_valid(self):
@@ -192,6 +186,7 @@ class App:
         self.status.set(f"{verb} {session.path.parent.name}: {count} agent{'' if count==1 else 's'}")
         self.meta.set(f'{len(session.queue())} items for review')
         self.save_settings()
+        if self.page:self.layout.show()
     def open_scan(self):
         """Pick a saved scan and show it on the dashboard."""
         if self.running or self.closing:return
@@ -221,8 +216,8 @@ class App:
         if folder.is_dir():open_path(folder)
         else:messagebox.showinfo('Scan folder',f'This folder does not exist yet:\n{folder}',parent=self.root)
     def show_activity(self,tab=0):
-        if self.page or self.editor:return
-        ActivityView(self).tabs.select(tab)
+        page=self.open_page(ActivityView)
+        if page:page.tabs.select(tab)
     def pause_status(self):
         count=len(self.session.queue())
         self.status.set('Paused • Review flags or resume scanning')
@@ -292,6 +287,7 @@ class App:
         self.running=on
         self.paused=self.can_pause=False
         self.layout.refresh()
+        self.header.refresh()
         if self.page:self.page.lock()
 
     def begin(self):
@@ -396,8 +392,12 @@ class App:
             s.print,s.input=previous
             # The browser has closed by now, so the message is not hidden behind it.
             self.events.put(('signed_in',result,detail))
+    def login_worked(self):
+        self.prefs['login_checked']=int(time.time())
+        self.save_settings()
     def signed_in(self,result,detail):
         self.signing_in=False
+        if result=='ready':self.login_worked()
         self.progress=0
         self.busy(False)
         self.meta.set('0%')
@@ -563,6 +563,7 @@ class App:
                 elif typ=='meter':self.meter=a[0]
                 elif typ=='start_clock':
                     self.clock=ScanTime(*a)
+                    self.login_worked()
                     self.can_pause=not self.stop.is_set()
                     self.status.set('Finding character cards…')
                 elif typ=='stop_clock':
