@@ -108,6 +108,8 @@ In the timing report, only `seconds` and `percent` add up to the total. The `ove
 
 ## Troubleshooting
 
+To report a problem, open **Settings** and click **Report a problem**. The app also offers this when a scan fails. It gathers the app version, system details, flagged items and activity log. Your UID, login, user name, screenshots and builds are left out. Nothing is sent: check the text, then copy or save it and share it yourself.
+
 - **The app does not start**: check `AgentScanner-startup.log` in your home folder (packaged builds only).
 - **Tesseract is not found when running from source**: install Tesseract 5 with English data. The app can offer to install it through winget or let you locate it.
 - **The log says "Using standard Tesseract"**: the faster OCR library could not load. Scanning still works. On Windows, use a Tesseract build that includes its DLL and matches Python's architecture.
