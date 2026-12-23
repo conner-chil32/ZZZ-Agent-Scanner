@@ -31,11 +31,12 @@ class App:
         self.root=root
         self.editor=None
         self.settings_view=None
+        self.signing_in=False
         self.cover_index=0
         self.prefs=preferences.load()
         self.output=str(SCANS)
         self.dark=tk.BooleanVar(value=self.prefs.get('dark',True))
-        self.hidden=tk.BooleanVar(value=self.prefs.get('background',False))
+        self.hidden=tk.BooleanVar(value=self.prefs.get('background',True))
         self.last_frame=None
         self.last_error=None
         self.meter=None
@@ -242,7 +243,7 @@ class App:
         self.design='Night Signal'
         self.artwork=True
         self.dark.set(True)
-        self.hidden.set(False)
+        self.hidden.set(True)
         self.threads.set(str(s.WORKERS))
         self.output=str(SCANS)
         self.worktree.assets.refresh(portraits.DEFAULT)
@@ -597,8 +598,11 @@ class App:
         if self.closing or self.running:return
         m=self.mode.get()
         if m!=3:
-            if not account_dialog.saved_url(self.prefs) and not account_dialog.ask(self):return
             s.URL=account_dialog.saved_url(self.prefs)
+            # A new account signs in as its own step. The user starts the scan after that.
+            if not s.URL:
+                self.sign_in()
+                return
         try:
             if m!=3:
                 choice=self.threads.get().strip()
@@ -668,6 +672,52 @@ class App:
         self.children=lifecycle.OCRProcesses(self.check_stop)
         self.worker=Thread(target=self.work,args=(m,selected,limit),name='scan')
         self.worker.start()
+    def sign_in(self):
+        """Open the agent list in a visible browser, wait for login if needed, then close it."""
+        if self.closing or self.running:return
+        if not account_dialog.saved_url(self.prefs) and not account_dialog.ask(self):return
+        s.URL=account_dialog.saved_url(self.prefs)
+        self.layout.show()
+        self.signing_in=True
+        self.stop.clear()
+        self.busy(True)
+        self.status.set('Opening your agent list…');self.meta.set('Signing in')
+        self.bar.configure(mode='indeterminate');self.bar.start(12)
+        self.worker=Thread(target=self.sign_in_work,name='sign-in')
+        self.worker.start()
+    def sign_in_work(self):
+        def log(*args):self.events.put(('log',' '.join(map(str,args))))
+        previous=(getattr(s,'print',print),getattr(s,'input',input))
+        s.print=log;s.input=self.ask
+        result,detail='failed',''
+        try:
+            self.check_stop()
+            with lifecycle.browser(s.sync_playwright,log) as p:
+                BROWSER_PROFILE.mkdir(parents=True,exist_ok=True)
+                with open_page(p,BROWSER_PROFILE,False,self.check_stop,log):pass
+            result='ready'
+        except w.Stop:result='stopped'
+        except (Exception,SystemExit) as exc:
+            log(traceback.format_exc())
+            detail=str(exc)
+        finally:
+            s.print,s.input=previous
+            # The browser has closed by now, so the message is not hidden behind it.
+            self.events.put(('signed_in',result,detail))
+    def signed_in(self,result,detail):
+        self.signing_in=False
+        self.bar.stop();self.bar.configure(mode='determinate',value=0)
+        self.busy(False)
+        self.meta.set('0%')
+        text={'ready':'Logged in. Ready to scan.','stopped':'Sign-in stopped.','failed':'Sign-in was not finished.'}[result]
+        self.status.set(text);self.line(text)
+        if result=='stopped':return
+        self.root.lift()
+        if result=='ready':
+            messagebox.showinfo('Logged in','Logged in successfully. Ready to scan!',parent=self.root)
+        else:
+            reason='The browser was closed.' if 'has been closed' in detail else 'HoYoLAB could not be reached. Check your internet connection.' if 'net::' in detail else (detail.splitlines() or ['Unknown error.'])[0]
+            messagebox.showerror('Sign in',reason+'\n\nTo try again, open Settings and click Sign in.',parent=self.root)
     def check_stop(self):
         if self.stop.is_set():raise w.Stop()
     def ask(self,prompt):
@@ -834,6 +884,7 @@ class App:
                     self.bar.stop();self.bar.configure(mode='determinate',value=100*frac)
                     if not self.gate.request.is_set():self.status.set(msg)
                     self.line(msg);self.meta.set(f'{frac:.0%}   ·   {n} flags')
+                elif typ=='signed_in':self.signed_in(*a)
                 elif typ=='done':
                     for name,state in list(self.worktree.states.items()):
                         if state in ('pending','scanning'):self.worktree.state(name,'complete')
@@ -860,7 +911,7 @@ def main():
     root=tk.Tk()
     app=App(root)
     root.report_callback_exception=app.callback_error
-    if not account_dialog.saved_url(app.prefs):root.after(400,lambda:account_dialog.ask(app))
+    if not account_dialog.saved_url(app.prefs):root.after(400,app.sign_in)
     try:
         root.mainloop()
     except KeyboardInterrupt:

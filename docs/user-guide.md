@@ -19,6 +19,8 @@ For installation, see the [README](../README.md). For the W-Engine catalog, see 
 | **Update by name** | Refreshes the agents you check. An incomplete result needs your approval before it replaces the saved build. |
 | **Manual review** | Corrects flagged values using saved screenshots, without a browser or OCR. |
 
+The first time you enter your UID and region, a browser opens your agent list. If HoYoLAB asks you to log in, do so there, then click **OK** in the app. The browser closes and the app tells you it is ready to scan. If your login expires later, the next scan asks you to sign in again.
+
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
 Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
@@ -69,9 +71,9 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 
 - **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
-- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages.
+- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
-- **Background browser**: scan without a visible window. The app opens one if you need to sign in.
+- **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.

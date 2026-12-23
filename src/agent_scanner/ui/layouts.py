@@ -522,7 +522,7 @@ class Layout:
             n,k=queue[0]
             desc='Disc '+str(SLOTS.index(k)+1) if k in SLOTS else k.replace('_',' ').title()
             self.flag_text=(n if k=='disc_set' else ck.display(n))+'  /  '+desc
-        self.agent=ck.display(self.active) if self.active else ('Preparing' if a.running else 'Ready')
+        self.agent=ck.display(self.active) if self.active and not a.signing_in else ('Signing in' if a.signing_in else 'Preparing' if a.running else 'Ready')
         self.count=f'{a.clock.done} / {a.clock.total}' if a.clock and a.clock.total else '0 / —'
         self.fraction=max(0,min(1,float(a.bar['value'])/100)) if str(a.bar['mode'])=='determinate' else 0
         self.percent=f'{self.fraction*100:.1f}'.removesuffix('.0')+'%'

@@ -121,6 +121,7 @@ class SettingsView:
         self.scanner_controls+=[(box,'normal'),(spin,'normal')]
 
     def account_section(self,frame):
+        app=self.app
         self.uid=tk.StringVar()
         self.region=tk.StringVar()
         form=ttk.Frame(frame)
@@ -131,6 +132,8 @@ class SettingsView:
         for i,(title,widget) in enumerate((('UID',entry),('Region',choice))):
             label(form,title).grid(row=i,column=0,sticky='w',padx=(0,14),pady=4)
             widget.grid(row=i,column=1,sticky='ew',ipady=4,pady=4)
+        self.sign_in=btn(frame,'Sign in',app.sign_in)
+        self.sign_in.pack(anchor='w',pady=(6,0))
         self.account_note=label(frame,'','Small.TLabel',wraplength=360)
         self.account_note.pack(anchor='w',pady=(4,0))
         for var in (self.uid,self.region):var.trace_add('write',self.apply_account)
@@ -170,6 +173,7 @@ class SettingsView:
     def lock(self):
         running=self.app.running
         for widget,state in self.scanner_controls:widget.configure(state='disabled' if running else state)
+        self.sign_in.configure(state='normal' if self.account_valid() and not running else 'disabled')
         self.lock_note.configure(text='Scanner and account options unlock after the scan.' if running else '')
 
     def paint(self):
@@ -246,8 +250,13 @@ class SettingsView:
         self.app.hidden.set(self.hidden.get())
         self.app.save_settings()
 
+    def account_valid(self):
+        try:return bool(roster_url(self.uid.get(),self.region.get()))
+        except ValueError:return False
+
     def apply_account(self,*args):
         if self.syncing or self.app.running:return
+        self.lock()
         uid,region=self.uid.get().strip(),self.region.get()
         try:roster_url(uid,region)
         except ValueError as exc:

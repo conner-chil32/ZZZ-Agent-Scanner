@@ -77,9 +77,9 @@ Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the
 
 ### Your first scan
 
-1. Enter your UID and region when the app first opens. You can change them later in **Settings**.
+1. Enter your UID and region when the app first opens. A browser opens your agent list: sign in to your own HoYoLAB account if asked. It closes when you are ready to scan. You can change them later in **Settings**.
 2. Choose **New scan**. Enter a small agent limit for a quick test.
-3. Start the scan and sign in to your own HoYoLAB account when asked. Keep the site in English with the roster unfiltered.
+3. Start the scan. If your login has expired, sign in again when asked. Keep the site in English with the roster unfiltered.
 4. Review anything the scanner flagged. Your export is `characters.json` in a new folder inside `scans`.
 
 The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
