@@ -106,7 +106,7 @@ class ActivityView(Page):
         if self.fit_job is not None:self.win.after_cancel(self.fit_job)
         self.fit_job=None
         app=self.app
-        self.caption.configure(text=app.frame_title.cget('text'))
+        self.caption.configure(text=app.capture_title)
         if app.last_frame is None:return
         im=app.last_frame.copy()
         im.thumbnail((max(1,self.live.winfo_width()-6),max(1,self.live.winfo_height()-6)))
@@ -121,11 +121,9 @@ class ActivityView(Page):
 
     def refresh(self):
         app=self.app
-        waiting=str(app.bar.cget('mode'))=='indeterminate'
-        self.bar.configure(value=0 if waiting else app.bar['value'])
+        self.bar.configure(value=app.progress or 0)
         if app.running!=bool(self.stop.winfo_manager()):self.lock()
-        self.stop.configure(state=str(app.cancel.cget('state')))
-        self.pause.configure(text=app.pausebtn.cget('text'),state=str(app.pausebtn.cget('state')))
+        self.pause.configure(text='Resume' if app.paused else 'Pause',state='normal' if app.can_pause else 'disabled')
         if app.meter:self.timing(app.meter.report())
         self.job=self.win.after(500,self.refresh)
 

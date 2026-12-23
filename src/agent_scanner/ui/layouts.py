@@ -70,7 +70,7 @@ class Layout:
         self.resize=None
         self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
         for i,title in enumerate(MODES):
-            self.modes.add_radiobutton(label=title,variable=app.mode,value=i,command=app.choose_mode)
+            self.modes.add_radiobutton(label=title,variable=app.mode,value=i)
         self.scans=tk.Menu(c,tearoff=0,font=(SANS,-14))
         self.scans.add_command(label='Open scan…',command=app.open_scan)
         self.scans.add_command(label='Import JSON as a new scan…',command=app.import_scan)
@@ -86,7 +86,7 @@ class Layout:
         self.preview(None)
         self.images.clear()
         self.zoom.clear()
-        self.path=self.a.worktree.path
+        self.path=self.a.records.path
 
     def filter(self,*args):
         self.preview(None)
@@ -132,7 +132,6 @@ class Layout:
     def show(self):
         a=self.a
         if a.page:a.page.close(False)
-        a.split.pack_forget()
         a.banner.pack_forget()
         self.visible=True
         self.c.pack(fill='both',expand=True)
@@ -211,7 +210,7 @@ class Layout:
     def feature(self,kind,x,y,w,h):
         if not self.a.artwork:return False
         name=self.active if self.a.running else self.peek or self.active
-        im=self.a.worktree.assets.figure(name) if name else None
+        im=self.a.records.assets.figure(name) if name else None
         if im is None:return False
         c=self.c
         if kind=='cover':
@@ -255,10 +254,11 @@ class Layout:
         small=104 if self.w>=1000 else 88
         x=self.w-28-142-3*(small+8)
         for j,(k,title,cmd) in enumerate([
-            ('mode','Scan setup' if a.running else self.mode+' ▾',a.show_setup if a.running else self.choose_mode),
+            ('mode',self.mode+('' if a.running else ' ▾'),self.choose_mode),
             ('scans','Scans ▾',self.choose_scan),('activity','Activity',a.show_activity),('settings','Settings',a.settings)]):
             width=small if j else 142
-            self.button(k,x,y,width,38,title,cmd,BLACK,WHITE)
+            # The mode cannot change during a scan.
+            self.button(k,x,y,width,38,title,cmd,BLACK,WHITE,enabled=j>0 or not a.running)
             x+=width+8
         self.nav_left=self.w-28-142-3*(small+8)
 
@@ -272,21 +272,19 @@ class Layout:
 
     def transport(self,x,y,pop=False):
         a=self.a
-        can_pause=str(a.pausebtn.cget('state'))!='disabled'
         if a.running:
-            self.button('run',x,y,112,44,a.pausebtn.cget('text'),a.toggle_pause,
-                        (ORANGE if pop else self.accent) if can_pause else self.line,
-                        BLACK if pop else self.bg,can_pause)
-            self.button('stop',x+120,y,115,44,'Stop safely',a.cancel_run,self.line,self.fg,
-                        str(a.cancel.cget('state'))!='disabled')
+            self.button('run',x,y,112,44,'Resume' if a.paused else 'Pause',a.toggle_pause,
+                        (ORANGE if pop else self.accent) if a.can_pause else self.line,
+                        BLACK if pop else self.bg,a.can_pause)
+            self.button('stop',x+120,y,115,44,'Stop safely',a.cancel_run)
         else:
             ready=self.checked>0 if a.mode.get()==2 else a.mode.get()!=0 or a.limit_valid()
-            self.button('run',x,y,112,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
+            if self.needs_scan:ready=False
+            self.button('run',x,y,235,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
                         (ORANGE if pop else self.accent) if ready else self.line,BLACK if pop else self.bg,ready)
-            self.button('stop',x+120,y,115,44,'Scan setup',a.show_setup)
 
     def agent_limit(self,x,y,color=None):
-        """How many agents a new scan covers. Shares its value with scan setup."""
+        """How many agents a new scan covers."""
         a=self.a
         edge=self.muted if a.limit_valid() else RED
         self.text(x+38,y+6,'Agent limit',12,color or self.muted,anchor='center')
@@ -302,7 +300,7 @@ class Layout:
         a=self.a
         locked=a.running and not a.paused
         fn=a.toggle_pause if locked else a.review_selected
-        enabled=not locked or (self.flags>0 and str(a.pausebtn.cget('state'))!='disabled')
+        enabled=not locked or (self.flags>0 and a.can_pause)
         title=('Pause to review' if locked else 'Review flags')+f' ({self.flags})'
         if not self.flags and locked:
             title='No flags'
@@ -323,7 +321,7 @@ class Layout:
         night=kind=='night'
         cover=kind=='cover'
         query=self.search.get().casefold().strip()
-        flagged=[n for n in self.names if a.worktree.cache.get(('characters',n),({},(),False))[2]]
+        flagged=[n for n in self.names if a.records.cache.get(('characters',n),({},(),False))[2]]
         keys=[n for n in (flagged if self.only_flagged else self.names) if query in ck.display(n).casefold() or query in n.casefold()]
         choices=[n for n in keys if n in a.checks] if a.mode.get()==2 and not a.running else []
         # A second row of tools, only while there is something for it to do.
@@ -360,14 +358,14 @@ class Layout:
         for i,n in enumerate(keys[self.page*count:][:count]):
             xx=x+(i%cols)*cw;yy=y+(i//cols)*rh
             ww=cw-10;hh=rh-7
-            record,notes,warn=a.worktree.cache.get(('characters',n),({},(),False))
-            state=a.worktree.states.get(n,'complete' if record else 'pending')
+            record,notes,warn=a.records.cache.get(('characters',n),({},(),False))
+            state=a.records.states.get(n,'complete' if record else 'pending')
             if warn and state not in ('pending','scanning'):state='review'
             if not a.running and state=='scanning':state='pending'
             color={'complete':'#72d5a9' if a.dark.get() else '#126443','pending':self.muted,
                    'review':'#ff9090' if a.dark.get() else RED,'failed':'#ff9090' if a.dark.get() else RED}.get(state,self.accent)
             mark={'scanning':'LIVE','pending':'WAIT','complete':'SAVED','review':'REVIEW','failed':'FAILED'}.get(state,state.upper())
-            photo=a.worktree.assets.source(n)
+            photo=a.records.assets.source(n)
             checkable=not a.running and a.mode.get()==2 and n in a.checks
             # Listed ahead of the agent's own area, so the box wins the click.
             if checkable:self.areas.append((xx,yy,36,36,('check',n)))
@@ -417,10 +415,10 @@ class Layout:
         self.index(28,144,left-20,h-268,'night')
         self.text(x+16,120,'02   LIVE FEED',17,self.accent,MONO)
         self.text(x+15,165,self.agent.upper(),min(48,mid//7),self.fg,'Barlow Condensed',mid-30)
-        self.text(x+16,208,self.a.frame_title.cget('text'),14,self.muted,MONO,mid-32)
+        self.text(x+16,208,self.a.capture_title,14,self.muted,MONO,mid-32)
         self.capture(x+14,229,mid-28,h-522)
         self.text(x+16,h-266,'03   EXTRACTION',16,self.accent,MONO)
-        rec=self.a.worktree.cache.get(('characters',self.active),({},))[0]
+        rec=self.a.records.cache.get(('characters',self.active),({},))[0]
         eq=rec.get('equipment',{})
         engine=eq.get('engine') or {}
         vals=[('W-Engine',('Missing' if engine.get('status')=='missing' else 'Saved') if engine else '—'),
@@ -534,7 +532,7 @@ class Layout:
         self.box(22,y+200,w-44,2,self.line)
         self.box(xx-11,y+212,2,h-y-228,self.line)
         self.index(22,y+206,xx-42,h-y-222,'pop')
-        self.text(xx,y+223,self.a.frame_title.cget('text'),20,self.fg,SANS,w-xx-20,True)
+        self.text(xx,y+223,self.a.capture_title,20,self.fg,SANS,w-xx-20,True)
         self.capture(xx,y+251,w-xx-22,h-y-272)
 
     def draw(self):
@@ -550,8 +548,8 @@ class Layout:
         self.c.delete('all')
         self.used=set()
         self.areas=[]
-        if self.path!=a.worktree.path:
-            self.path=a.worktree.path
+        if self.path!=a.records.path:
+            self.path=a.records.path
             if not a.running:self.active=None
             self.page=0
             self.only_flagged=False
@@ -559,11 +557,13 @@ class Layout:
         self.status=a.status.get()
         self.checked=sum(v.get() for v in a.checks.values())
         if a.mode.get()==2 and a.checks and not self.checked and not a.running:self.status='Check the agents you want to update'
+        self.needs_scan=a.mode.get()>0 and not a.records.path
+        if self.needs_scan and not a.running:self.status='Open a saved scan first'
         # Only a new scan has a limit, and it cannot change once the scan starts.
         self.limited=a.mode.get()==0 and not a.running
         if self.limited and not a.limit_valid():self.status='Enter a whole number above 0, or leave the limit blank'
-        self.names=list(dict.fromkeys([*a.worktree.states,*(n for g,n in a.worktree.cache if g=='characters')]))
-        queue=a.worktree.queue
+        self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
+        queue=a.records.queue
         self.flags=len(queue)
         self.flag_text='No flags to review'
         if queue:
@@ -572,7 +572,7 @@ class Layout:
             self.flag_text=(n if k=='disc_set' else ck.display(n))+'  /  '+desc
         self.agent=ck.display(self.active) if self.active and not a.signing_in else ('Signing in' if a.signing_in else 'Preparing' if a.running else 'Ready')
         self.count=f'{a.clock.done} / {a.clock.total}' if a.clock and a.clock.total else '0 / —'
-        self.fraction=max(0,min(1,float(a.bar['value'])/100)) if str(a.bar['mode'])=='determinate' else 0
+        self.fraction=max(0,min(1,(a.progress or 0)/100))
         self.percent=f'{self.fraction*100:.1f}'.removesuffix('.0')+'%'
         {'Night Signal':self.night,'Random Play':self.pop,'Cover Story':self.cover}[a.design]()
         for k,b in self.buttons.items():

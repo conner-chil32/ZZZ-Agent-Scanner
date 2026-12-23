@@ -16,18 +16,14 @@ def number(x):
     return int(v) if v.is_integer() else v
 
 class Editor:
-    def __init__(self,app):
+    def __init__(self,app,name=None):
         self.app=app
         self.session=app.session
         app.editor=self
         screens.banner(app)
-        self.from_dashboard=app.layout.visible
         app.layout.hide()
-        if self.from_dashboard:app.banner.pack(fill='x')
+        app.banner.pack(fill='x')
         app.home_button.configure(state='disabled')
-        app.split.pack_forget()
-        app.tree_button.configure(state='disabled')
-        app.settings_button.configure(state='disabled')
         self.win=ttk.Frame(app.root)
         self.win.pack(fill='both',expand=True)
         self.top=label(self.win,'','Title.TLabel')
@@ -68,6 +64,7 @@ class Editor:
         self.image.bind('<Double-1>',lambda e:self.open_image())
         btn(side,'Open full image',self.open_image).pack()
         self.paths=[]
+        self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
 
     def close(self):
@@ -77,10 +74,7 @@ class Editor:
         self.app.editor=None
         screens.banner(self.app)
         self.app.home_button.configure(state='normal')
-        if self.from_dashboard:self.app.layout.show()
-        else:self.app.split.pack(fill='both',expand=True)
-        self.app.tree_button.configure(state='normal')
-        self.app.settings_button.configure(state='normal')
+        self.app.layout.show()
         self.app.meta.set(f'{len(self.session.queue())} items for review')
         if self.app.paused:self.app.pause_status()
     def reload(self):
@@ -91,7 +85,7 @@ class Editor:
             return
         self.list.delete(0,'end')
         for n,k in self.jobs:self.list.insert('end',self.job_title(n,k))
-        self.show(min(getattr(self,'index',0),len(self.jobs)-1))
+        self.show(min(self.index,len(self.jobs)-1))
     def job_title(self,n,k):
         title=n if k=='disc_set' else ck.display(n)
         field='Disc '+str(w.SLOTS.index(k)) if k in w.SLOTS and k!='engine' else 'W-Engine' if k=='engine' else k.replace('_',' ').title()

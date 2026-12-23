@@ -25,8 +25,6 @@ Use the unfiltered English roster in the default desktop layout, and sign in dir
 
 Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh, or click **Select all**. While you are searching or filtering, the button becomes **Select shown** and leaves the other agents as they were. To refresh just one, open their build and click **Update**.
 
-**Scan setup** has the same modes, plus the agent limit, file or folder, and OCR threads. There, in **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
-
 ### Pause, stop and close
 
 - **Pause** takes effect once the current agent is saved. You can then review flags and resume. Keep the browser on its current page. A long pause can let the login expire.
@@ -65,15 +63,15 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 
 Click **Activity** to see the full log, the latest capture and scan timing. You can pause or stop a scan there too. Escape goes back.
 
-**Scan setup** opens the full scan options and work tree. The work tree is a read-only view of saved data, with status colors:
+Each agent shows a status, as a word or a colored dot:
 
-| Color | Status |
+| Status | Meaning |
 | --- | --- |
-| Green | Complete |
-| Blue | Scanning |
-| Gray | Pending |
-| Amber | Review |
-| Red | Failed |
+| Saved (green) | Complete |
+| Live | Scanning now |
+| Wait (gray) | Not scanned yet |
+| Review (red) | Something needs checking. Open the build and click **Review** to go to that agent's flags. |
+| Failed (red) | Could not be scanned |
 
 ## Settings
 

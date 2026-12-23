@@ -66,7 +66,7 @@ class Item:
         self.selected='Saved' if 'Saved' in self.options else self.equipped or next(iter(self.options),None)
         if self.disc:
             self.count=sum(bool(name) and disc_catalog.normalize((gear.get(k) or {}).get('name'))==disc_catalog.normalize(name) for k in SLOTS)
-            saved=build.tree.cache.get(('disc_sets',name),({},(),False))[0] or {}
+            saved=build.records.cache.get(('disc_sets',name),({},(),False))[0] or {}
             self.bonuses=[(i,saved.get(f'{i}_piece') or ref.get(f'{i}_piece')) for i in (2,4)]
 
 def render(m):

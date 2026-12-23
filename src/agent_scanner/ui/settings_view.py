@@ -82,7 +82,6 @@ class SettingsView(Page):
     def display_section(self,frame):
         self.dark,_=self.check(frame,'Dark mode',self.apply)
         self.art,_=self.check(frame,'Dashboard artwork',self.apply)
-        self.tree,_=self.check(frame,'Work tree in scan setup',self.apply_tree)
         self.folder=self.folder_row(frame,'Portrait folder',portraits.DEFAULT,self.set_folder)
 
     def folder_row(self,frame,title,default,save):
@@ -153,8 +152,7 @@ class SettingsView(Page):
         self.design.set(app.design)
         self.dark.set(app.dark.get())
         self.art.set(app.artwork)
-        self.tree.set(app.tree_visible)
-        self.folder.set(str(app.worktree.assets.folder))
+        self.folder.set(str(app.records.assets.folder))
         self.output.set(app.output)
         self.hidden.set(app.hidden.get())
         self.threads.set(app.threads.get())
@@ -219,22 +217,16 @@ class SettingsView(Page):
         self.paint()
         app.save_settings()
 
-    def apply_tree(self):
-        if self.tree.get()!=self.app.tree_visible:self.app.toggle_tree()
-        self.app.root.update_idletasks()
-        self.app.save_settings()
-
     def set_output(self,folder):
         self.app.set_output(folder)
         self.output.set(self.app.output)
 
     def set_folder(self,folder):
         app=self.app
-        if Path(folder)==app.worktree.assets.folder:return
-        app.worktree.assets.refresh(folder)
+        if Path(folder)==app.records.assets.folder:return
+        app.records.assets.refresh(folder)
         app.layout.zoom.clear()
-        for b in app.buttons:screens.icon(app,b.character_key,b)
-        self.folder.set(str(app.worktree.assets.folder))
+        self.folder.set(str(app.records.assets.folder))
         app.save_settings()
 
     def apply_scanner(self,*args):

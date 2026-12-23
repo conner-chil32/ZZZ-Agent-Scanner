@@ -24,10 +24,8 @@ def apply(app):
     app.brand.configure(bg=head,fg=night[-1],font=font)
     app.art.configure(bg=head,image=app.images.get(asset,'') if app.artwork else '')
     app.log.configure(bg=card,fg=fg,selectbackground=accent,selectforeground=ink)
-    app.live.configure(bg=card,fg=muted)
     app.root.configure(bg=bg)
     app.windowbar.theme(app.design,night if dark else day)
-    app.split.configure(bg=line)
     root=app.root
     style=app.style
     style.configure('Title.TLabel',font=font,foreground=accent)
@@ -45,15 +43,8 @@ def apply(app):
     for kind in ('TCheckbutton','TRadiobutton'):
         style.map(kind,indicatorbackground=[('selected',accent),('!selected',card)],indicatorforeground=[('selected',ink)])
     style.configure('Horizontal.TProgressbar',background=accent,troughcolor=line)
-    for kind in ('Treeview','Work.Treeview'):
-        style.configure(kind,fieldbackground=card,background=card,foreground=fg)
-        style.map(kind,background=[('selected',accent)],foreground=[('selected',ink)])
-    app.canvas.configure(bg=bg)
-    app.worktree.preview.configure(bg=card,fg=fg)
-    for tag,color in [('group',accent),('missing',muted),('complete','#7cdeb1' if dark else '#156a49'),
-                      ('scanning','#78c3ff' if dark else '#10589e'),('pending',muted),
-                      ('failed','#ff8f99' if dark else '#ad1838'),('review','#ffcf76' if dark else '#92400e')]:
-        app.worktree.tree.tag_configure(tag,foreground=color,background=card)
+    style.configure('Treeview',fieldbackground=card,background=card,foreground=fg)
+    style.map('Treeview',background=[('selected',accent)],foreground=[('selected',ink)])
     root.option_add('*Text.background',card)
     root.option_add('*Text.foreground',fg)
     root.option_add('*Text.insertBackground',fg)

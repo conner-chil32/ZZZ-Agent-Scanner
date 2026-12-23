@@ -10,16 +10,13 @@ class Page:
     def __init__(self,app):
         self.app=app
         app.page=self
-        self.from_dashboard=app.layout.visible
         app.layout.hide()
-        app.split.pack_forget()
         app.banner.pack(fill='x')
-        for button in (app.settings_button,app.tree_button):button.pack_forget()
         self.win=ttk.Frame(app.root)
         self.win.pack(fill='both',expand=True)
         self.footer=ttk.Frame(self.win,padding=(18,10))
         self.footer.pack(side='bottom',fill='x')
-        btn(self.footer,'Back to dashboard' if self.from_dashboard else 'Back to scan setup',self.close,True).pack(side='right')
+        btn(self.footer,'Back to dashboard',self.close,True).pack(side='right')
         self.escape=app.root.bind('<Escape>',lambda e:self.close(),add='+')
         self.build()
         screens.banner(app)
@@ -39,16 +36,10 @@ class Page:
         """There is a new screenshot."""
 
     def close(self,restore=True):
-        """Leave the page. With restore, go back to the view it was opened from."""
+        """Leave the page. Without restore, the caller shows something else."""
         app=self.app
         app.root.unbind('<Escape>',self.escape)
         app.page=None
         self.win.destroy()
-        app.settings_button.pack(before=app.home_button,side='right',padx=12,pady=6)
-        app.tree_button.pack(after=app.home_button,side='right')
         screens.banner(app)
-        if not restore:return
-        if self.from_dashboard:app.layout.show()
-        else:
-            app.split.pack(fill='both',expand=True)
-            app.root.after_idle(app.render_frame)
+        if restore:app.layout.show()

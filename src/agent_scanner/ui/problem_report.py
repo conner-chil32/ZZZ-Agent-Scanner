@@ -43,7 +43,7 @@ def build(app):
     add('OCR threads',app.threads.get()+(f", fast OCR started on {ocr['persistent_started']}" if 'persistent_started' in ocr else ''))
     add('Status',app.status.get())
     if app.clock:add('Progress',f'{app.clock.done} of {app.clock.total}, {app.elapsed.get()} elapsed')
-    queue=app.worktree.queue
+    queue=app.records.queue
     add('Flagged items',len(queue))
     lines+=[f'  {name} / {key}' for name,key in queue[:40]]
     if len(queue)>40:lines.append(f'  and {len(queue)-40} more')

@@ -1,4 +1,4 @@
-"""Agent build overlay. Only consumes records already in the work tree."""
+"""Agent build overlay. Only consumes records already saved."""
 import colorsys
 import tkinter as tk
 
@@ -58,10 +58,10 @@ class Build:
         self.layout=layout
         self.name=name
         app=layout.a
-        self.tree=app.worktree
+        self.records=app.records
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
-        self.figure=self.tree.assets.figure(name) or self.tree.assets.source(name)
+        self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
         self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
@@ -91,9 +91,11 @@ class Build:
         self.poll()
 
     def poll(self):
-        data=self.tree.cache.get(('characters',self.name),({},(),False))
-        self.can_update=bool(data[0]) and self.tree.path is not None and not self.layout.a.running
-        signature=repr(data),self.can_update
+        data=self.records.cache.get(('characters',self.name),({},(),False))
+        self.can_update=bool(data[0]) and self.records.path is not None and not self.layout.a.running
+        app=self.layout.a
+        self.can_review=any(n==self.name for n,_ in self.records.queue) and (app.paused or not app.running)
+        signature=repr(data),self.can_update,self.can_review
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
@@ -134,7 +136,7 @@ class Build:
         if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
         if x>705 and y<55:return 'save'
         if self.can_update and x>=750 and 194<y<238:return 'update'
-        if x<self.split and y>=(790 if self.pop else 753):return 'tree'
+        if self.can_review and x<self.split and y>=(790 if self.pop else 753):return 'review'
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -147,9 +149,9 @@ class Build:
         elif k=='update':
             self.close()
             self.layout.a.update_agent(self.name)
-        elif k=='tree':
+        elif k=='review':
             self.close()
-            self.layout.a.show_setup(self.name)
+            self.layout.a.review_selected(self.name)
         elif k:self.show(k)
 
     def save_image(self):
@@ -274,14 +276,14 @@ class Build:
                 if i:box(left-6,759,2,23,self.panel)
                 txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
             box(0,790,split,50,ac)
-            if share:txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
+            if share or not self.can_review:txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
             else:
-                txt(16,815,'WORK TREE',18,BLACK,F,166)
-                txt(split-16,815,'REVIEW  ›' if self.warn else 'OPEN  ›',15,BLACK,M,112,'rm')
+                txt(16,815,'NEEDS REVIEW',18,BLACK,F,190)
+                txt(split-16,815,'OPEN  ›',15,BLACK,M,90,'rm')
         else:
             box(12,753,split-24,78,BLACK,10)
             txt(24,775,'Lv. '+describe('level',rec.get('level')),18,width=106)
-            if not share:txt(split-25,775,'REVIEW  ›' if self.warn else 'WORK TREE  ›',15,ac,M,140,'rm')
+            if self.can_review and not share:txt(split-25,775,'REVIEW  ›',15,ac,M,140,'rm')
             txt(24,807,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
             if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
