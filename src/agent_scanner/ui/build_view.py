@@ -11,6 +11,7 @@ from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
 from agent_scanner.ui.formatting import SLOTS, label, describe, display
+from agent_scanner.ui.olive_build import OliveBuild, headline
 from agent_scanner.ui.typography import font, B, M, F
 
 WHITE='#fffaf4'
@@ -53,20 +54,22 @@ def open_build(layout,name):
     if getattr(layout,'build',None):layout.build.close()
     layout.build=Build(layout,name)
 
-class Build:
+class Build(OliveBuild):
     def __init__(self,layout,name):
         self.layout=layout
         self.name=name
         app=layout.a
         self.records=app.records
         self.pop=app.design=='Random Play'
-        self.night=app.design in ('Night Signal','Olive Drab')
+        self.night=app.design=='Night Signal'
+        # Olive Drab draws its own window. See olive_build.
+        self.olive=app.design=='Olive Drab'
         self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
         self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
-        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#ff364b'
-        self.bg='#242024' if self.pop else '#071423' if self.night else '#151516'
+        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#dccb5c' if self.olive else '#ff364b'
+        self.bg='#242024' if self.pop else '#071423' if self.night else '#4c5844' if self.olive else '#151516'
         self.panel='#393338' if self.pop else '#102539' if self.night else '#27272a'
         self.icons={}
         folder=ASSETS/'equipment'
@@ -88,6 +91,7 @@ class Build:
         c.bind('<Control-s>',lambda e:self.save_image())
         c.focus_set()
         c.bind('<Tab>',lambda e:'break')
+        if self.olive:self.prepare()
         self.poll()
 
     def poll(self):
@@ -99,7 +103,8 @@ class Build:
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
-            self.card=self.paint()
+            if self.olive:self.renew()
+            else:self.card=self.paint()
             self.resize()
             if self.detail:self.show(self.detail)
         if self.c.winfo_exists():self.c.tk.call('raise',str(self.c))
@@ -112,7 +117,8 @@ class Build:
         if self.previous and self.previous.winfo_exists():self.previous.focus_set()
 
     def dismiss(self):
-        if self.detail:
+        if self.olive:self.go_back()
+        elif self.detail:
             self.detail=None
             self.sheet.destroy()
             self.c.focus_set()
@@ -127,15 +133,17 @@ class Build:
         if self.detail and hasattr(self.sheet,'fit'):self.sheet.fit()
         self.c.delete('all')
         self.blur=ImageTk.PhotoImage(self.back.resize((w,h),Image.Resampling.BILINEAR),master=self.c)
-        self.pic=ImageTk.PhotoImage(self.card.resize((round(880*self.scale),round(840*self.scale)),Image.Resampling.LANCZOS),master=self.c)
+        card=self.window() if self.olive else self.card.resize((round(880*self.scale),round(840*self.scale)),Image.Resampling.LANCZOS)
+        self.pic=ImageTk.PhotoImage(card,master=self.c)
         for image in (self.blur,self.pic):self.c.create_image(self.x,self.y,image=image)
 
     def hit(self,e):
         x=(e.x-self.x)/self.scale+440
         y=(e.y-self.y)/self.scale+420
-        if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
+        if not(0<x<880 and 0<y<840) or (not self.olive and x>821 and y<65):return 'close'
         for a,b,w,h,k in self.actions:
             if a<=x<a+w and b<=y<b+h:return k
+        if self.olive:return
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -159,6 +167,9 @@ class Build:
         if path and self.c.winfo_exists():self.toast('Saved '+path.name)
 
     def toast(self,message):
+        if self.olive:
+            self.say(message)
+            return
         # Centered on the right side, clear of the buttons under the portrait.
         x,y=self.x+self.split/2*self.scale,self.y+390*self.scale
         text=self.c.create_text(x,y,text=message,fill=WHITE,font=('Montserrat',-15,'bold'),tags='toast')
@@ -168,6 +179,9 @@ class Build:
         self.c.after(4000,lambda:self.c.delete('toast'))
 
     def show(self,key):
+        if self.olive:
+            self.turn(key)
+            return
         if self.detail:self.sheet.destroy()
         self.detail=key
         if key=='stats':
@@ -186,23 +200,27 @@ class Build:
         view.pack(fill='both',expand=True)
         scroll.configure(command=view.yview)
         view.tag_configure('head',foreground=self.ac,font=('Barlow Condensed',-24,'bold'))
-        def write(k,v):
-            if isinstance(v,dict) and 'value' in v:
-                view.insert('end',str(v.get('name',label(k)))+'   '+describe(k,v)+'\n')
-            elif isinstance(v,(dict,list)):
-                if k:view.insert('end',label(k)+'\n','head')
-                if not v:view.insert('end','—\n')
-                for a,b in (v.items() if isinstance(v,dict) else [('',n) for n in v]):write(a,b)
-            else:view.insert('end',label(k)+'   '+display(k,v)+'\n')
         view.insert('end',ck.display(self.name)+'\n','head')
-        if key=='agent_details':
-            for k in ('level','mindscapes','potential_vision','skins','set_effects'):
-                if k in self.record:write(k,self.record[k])
-        else:write(key,self.record.get('equipment',{}) if key=='equipment' else (self.record.get('equipment') or {}).get(key) or 'No saved item')
+        if key=='agent_details':self.write_details(view)
+        else:self.write(view,key,self.record.get('equipment',{}) if key=='equipment' else (self.record.get('equipment') or {}).get(key) or 'No saved item')
         view.configure(state='disabled')
         for widget in (view,scroll,*s.winfo_children()):widget.bind('<Escape>',lambda e:self.dismiss())
         view.bind('<Tab>',lambda e:'break')
         view.focus_set()
+
+    def write(self,view,k,v):
+        """Add part of the record to a text box, with its nested values below it."""
+        if isinstance(v,dict) and 'value' in v:
+            view.insert('end',str(v.get('name',label(k)))+'   '+describe(k,v)+'\n')
+        elif isinstance(v,(dict,list)):
+            if k:view.insert('end',label(k)+'\n','head')
+            if not v:view.insert('end','—\n')
+            for a,b in (v.items() if isinstance(v,dict) else [('',n) for n in v]):self.write(view,a,b)
+        else:view.insert('end',label(k)+'   '+display(k,v)+'\n')
+
+    def write_details(self,view):
+        for k in ('level','mindscapes','potential_vision','skins','set_effects'):
+            if k in self.record:self.write(view,k,self.record[k])
 
     def buttons(self,d,box,txt,xy):
         """Draw Save image and Update under the portrait. Returns every spot on that side that can be clicked."""
@@ -247,6 +265,7 @@ class Build:
 
     def paint(self,share=False):
         """Draw the card. A shared picture leaves out the buttons and click hints."""
+        if self.olive:return self.window(share)
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)
@@ -344,11 +363,9 @@ class Build:
             txt(x+6,y+15,('TRACK ' if pop else '')+('01 / ' if y==273 else '02 / ')+title,16,ac if pop or night else BLACK,B,150)
             txt(852,y+15,info,13,WHITE if pop or night else BLACK,M,w-160,'rm')
         stats=rec.get('stats') or {}
-        keys=['hp','atk' if 'atk' in stats else 'def','impact','crit_rate','crit_dmg','sheer_force' if 'sheer_force' in stats else 'pen_ratio']
-        keys=[k for k in dict.fromkeys(keys+list(stats)) if k in stats]+[k for k in keys if k not in stats]
         cols=3 if pop else 2
         u=(w+6)//cols
-        for j,k in enumerate(keys[:6]):
+        for j,k in enumerate(headline(stats)):
             a=x+j%cols*u;b=311+j//cols*(68 if pop else 45)
             box(a,b,u-6,62 if pop else 39,self.panel,11 if pop else 0)
             txt(a+9,b+20,label(k),14,'#cbd0d8',F,u-20 if pop else u*.57)
