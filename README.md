@@ -1,5 +1,7 @@
 # ZZZ Agent Scanner
 
+![Agent Scanner banner with three saved build cards](docs/images/banner.jpg)
+
 **Export your Zenless Zone Zero roster to JSON, and show it off.**
 
 > This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
@@ -7,6 +9,29 @@
 Agent Scanner opens your HoYoLAB Battle Records page in a real browser, visits each agent, and reads the page using its text and local OCR. The result is one structured `characters.json` file, plus a desktop dashboard for browsing your builds. You sign in to HoYoLAB yourself in the browser window. OCR and exports stay on your computer.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by HoYoverse.
+
+## Screenshots
+
+Save any build as a picture, in the style you choose:
+
+![Miyabi build card in the Cover Story style, with stats, W-Engine and Drive Disc substats](docs/images/card-cover-story.jpg)
+
+| Random Play | Night Signal |
+| --- | --- |
+| ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) |
+
+<details>
+<summary><b>Dashboard and build details</b></summary>
+
+| | |
+| --- | --- |
+| ![Cover Story dashboard](docs/images/dashboard-cover-story.jpg) | ![Random Play dashboard](docs/images/dashboard-random-play.jpg) |
+| ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) |
+| ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | |
+
+</details>
+
+The builds shown are made-up examples.
 
 ## What it captures
 
