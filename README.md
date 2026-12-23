@@ -22,6 +22,7 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
 - **Build viewer**: agent cards with stats, gear and Overclock previews in three styles (Cover Story, Random Play and Night Signal)
+- **Shareable cards**: save any build as a picture
 - **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
 ## Getting started

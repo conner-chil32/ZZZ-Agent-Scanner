@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk, ImageFilter
 
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
 from agent_scanner.paths import ASSETS, ROOT
-from agent_scanner.ui import portraits
+from agent_scanner.ui import card_export, portraits
 from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
@@ -85,6 +85,7 @@ class Build:
         c.bind('<Escape>',lambda e:self.dismiss())
         c.bind('<Button-1>',self.click)
         c.bind('<Motion>',lambda e:c.configure(cursor='hand2' if self.hit(e) else ''))
+        c.bind('<Control-s>',lambda e:self.save_image())
         c.focus_set()
         c.bind('<Tab>',lambda e:'break')
         self.poll()
@@ -95,7 +96,8 @@ class Build:
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
-            self.draw()
+            self.card=self.paint()
+            self.resize()
             if self.detail:self.show(self.detail)
         if self.c.winfo_exists():self.c.tk.call('raise',str(self.c))
         self.job=self.c.after(500,self.poll)
@@ -129,6 +131,7 @@ class Build:
         x=(e.x-self.x)/self.scale+440
         y=(e.y-self.y)/self.scale+420
         if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
+        if x>705 and y<55:return 'save'
         if x<self.split and y>=(790 if self.pop else 753):return 'tree'
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
@@ -138,10 +141,24 @@ class Build:
     def click(self,e):
         k=self.hit(e)
         if k=='close':self.close()
+        elif k=='save':self.save_image()
         elif k=='tree':
             self.close()
             self.layout.a.show_setup(self.name)
         elif k:self.show(k)
+
+    def save_image(self):
+        path=card_export.save(self)
+        # The dashboard may have closed this build while the dialog was open.
+        if path and self.c.winfo_exists():self.toast('Saved '+path.name)
+
+    def toast(self,message):
+        x,y=self.x,self.y+390*self.scale
+        text=self.c.create_text(x,y,text=message,fill=WHITE,font=('Montserrat',-15,'bold'),tags='toast')
+        a,b,u,v=self.c.bbox(text)
+        self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=BLACK,outline=self.ac,width=2,tags='toast')
+        self.c.tag_raise(text)
+        self.c.after(4000,lambda:self.c.delete('toast'))
 
     def show(self,key):
         if self.detail:self.sheet.destroy()
@@ -180,10 +197,11 @@ class Build:
         view.bind('<Tab>',lambda e:'break')
         view.focus_set()
 
-    def draw(self):
+    def paint(self,share=False):
+        """Draw the card. A shared picture leaves out the buttons and click hints."""
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
-        im=self.card=Image.new('RGB',xy(880,840),self.bg)
+        im=Image.new('RGB',xy(880,840),self.bg)
         d=ImageDraw.Draw(im)
         pop,night,ac=self.pop,self.night,self.ac
         split=self.split=320 if pop else 303 if night else 352
@@ -230,9 +248,12 @@ class Build:
         elif not pop:
             txt(19,26,'COVER STORY',24,WHITE,B+'_Italic',stroke=2)
             txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
-        circle(850,29,19,BLACK,WHITE)
-        for dy in (-5,5):
-            d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
+        if not share:
+            box(706,12,112,34,BLACK,17,WHITE)
+            txt(762,29,'SAVE IMAGE',14,WHITE,M,92,'mm')
+            circle(850,29,19,BLACK,WHITE)
+            for dy in (-5,5):
+                d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
         box(0,164,split,676,BLACK if pop else '#0b243c' if night else '#da1b36')
         if night or pop:
             for r in (range(106,160,9) if pop else (109,128,141)):circle(split//2,444,r,None,ac)
@@ -248,12 +269,14 @@ class Build:
                 if i:box(left-6,759,2,23,self.panel)
                 txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
             box(0,790,split,50,ac)
-            txt(16,815,'WORK TREE',18,BLACK,F,166)
-            txt(split-16,815,'REVIEW  ›' if self.warn else 'OPEN  ›',15,BLACK,M,112,'rm')
+            if share:txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
+            else:
+                txt(16,815,'WORK TREE',18,BLACK,F,166)
+                txt(split-16,815,'REVIEW  ›' if self.warn else 'OPEN  ›',15,BLACK,M,112,'rm')
         else:
             box(12,753,split-24,78,BLACK,10)
             txt(24,775,'Lv. '+describe('level',rec.get('level')),18,width=106)
-            txt(split-25,775,'REVIEW  ›' if self.warn else 'WORK TREE  ›',15,ac,M,140,'rm')
+            if not share:txt(split-25,775,'REVIEW  ›' if self.warn else 'WORK TREE  ›',15,ac,M,140,'rm')
             txt(24,807,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
             if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
@@ -264,7 +287,7 @@ class Build:
         for k in SLOTS:
             name=(gear.get(k) or {}).get('name')
             if name:sets[name]=sets.get(name,0)+1
-        for y,title,info in [(273,'STATS','STATS + SKILLS  ›'),(455,'DRIVE DISCS','   '.join(f'{v}× {k}' for k,v in sets.items()) or 'GEAR  +')]:
+        for y,title,info in [(273,'STATS','' if share else 'STATS + SKILLS  ›'),(455,'DRIVE DISCS','   '.join(f'{v}× {k}' for k,v in sets.items()) or ('' if share else 'GEAR  +'))]:
             if pop or night:d.line(xy(x,y,860,y),ac,scale)
             else:box(x,y,w,29,WHITE)
             txt(x+6,y+15,('TRACK ' if pop else '')+('01 / ' if y==273 else '02 / ')+title,16,ac if pop or night else BLACK,B,150)
@@ -325,5 +348,5 @@ class Build:
                 txt(px,py,'W' if not j else str(j),18,ac,F,30,'mm')
             if j and not pop:
                 box(a-55,b-46,32,24,ac,4);txt(a-39,b-34,f'{j:02}',14,BLACK,M,30,'mm')
-        d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
-        self.resize()
+        if not share:d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+        return im
