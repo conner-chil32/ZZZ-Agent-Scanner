@@ -21,7 +21,9 @@ For installation, see the [README](../README.md). For the W-Engine catalog, see 
 
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
-In **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
+Pick a mode from the button at the top of the dashboard, then press the start button. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
+
+**Scan setup** has the same modes, plus the agent limit, file or folder, and OCR threads. There, in **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
 
 ### Pause, stop and close
 
@@ -51,7 +53,7 @@ In the W-Engine view, press 1–5 to preview an Overclock level, or left and rig
 
 Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
-**Scan setup** opens the modes, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
+**Scan setup** opens the full scan options, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
 
 | Color | Status |
 | --- | --- |

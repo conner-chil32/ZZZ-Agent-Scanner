@@ -92,7 +92,8 @@ class Build:
 
     def poll(self):
         data=self.tree.cache.get(('characters',self.name),({},(),False))
-        signature=repr(data)
+        self.can_update=bool(data[0]) and self.tree.path is not None and not self.layout.a.running
+        signature=repr(data),self.can_update
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
@@ -132,6 +133,7 @@ class Build:
         y=(e.y-self.y)/self.scale+420
         if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
         if x>705 and y<55:return 'save'
+        if self.can_update and x>=750 and 194<y<238:return 'update'
         if x<self.split and y>=(790 if self.pop else 753):return 'tree'
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
@@ -142,6 +144,9 @@ class Build:
         k=self.hit(e)
         if k=='close':self.close()
         elif k=='save':self.save_image()
+        elif k=='update':
+            self.close()
+            self.layout.a.update_agent(self.name)
         elif k=='tree':
             self.close()
             self.layout.a.show_setup(self.name)
@@ -281,7 +286,10 @@ class Build:
             if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
-        txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
+        if self.can_update and not share:
+            box(754,199,92,34,BLACK,17,WHITE)
+            txt(800,216,'UPDATE',14,WHITE,M,80,'mm')
+        else:txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
         gear=rec.get('equipment') or {}
         sets={}
         for k in SLOTS:

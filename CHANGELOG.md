@@ -5,6 +5,8 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 ## Unreleased
 
 - Save a build card as a PNG or JPEG picture from the build viewer, with every Drive Disc substat.
+- Choose a scan mode from the dashboard, and check the agents to update there.
+- Update a single agent from their build.
 
 ## 0.9.0
 
