@@ -11,6 +11,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - The dashboard shows your last scan when the app opens.
 - Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
 - Filter the dashboard to flagged agents, and select or clear every agent at once in Update by name.
+- **Activity** on the dashboard shows the full log, latest capture and timing in one place, in all three styles. It replaces the separate timing window.
 - Choose where new scans are saved in Settings. The app now remembers it.
 - Fixed **Review flags** saying nothing was flagged after switching back to New scan.
 - Sign in again at any time from Settings.

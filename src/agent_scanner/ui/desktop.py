@@ -16,9 +16,9 @@ from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, 
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
 from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
+from agent_scanner.ui.activity_view import ActivityView
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.settings_view import SettingsView
-from agent_scanner.ui.timing_window import Breakdown
 from agent_scanner.ui.widgets import btn, label, open_path, set_icon
 from agent_scanner.ui.worktree import WorkTree
 
@@ -30,7 +30,7 @@ class App:
     def __init__(self,root):
         self.root=root
         self.editor=None
-        self.settings_view=None
+        self.page=None
         self.signing_in=False
         self.cover_index=0
         self.prefs=preferences.load()
@@ -40,7 +40,6 @@ class App:
         self.last_frame=None
         self.last_error=None
         self.meter=None
-        self.breakdown=None
         set_icon(root)
         root.title(f'Agent Scanner  /  {VERSION}')
         root.geometry('1270x750');root.minsize(790,610+windowbar.HEIGHT)
@@ -113,7 +112,7 @@ class App:
         self.cancel=btn(actions,'Stop safely',self.cancel_run)
         self.showfolder=btn(actions,'Open folder',self.folder)
         self.reopen=btn(actions,'Review flags',self.review_selected)
-        self.timingbtn=btn(actions,'Timing',self.show_timing)
+        self.timingbtn=btn(actions,'Timing',lambda:self.show_activity(1))
         self.detailsbtn=btn(actions,'Activity',self.toggle_activity)
         self.details_open=False
         body=self.form_area=ttk.Frame(body)
@@ -185,7 +184,7 @@ class App:
         root.after(100,self.poll)
         root.after(screens.INTERVAL,lambda:screens.cycle(self))
     def show_setup(self,name=None):
-        if self.settings_view:self.settings_view.close(False)
+        if self.page:self.page.close(False)
         self.layout.hide()
         self.details_open=False
         self.setup_actions()
@@ -216,6 +215,9 @@ class App:
         if self.frame_job is not None:
             self.root.after_cancel(self.frame_job)
             self.frame_job=None
+        if self.page:
+            self.page.captured()
+            return
         if self.last_frame is None:return
         if hasattr(self,'layout') and self.layout.visible:
             self.layout.refresh()
@@ -236,7 +238,7 @@ class App:
             messagebox.showerror('W-Engine Catalog',str(exc))
 
     def settings(self):
-        if self.settings_view or self.editor:return
+        if self.page or self.editor:return
         SettingsView(self)
 
     def reset_settings(self):
@@ -558,10 +560,9 @@ class App:
         folder=path.parent if path else Path(self.output)
         if folder.is_dir():open_path(folder)
         else:messagebox.showinfo('Scan folder',f'This folder does not exist yet:\n{folder}',parent=self.root)
-    def show_timing(self):
-        if self.breakdown and self.breakdown.win.winfo_exists():
-            self.breakdown.win.lift()
-        else:self.breakdown=Breakdown(self)
+    def show_activity(self,tab=0):
+        if self.page or self.editor:return
+        ActivityView(self).tabs.select(tab)
     def folder(self):
         if self.session:open_path(self.session.path.parent)
         else:messagebox.showinfo('Output','Start a scan or open an existing file first.')
@@ -613,7 +614,7 @@ class App:
     def review(self):
         if self.running and not self.paused:return
         if self.session and self.session.queue():
-            if self.settings_view:self.settings_view.close()
+            if self.page:self.page.close()
             Editor(self)
         else:messagebox.showinfo('Review','No pending flags. Use Manual review to load another JSON file.')
     def line(self,msg):
@@ -622,6 +623,7 @@ class App:
         if int(float(self.log.index('end-1c'))) > 600:self.log.delete('1.0','101.0')
         if hasattr(self,"layout"):self.layout.refresh()
         self.log.see('end');self.log.configure(state='disabled')
+        if self.page:self.page.logged()
     def callback_error(self,kind,value,trace):
         """Keep interface errors in the log. A packaged build has no console to show them."""
         text=''.join(traceback.format_exception(kind,value,trace))
@@ -642,7 +644,7 @@ class App:
         self.details_open=False
         self.setup_actions()
         if not on:self.update_count()
-        if self.settings_view:self.settings_view.lock()
+        if self.page:self.page.lock()
     def begin(self):
         if self.closing or self.running:return
         m=self.mode.get()

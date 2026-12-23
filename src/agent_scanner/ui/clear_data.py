@@ -69,7 +69,7 @@ def show(app):
             attempt('Settings and cached files',remove_cache)
         # Also overwrites the saved UID and region.
         app.save_settings()
-        if app.settings_view:app.settings_view.sync()
+        if app.page:app.page.sync()
         win.destroy()
         app.line('Cleared: '+(', '.join(done) or 'nothing'))
         if failed:

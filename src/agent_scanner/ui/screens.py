@@ -24,7 +24,7 @@ def cycle(app):
 
 def banner(app):
     review=bool(app.editor)
-    section='Manual review' if review else 'Settings' if app.settings_view else 'Scan setup'
+    section='Manual review' if review else app.page.title if app.page else 'Scan setup'
     design=app.design
     night=design=='Night Signal'
     pop=design=='Random Play'

@@ -63,7 +63,9 @@ In the W-Engine view, press 1–5 to preview an Overclock level, or left and rig
 
 Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
-**Scan setup** opens the full scan options, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
+Click **Activity** to see the full log, the latest capture and scan timing. You can pause or stop a scan there too. Escape goes back.
+
+**Scan setup** opens the full scan options and work tree. The work tree is a read-only view of saved data, with status colors:
 
 | Color | Status |
 | --- | --- |
@@ -116,7 +118,7 @@ With the ZIP or tarball, extract each new version to its own folder and copy you
 
 ## Speed and timing
 
-The estimate appears after the first agent and adjusts as the scan continues. **Timing** shows where the time went, by activity and by agent. Sign-in and manual pauses are excluded.
+The estimate appears after the first agent and adjusts as the scan continues. **Activity** has tabs that show where the time went, by activity and by agent. Sign-in and manual pauses are excluded.
 
 In the timing report, only `seconds` and `percent` add up to the total. The `overlap` values describe work that ran at the same time and are already included. To see whether more OCR threads might help, check **Waiting for equipment OCR**.
 

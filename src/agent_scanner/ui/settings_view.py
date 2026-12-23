@@ -8,6 +8,7 @@ from PIL import Image, ImageOps, ImageTk
 from agent_scanner.paths import ASSETS, SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
 from agent_scanner.ui import clear_data, portraits, problem_report, screens, theme
+from agent_scanner.ui.page import Page
 from agent_scanner.ui.widgets import btn, label
 
 WIDTH=1080
@@ -16,25 +17,14 @@ THREADS=tuple(map(str,range(1,17)))
 # Part of each picture to keep in its wide, short thumbnail.
 CROP={'soldier':(.5,.22),'pop':(.5,.42),'night':(.5,.3)}
 
-class SettingsView:
-    def __init__(self,app):
-        self.app=app
-        app.settings_view=self
-        self.from_dashboard=app.layout.visible
-        app.layout.hide()
-        app.split.pack_forget()
-        app.banner.pack(fill='x')
-        for button in (app.settings_button,app.tree_button):button.pack_forget()
+class SettingsView(Page):
+    title='Settings'
+
+    def build(self):
         self.syncing=True
         self.headings=[]
         self.scanner_controls=[]
-        self.win=ttk.Frame(app.root)
-        self.win.pack(fill='both',expand=True)
-        footer=ttk.Frame(self.win,padding=(18,10))
-        footer.pack(side='bottom',fill='x')
-        self.back=btn(footer,'Back to dashboard' if self.from_dashboard else 'Back to scan setup',self.close,True)
-        self.back.pack(side='right')
-        label(footer,'Changes are saved automatically.','Small.TLabel').pack(side='left')
+        label(self.footer,'Changes are saved automatically.','Small.TLabel').pack(side='left')
         self.canvas=c=tk.Canvas(self.win,highlightthickness=0,bd=0)
         self.scroll=ttk.Scrollbar(self.win,command=c.yview)
         c.configure(yscrollcommand=self.scrolled)
@@ -51,10 +41,7 @@ class SettingsView:
         self.tools_section(self.section(2,1,'Help and data'))
         self.bind_wheel(self.page)
         c.bind('<MouseWheel>',self.wheel)
-        self.escape=app.root.bind('<Escape>',lambda e:self.close(),add='+')
         self.sync()
-        screens.banner(app)
-        self.win.focus_set()
 
     def section(self,row,column,title,span=1):
         frame=ttk.Frame(self.page)
@@ -274,18 +261,3 @@ class SettingsView:
         self.app.prefs.update(uid=uid,region=region)
         self.app.save_settings()
         self.account_note.configure(text='Saved on this PC only.')
-
-    def close(self,restore=True):
-        """Leave settings. With restore, go back to the view it was opened from."""
-        app=self.app
-        app.root.unbind('<Escape>',self.escape)
-        app.settings_view=None
-        self.win.destroy()
-        app.settings_button.pack(before=app.home_button,side='right',padx=12,pady=6)
-        app.tree_button.pack(after=app.home_button,side='right')
-        screens.banner(app)
-        if not restore:return
-        if self.from_dashboard:app.layout.show()
-        else:
-            app.split.pack(fill='both',expand=True)
-            app.root.after_idle(app.render_frame)

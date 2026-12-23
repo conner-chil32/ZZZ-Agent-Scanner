@@ -131,7 +131,7 @@ class Layout:
 
     def show(self):
         a=self.a
-        if a.settings_view:a.settings_view.close(False)
+        if a.page:a.page.close(False)
         a.split.pack_forget()
         a.banner.pack_forget()
         self.visible=True
@@ -256,7 +256,7 @@ class Layout:
         x=self.w-28-142-3*(small+8)
         for j,(k,title,cmd) in enumerate([
             ('mode','Scan setup' if a.running else self.mode+' ▾',a.show_setup if a.running else self.choose_mode),
-            ('scans','Scans ▾',self.choose_scan),('time','Timing',a.show_timing),('settings','Settings',a.settings)]):
+            ('scans','Scans ▾',self.choose_scan),('activity','Activity',a.show_activity),('settings','Settings',a.settings)]):
             width=small if j else 142
             self.button(k,x,y,width,38,title,cmd,BLACK,WHITE)
             x+=width+8
