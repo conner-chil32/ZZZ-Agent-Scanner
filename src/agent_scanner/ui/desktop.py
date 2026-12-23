@@ -15,7 +15,7 @@ from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA,
 from agent_scanner.scanning import agent_workflow as w, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
+from agent_scanner.ui import account_dialog, clear_data, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.timing_window import Breakdown
 from agent_scanner.ui.widgets import btn, label, open_path, set_icon
@@ -284,9 +284,15 @@ class App:
         more.pack(fill='x',pady=(0,6))
         account_button=btn(more,'HoYoLAB account…',account)
         account_button.pack(side='left')
+        def sign_out():
+            win.destroy()
+            clear_data.show(self)
+        sign_out_button=btn(more,'Sign out…',sign_out)
+        sign_out_button.pack(side='left',padx=8)
         btn(more,'Report a problem…',report).pack(side='right')
         if self.running:
             account_button.configure(state='disabled')
+            sign_out_button.configure(state='disabled')
             label(panel,'Scanner options unlock after the scan.','Small.TLabel').pack(anchor='w')
         def save():
             if state=='normal':
@@ -321,6 +327,23 @@ class App:
         win.geometry(f'+{max(0,x)}+{max(0,y)}')
         win.grab_set()
         win.focus_set()
+
+    def reset_settings(self):
+        """Return every saved preference except the account to its default."""
+        self.design='Night Signal'
+        self.artwork=True
+        self.dark.set(True)
+        self.hidden.set(False)
+        self.threads.set(str(s.WORKERS))
+        self.output=str(SCANS)
+        self.worktree.assets.refresh(portraits.DEFAULT)
+        self.layout.zoom.clear()
+        self.mode.set(0)
+        self.switch()
+        self.json_path=''
+        if not self.tree_visible:self.toggle_tree()
+        theme.apply(self)
+        self.layout.refresh()
 
     def save_settings(self):
         if not hasattr(self,'prefs'):return
