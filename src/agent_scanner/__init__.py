@@ -1,4 +1,4 @@
 """Agent Scanner: export a Zenless Zone Zero roster from HoYoLAB."""
 
-# Keep in step with LABEL in build.py.
-VERSION = '4.26'
+# The only place the version is set. The app, build.py and the installer read it.
+VERSION = '0.9.0'

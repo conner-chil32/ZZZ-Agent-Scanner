@@ -1,7 +1,7 @@
 ; Windows installer. Packages dist\AgentScanner, so run build.py first.
-; ISCC.exe /DAppVersion=4.26 installer\AgentScanner.iss
+; ISCC.exe /DAppVersion=0.9.0 installer\AgentScanner.iss
 #ifndef AppVersion
-  #error Pass the version, for example /DAppVersion=4.26
+  #error Pass the version, for example /DAppVersion=0.9.0
 #endif
 
 [Setup]

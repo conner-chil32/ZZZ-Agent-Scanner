@@ -129,7 +129,7 @@ Bug reports and pull requests are welcome, especially for new agents, W-Engines 
 - `gamedata` and `scanning` must not import from `ui` or `catalog`.
 - Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
 - To add an agent, add its key to `gamedata/character_keys.py` and its artwork to `src/agents/<key>/`.
-- When releasing, update the version in both `src/agent_scanner/__init__.py` and `build.py`.
+- When releasing, update `VERSION` in `src/agent_scanner/__init__.py` and add the changes to `CHANGELOG.md`.
 
 Run the self-test from `src/` before opening a pull request. It needs Tesseract, and does not sign in or scan an account:
 
@@ -139,9 +139,15 @@ python launch.py --self-test
 
 Never commit exports, captures or browser profiles.
 
-## Credits and notices
+## AI disclosure
 
-Agent Scanner is a free, non-commercial fan project. Please don't sell it or use it commercially.
+Parts of this project's code and documentation were written with the help of AI tools, including Anthropic's Claude. The maintainer directs the project and decides what goes into each release.
+
+The app itself does not use generative AI or send your data to an AI service. It reads pages with ordinary code and Tesseract OCR, which runs on your computer.
+
+## License and credits
+
+The source code is available under the [MIT License](LICENSE). The license does not cover game artwork, names or text, which are bundled for non-commercial fan use only. Please don't sell packages that include them.
 
 > © All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.
 

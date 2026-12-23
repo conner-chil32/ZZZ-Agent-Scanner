@@ -4,6 +4,7 @@ from tkinter import font
 
 from PIL import Image, ImageTk, ImageOps
 
+from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS
 from agent_scanner.ui import build_view, lettering, playback, portraits, screens, theme
@@ -309,7 +310,7 @@ class Layout:
         for y in range(0,h,42):self.c.create_line(0,y,w,y,fill=self.card)
         self.text(22,37,'///',36,self.accent,MONO)
         self.text(105,37,'AGENT SCANNER',32,self.fg,'Barlow Condensed')
-        if w>1030:self.text(328,39,'V4.26',14,self.muted,MONO)
+        if w>1030:self.text(328,39,'V'+VERSION,14,self.muted,MONO)
         self.nav(18)
         self.box(0,74,w,1,self.line)
         left=max(243,int(w*.235)); right=max(219,int(w*.265))
@@ -367,7 +368,7 @@ class Layout:
         self.nav(36)
         self.box(20,107,w-40,4,self.fg)
         self.text(20,132,'SCAN MODE    /    '+self.mode.upper(),15,self.fg,MONO)
-        self.text(w-211,132,'EDITION   /   4.26',15,self.fg,MONO)
+        self.text(w-211,132,'EDITION   /   '+VERSION,15,self.fg,MONO)
         poster=min(int(w*.27),int((h-254)*.64))
         x=36+poster;fw=w-x-20
         self.box(20,154,poster,h-248,self.card)
