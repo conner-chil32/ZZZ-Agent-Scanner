@@ -14,6 +14,8 @@ ASSETS = Path(sys._MEIPASS).resolve() if FROZEN else ROOT
 # Private per-user state. Never placed beside the exports.
 USER_DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'AgentScanner'
 BROWSER_PROFILE = USER_DATA / 'BrowserProfile'
+# Written by launch.py when a packaged build cannot start.
+STARTUP_LOG = Path.home() / 'AgentScanner-startup.log'
 
 OCR = ROOT / 'runtime' / 'ocr'
 TESS = OCR / ('tesseract.exe' if os.name == 'nt' else 'tesseract')

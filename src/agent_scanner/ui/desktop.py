@@ -15,7 +15,7 @@ from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA,
 from agent_scanner.scanning import agent_workflow as w, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, screens, theme, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.timing_window import Breakdown
 from agent_scanner.ui.widgets import btn, label, open_path, set_icon
@@ -35,6 +35,7 @@ class App:
         self.dark=tk.BooleanVar(value=self.prefs.get('dark',True))
         self.hidden=tk.BooleanVar(value=self.prefs.get('background',False))
         self.last_frame=None
+        self.last_error=None
         self.meter=None
         self.breakdown=None
         set_icon(root)
@@ -276,9 +277,16 @@ class App:
         def account():
             account_dialog.ask(self,win)
             win.grab_set()
-        btn(panel,'HoYoLAB account…',account).pack(anchor='w',pady=(0,6))
+        def report():
+            win.destroy()
+            problem_report.show(self)
+        more=ttk.Frame(panel)
+        more.pack(fill='x',pady=(0,6))
+        account_button=btn(more,'HoYoLAB account…',account)
+        account_button.pack(side='left')
+        btn(more,'Report a problem…',report).pack(side='right')
         if self.running:
-            panel.winfo_children()[-1].configure(state='disabled')
+            account_button.configure(state='disabled')
             label(panel,'Scanner options unlock after the scan.','Small.TLabel').pack(anchor='w')
         def save():
             if state=='normal':
@@ -627,6 +635,14 @@ class App:
         if int(float(self.log.index('end-1c'))) > 600:self.log.delete('1.0','101.0')
         if hasattr(self,"layout"):self.layout.refresh()
         self.log.see('end');self.log.configure(state='disabled')
+    def callback_error(self,kind,value,trace):
+        """Keep interface errors in the log. A packaged build has no console to show them."""
+        text=''.join(traceback.format_exception(kind,value,trace))
+        # A failing redraw repeats many times a second. Log it once.
+        if text==self.last_error:return
+        self.last_error=text
+        if sys.stderr:print(text,file=sys.stderr)
+        self.line(text.rstrip())
     def busy(self,on):
         self.layout.refresh()
         self.running=on
@@ -843,7 +859,9 @@ class App:
                         session.pending_display=None
                     if self.session is session:
                         self.worktree.update(session.path,json.loads(raw),notes)
-                elif typ=='error':messagebox.showerror('Scanner',a[0])
+                elif typ=='error':
+                    if messagebox.askyesno('Scanner',a[0]+'\n\nDo you want to create a problem report? You can check it before sharing it.',
+                                           icon='error',default='no'):problem_report.show(self)
                 elif typ=='ask':
                     prompt,response=a
                     if 'winget' in prompt or 'Windows Package Manager' in prompt:
@@ -903,6 +921,7 @@ def main():
     lettering.register()
     root=tk.Tk()
     app=App(root)
+    root.report_callback_exception=app.callback_error
     if not account_dialog.saved_url(app.prefs):root.after(400,lambda:account_dialog.ask(app))
     try:
         root.mainloop()
