@@ -8,7 +8,7 @@ Packages include Python, Chromium and Tesseract, which makes them large. Recipie
 2. The two jobs build on Windows Server 2022 and Ubuntu 24.04 x64. Check that both passed.
 3. Under **Artifacts**, download `AgentScanner-4.26-Windows-x64-Setup.exe` (installer), `AgentScanner-4.26-Windows-x64.zip` (portable) and `AgentScanner-4.26-Linux-x64.tar.gz`. Share them as they are. The tarball preserves Linux file permissions.
 
-The workflow does not publish releases. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
+The workflow does not publish releases. To publish one, create a release on GitHub and attach the three files. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
 
 ## Local builds
 

@@ -26,17 +26,24 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 
 ## Getting started
 
+Download the latest version from **[Releases](https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases/latest)**:
+
+| System | File |
+| --- | --- |
+| Windows 10/11 x64 | `…-Windows-x64-Setup.exe` (installer, recommended) |
+| Windows 10/11 x64, portable | `…-Windows-x64.zip` |
+| Ubuntu 24.04 desktop x64 | `…-Linux-x64.tar.gz` |
+
+Each one includes Python, Chromium and Tesseract, so there is nothing else to install. You can also [build them yourself](docs/building.md).
+
 ### Windows installer
 
-Run `AgentScanner-<version>-Windows-x64-Setup.exe`. It needs no administrator access or other software. The installer is unsigned, so Windows may show a warning.
+Run the Setup file. It needs no administrator access. The installer is unsigned, so Windows may show a warning.
 
 ### Portable build
 
-Packages are built for **Windows 10/11 x64** and **Ubuntu 24.04 desktop x64**. They include Python, Chromium and Tesseract, so there is nothing else to install.
-
-1. Get a package from someone who has built one, or [build it yourself](docs/building.md).
-2. Extract the whole archive to a new folder you can write to.
-3. Run `AgentScanner.exe` on Windows or `./AgentScanner` on Linux. The Windows build is unsigned, so Windows may show a warning.
+1. Extract the whole archive to a new folder you can write to.
+2. Run `AgentScanner.exe` on Windows or `./AgentScanner` on Linux. The Windows build is unsigned, so Windows may show a warning.
 
 ### From source on Windows
 
