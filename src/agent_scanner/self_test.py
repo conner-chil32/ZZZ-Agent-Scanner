@@ -2,6 +2,7 @@
 import json
 import subprocess
 import sys
+import time
 
 def check():
     import tkinter as tk
@@ -49,9 +50,21 @@ def check():
     command=[sys.executable] if FROZEN else [sys.executable,str(ROOT/'launch.py')]
     subprocess.run(command+['--self-test','--catalog-test'],check=True,timeout=60)
     with sync_playwright() as p:
-        for hidden in (True,False):
-            with p.chromium.launch(headless=hidden) as browser:
+        for hidden in (True,False):check_browser(p.chromium,hidden)
+
+def check_browser(chromium,hidden,attempts=3):
+    """Open a page and take a screenshot. Build machines sometimes fail the first one."""
+    from playwright.sync_api import Error
+    mode='headless' if hidden else 'visible'
+    for attempt in range(1,attempts+1):
+        try:
+            with chromium.launch(headless=hidden) as browser:
                 page=browser.new_page()
                 page.set_content('<title>Agent Scanner</title><p>Offline test</p>')
                 if page.title()!='Agent Scanner' or not page.screenshot():
                     raise RuntimeError('Chromium smoke test failed')
+            return
+        except (Error,RuntimeError) as error:
+            print(f'Chromium check failed ({mode}, attempt {attempt} of {attempts}): {error}',file=sys.stderr,flush=True)
+            if attempt==attempts:raise
+            time.sleep(2)
