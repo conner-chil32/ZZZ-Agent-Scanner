@@ -469,11 +469,32 @@ class App:
             else:b.grid_remove()
         self.canvas.yview_moveto(0)
         self.update_count()
+    def choose_mode(self):
+        """Apply a mode picked on the dashboard."""
+        self.switch()
+        if self.mode.get()==2:self.load_list()
+    def toggle_agent(self,name):
+        self.checks[name].set(not self.checks[name].get())
+        self.update_count()
+    def update_agent(self,name):
+        """Rescan one agent in the export that is on screen."""
+        if self.running or self.closing:return
+        self.mode.set(2)
+        self.switch()
+        self.path.set(str(self.worktree.path or ''))
+        self.load_list()
+        if name not in self.checks:
+            messagebox.showerror('Update agent',f'{ck.display(name)} is not in a saved scan.')
+            return
+        for key,value in self.checks.items():value.set(key==name)
+        self.update_count()
+        self.begin()
     def update_count(self):
         count=sum(v.get() for v in self.checks.values())
         self.count_label.configure(text=f'{count} selected  ·  {len(self.shown)} shown')
         if self.mode.get()==2:
             self.startbtn.configure(text=f'Update selected ({count})',state='normal' if count and not self.running else 'disabled')
+        if hasattr(self,'layout'):self.layout.refresh()
     def select_all(self,state):
         for k in self.shown:self.checks[k].set(state)
         self.update_count()

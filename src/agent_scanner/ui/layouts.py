@@ -18,6 +18,7 @@ RED='#c51c33'
 CREAM='#fff1ce'
 MONO='DM Mono'
 SANS='Montserrat'
+MODES=('New scan','Retry flagged','Update by name','Manual review')
 
 class Layout:
     def __init__(self,app):
@@ -52,6 +53,9 @@ class Layout:
         for v in (app.status,app.meta,app.elapsed,app.remaining,app.mode):
             v.trace_add('write',self.refresh)
         self.resize=None
+        self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
+        for i,title in enumerate(MODES):
+            self.modes.add_radiobutton(label=title,variable=app.mode,value=i,command=app.choose_mode)
         self.player=playback.Player(self)
 
     def reset(self):
@@ -79,7 +83,7 @@ class Layout:
     def hover(self,e):
         n=self.hit(e)
         self.c.configure(cursor='hand2' if n else '')
-        if not self.a.running and self.a.design=='Cover Story':self.preview(n)
+        if not self.a.running and self.a.design=='Cover Story':self.preview(n[1] if isinstance(n,tuple) else n)
 
     def preview(self,n):
         if self.peek_job:
@@ -95,7 +99,8 @@ class Layout:
 
     def click(self,e):
         n=self.hit(e)
-        if n:
+        if isinstance(n,tuple):self.a.toggle_agent(n[1])
+        elif n:
             self.preview(None)
             build_view.open_build(self,n)
 
@@ -199,10 +204,21 @@ class Layout:
         if im is not None:self.image('capture',im,x+3,y+3,w-6,h-6,False)
         else:self.text(x+18,y+h/2,'Waiting for a capture',15,'#c0c6c6',width=w-28)
 
+    def choose_mode(self):
+        b=self.buttons['mode']
+        self.modes.configure(bg=self.card,fg=self.fg,activebackground=self.accent,activeforeground=self.bg,selectcolor=self.fg)
+        try:self.modes.tk_popup(b.winfo_rootx(),b.winfo_rooty()+b.winfo_height())
+        finally:self.modes.grab_release()
+
+    def checkbox(self,n,x,y):
+        on=self.a.checks[n].get()
+        self.box(x,y,22,22,self.accent if on else self.bg,self.accent if on else self.fg)
+        if on:self.c.create_line(x+5,y+11,x+9,y+16,x+17,y+6,fill=self.bg,width=3)
+
     def nav(self,y):
         a=self.a
         for j,(k,title,cmd) in enumerate([
-            ('mode','Scan setup' if a.running else self.mode+'  ▾',a.show_setup),
+            ('mode','Scan setup' if a.running else self.mode+' ▾',a.show_setup if a.running else self.choose_mode),
             ('time','Timing',a.show_timing),('settings','Settings',a.settings)]):
             self.button(k,self.w-(396,246,132)[j],y,142 if j==0 else 104,38,title,cmd,BLACK,WHITE)
 
@@ -224,8 +240,9 @@ class Layout:
             self.button('stop',x+120,y,115,44,'Stop safely',a.cancel_run,self.line,self.fg,
                         str(a.cancel.cget('state'))!='disabled')
         else:
-            self.button('run',x,y,112,44,('Start scan','Retry flags','Update','Review')[a.mode.get()],a.begin,
-                        ORANGE if pop else self.accent,BLACK if pop else self.bg)
+            ready=a.mode.get()!=2 or self.checked>0
+            self.button('run',x,y,112,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
+                        (ORANGE if pop else self.accent) if ready else self.line,BLACK if pop else self.bg,ready)
             self.button('stop',x+120,y,115,44,'Scan setup',a.show_setup)
 
     def review(self,x,y,w,h,pop=False):
@@ -277,6 +294,9 @@ class Layout:
                    'review':'#ff9090' if a.dark.get() else RED,'failed':'#ff9090' if a.dark.get() else RED}.get(state,self.accent)
             mark={'scanning':'LIVE','pending':'WAIT','complete':'SAVED','review':'REVIEW','failed':'FAILED'}.get(state,state.upper())
             photo=a.worktree.assets.source(n)
+            checkable=not a.running and a.mode.get()==2 and n in a.checks
+            # Listed ahead of the agent's own area, so the box wins the click.
+            if checkable:self.areas.append((xx,yy,36,36,('check',n)))
             self.areas.append((xx,yy,ww,hh,n))
             if kind=='pop':
                 self.box(xx,yy,ww,hh,self.card,self.accent if state=='scanning' else self.line,10)
@@ -298,11 +318,12 @@ class Layout:
                 if photo:
                     self.image(('agent',n),photo,xx+4,yy+(hh-ph)/2,pw,ph,center=portraits.center(photo))
                 
-                else:self.text(xx+9,yy+hh/2,str(self.page*count+i+1).zfill(2),16,self.muted,MONO)
+                elif not checkable:self.text(xx+9,yy+hh/2,str(self.page*count+i+1).zfill(2),16,self.muted,MONO)
                 if state=='scanning':self.box(xx,yy+2,3,hh-3,self.accent)
                 self.text(xx+pw+12,yy+hh/2,ck.display(n).upper() if cover else ck.display(n),
                           min(26,ww//14) if cover else 15,self.fg,'Barlow Condensed' if cover else SANS,width=ww-pw-74)
                 self.text(xx+ww-57,yy+hh/2,mark,12,color,MONO)
+            if checkable:self.checkbox(n,xx+7,yy+7)
 
     def night(self):
         w,h=self.w,self.h
@@ -446,8 +467,10 @@ class Layout:
             self.path=a.worktree.path
             if not a.running:self.active=None
             self.page=0
-        self.mode=['New scan','Retry flagged','Update by name','Manual review'][a.mode.get()]
+        self.mode=MODES[a.mode.get()]
         self.status=a.status.get()
+        self.checked=sum(v.get() for v in a.checks.values())
+        if a.mode.get()==2 and a.checks and not self.checked and not a.running:self.status='Check the agents you want to update'
         self.names=list(dict.fromkeys([*a.worktree.states,*(n for g,n in a.worktree.cache if g=='characters')]))
         queue=a.worktree.queue
         self.flags=len(queue)
