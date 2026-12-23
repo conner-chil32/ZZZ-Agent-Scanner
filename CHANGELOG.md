@@ -4,29 +4,41 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 0.10.1
 
-- Added a fourth style, **Olive Drab**, inspired by the green game clients of the early 2000s. Its dashboard is one list of your agents that you can sort by column, and a build opens as a window with tabs.
-- Redesigned the dashboard in every style. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
-- Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
-- Random Play shows your agents as tapes on a shelf. Its cassette reels turn for the whole scan and stop while it is paused.
-- Settings open in the main window instead of a second one, with a new layout for each style. Each change saves straight away.
-- Redesigned Manual review in every style. It says what went wrong in plain words, highlights the values to check and leaves the rest locked until you click them.
-- In Manual review, click a screenshot to zoom in, choose stats from a menu, and look at other flags without losing unsaved edits. A refreshed build is now shown beside the saved one.
-- Every page has the same links at the top. They are off in Manual review, so you cannot lose an edit by accident.
-- Settings shows when your HoYoLAB login last worked.
-- Edit your UID and region directly in Settings.
-- Set the agent limit for a new scan from the dashboard, in every style.
-- Signing in is now its own step. After you enter your UID, the app opens your agent list, waits for you to log in if needed, then closes the browser and tells you it is ready to scan.
-- The dashboard shows your last scan when the app opens.
-- Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
+This is the biggest visual update so far: a fourth style, a redesign of every page in the other three, and a simpler path from opening the app to finishing a scan.
+
+![The Olive Drab dashboard](https://raw.githubusercontent.com/conner-chil32/ZZZ-Agent-Scanner/v0.10.1/docs/images/dashboard-olive-drab.jpg)
+
+### Highlights
+
+- **New style: Olive Drab.** Inspired by the green game clients of the early 2000s, with a sortable list of your agents and builds that open in a tabbed window.
+- **Everything starts from the dashboard.** Pick a mode, set an agent limit and start. The dashboard then follows the scan as each agent is read. Scan setup is gone.
+- **Signing in is its own step.** Enter your UID, log in to HoYoLAB if asked, and the app tells you when it's ready to scan.
+- **Clearer Manual review.** It says what went wrong in plain words, highlights the values to check, and lets you click a screenshot to zoom in.
+- **New Activity page.** See how long a scan took and why, with a time bar for each agent beside the full log.
+
+### Also new
+
+- Your last scan loads when the app opens. Use **Scans** to open another one or import a JSON, including older exports.
+- Settings open in the main window and save as you change them. You can now edit your UID and region, sign in again and choose where new scans are saved.
 - Filter the dashboard to flagged agents, and select or clear every agent at once in Update by name.
-- **Activity** shows how long a scan took and why, with a bar for each agent, beside the full log and latest screenshot. It has its own layout in each style, replaces the separate timing window, and keeps showing the last run after you reopen the app.
-- Removed **Scan setup** and its work tree. Its scan options are now on the dashboard, in Activity or in Settings. The separate list of disc sets is gone: open a disc to see its set bonuses.
-- Go straight to one agent's flags from their build.
-- **Save image** and **Update** on a build now sit together under the portrait, drawn to match each style.
-- Choose where new scans are saved in Settings. The app now remembers it.
-- Fixed **Review flags** saying nothing was flagged after switching back to New scan.
-- Sign in again at any time from Settings.
+- Go straight to an agent's flags from their build.
+- **Save image** and **Update** sit together on a build, drawn to match each style.
+- In Random Play, the cassette reels turn for the whole scan and stop while it's paused.
+
+### Changed and fixed
+
 - New installs scan with the background browser by default.
+- The separate list of disc sets is gone. Open a disc to see its set bonuses.
+- Fixed **Review flags** saying nothing was flagged after switching back to New scan.
+
+### Updating from 0.10.0
+
+- **Installer:** run the new Setup file. Your scans are kept.
+- **ZIP or tarball:** extract to a new folder, then copy your `scans` folder across.
+
+If you edited the W-Engine catalog, read [the user guide](https://github.com/conner-chil32/ZZZ-Agent-Scanner/blob/v0.10.1/docs/user-guide.md) first.
+
+Like the new look? See [how all four styles are built](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/).
 
 ## 0.10.0
 
