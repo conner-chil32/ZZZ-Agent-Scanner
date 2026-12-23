@@ -2,7 +2,7 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
-## Unreleased
+## 0.10.1
 
 - Settings open in the main window instead of a second one, and each change saves straight away.
 - Edit your UID and region directly in Settings.
@@ -12,7 +12,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
 - Filter the dashboard to flagged agents, and select or clear every agent at once in Update by name.
 - **Activity** on the dashboard shows the full log, latest capture and timing in one place, in all three styles. It replaces the separate timing window.
-- Removed **Scan setup** and its work tree. Everything it did is now on the dashboard, in Activity or in Settings.
+- Removed **Scan setup** and its work tree. Its scan options are now on the dashboard, in Activity or in Settings. The separate list of disc sets is gone: open a disc to see its set bonuses.
 - Go straight to one agent's flags from their build.
 - Choose where new scans are saved in Settings. The app now remembers it.
 - Fixed **Review flags** saying nothing was flagged after switching back to New scan.
