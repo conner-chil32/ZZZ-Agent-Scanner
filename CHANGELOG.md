@@ -8,6 +8,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Choose a scan mode from the dashboard, and check the agents to update there.
 - Update a single agent from their build.
 - Report a problem: collects the details for a bug report, without your UID, for you to check and share.
+- Sign out of HoYoLAB and clear your UID, settings and cached files from Settings.
 
 ## 0.9.0
 

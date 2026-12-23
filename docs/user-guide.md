@@ -68,10 +68,11 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 - **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages.
+- **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. The app opens one if you need to sign in.
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
-The account, background browser and OCR threads are locked during a scan.
+The account, sign out, background browser and OCR threads are locked during a scan.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
 
