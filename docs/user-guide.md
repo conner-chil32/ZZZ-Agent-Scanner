@@ -49,6 +49,12 @@ A `card_N` name means the agent could not be identified. Enter the correct name 
 
 ## Dashboard and build viewer
 
+The dashboard opens with your last scan. Click **Scans** at the top to:
+
+- **Open scan**: choose the `characters.json` in a scan's folder.
+- **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
+- **Open scan folder**: see the current scan's files.
+
 Click an agent to open their build. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
@@ -74,6 +80,7 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
+- **Save new scans in**: the folder for new scans. Scans you already have are not moved.
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.
@@ -82,7 +89,7 @@ To add equipment artwork when running from source, put square images named after
 
 ## Files
 
-Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. You can still browse to another file or folder.
+Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Scans** on the dashboard to open a different one, and Settings to save new scans elsewhere.
 
 | File | Purpose |
 | --- | --- |

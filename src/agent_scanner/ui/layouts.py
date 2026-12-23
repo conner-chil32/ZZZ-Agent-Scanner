@@ -70,6 +70,11 @@ class Layout:
         self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
         for i,title in enumerate(MODES):
             self.modes.add_radiobutton(label=title,variable=app.mode,value=i,command=app.choose_mode)
+        self.scans=tk.Menu(c,tearoff=0,font=(SANS,-14))
+        self.scans.add_command(label='Open scan…',command=app.open_scan)
+        self.scans.add_command(label='Import JSON as a new scan…',command=app.import_scan)
+        self.scans.add_separator()
+        self.scans.add_command(label='Open scan folder',command=app.open_scan_folder)
         self.player=playback.Player(self)
 
     def reset(self):
@@ -220,10 +225,19 @@ class Layout:
         else:self.text(x+18,y+h/2,'Waiting for a capture',15,'#c0c6c6',width=w-28)
 
     def choose_mode(self):
-        b=self.buttons['mode']
-        self.modes.configure(bg=self.card,fg=self.fg,activebackground=self.accent,activeforeground=self.bg,selectcolor=self.fg)
-        try:self.modes.tk_popup(b.winfo_rootx(),b.winfo_rooty()+b.winfo_height())
-        finally:self.modes.grab_release()
+        self.modes.configure(selectcolor=self.fg)
+        self.drop(self.modes,'mode')
+
+    def choose_scan(self):
+        for i in range(2):self.scans.entryconfigure(i,state='disabled' if self.a.running else 'normal')
+        self.drop(self.scans,'scans')
+
+    def drop(self,menu,key):
+        """Open a menu under one of the buttons."""
+        b=self.buttons[key]
+        menu.configure(bg=self.card,fg=self.fg,activebackground=self.accent,activeforeground=self.bg,disabledforeground=self.muted)
+        try:menu.tk_popup(b.winfo_rootx(),b.winfo_rooty()+b.winfo_height())
+        finally:menu.grab_release()
 
     def checkbox(self,n,x,y):
         on=self.a.checks[n].get()
@@ -232,10 +246,15 @@ class Layout:
 
     def nav(self,y):
         a=self.a
+        small=104 if self.w>=1000 else 88
+        x=self.w-28-142-3*(small+8)
         for j,(k,title,cmd) in enumerate([
             ('mode','Scan setup' if a.running else self.mode+' ▾',a.show_setup if a.running else self.choose_mode),
-            ('time','Timing',a.show_timing),('settings','Settings',a.settings)]):
-            self.button(k,self.w-(396,246,132)[j],y,142 if j==0 else 104,38,title,cmd,BLACK,WHITE)
+            ('scans','Scans ▾',self.choose_scan),('time','Timing',a.show_timing),('settings','Settings',a.settings)]):
+            width=small if j else 142
+            self.button(k,x,y,width,38,title,cmd,BLACK,WHITE)
+            x+=width+8
+        self.nav_left=self.w-28-142-3*(small+8)
 
     def meter(self,x,y,w,bg=None,fill=None):
         self.box(x,y,w,13,bg or self.line)
@@ -310,7 +329,12 @@ class Layout:
         cw=int((w+10)/cols);rh=int((h-45)/rows)
         if not keys:
             self.text(x,y+24,'No matches' if query else 'No agents yet',17,self.muted)
-            self.text(x,y+53,'Start a scan or load a JSON file in Scan setup.',13,self.muted,width=w)
+            if not query and not a.running:
+                self.text(x,y+53,'Start a scan, or use one you have.',13,self.muted,width=w)
+                self.button('open',x,y+74,112,38,'Open scan…',a.open_scan)
+                # The narrowest list has no room for both side by side.
+                beside=w>=240
+                self.button('import',x+120 if beside else x,y+74 if beside else y+118,118,38,'Import JSON…',a.import_scan)
         for i,n in enumerate(keys[self.page*count:][:count]):
             xx=x+(i%cols)*cw;yy=y+(i//cols)*rh
             ww=cw-10;hh=rh-7
@@ -417,8 +441,9 @@ class Layout:
     def cover(self):
         w,h=self.w,self.h
         self.box(0,0,w,9,RED)
-        self.text(20,59,'AGENT SCANNER',min(91,int((w-425)/6)),self.fg,'Barlow Condensed',w-425,True)
         self.nav(36)
+        room=self.nav_left-32
+        self.text(20,59,'AGENT SCANNER',min(91,int(room/6)),self.fg,'Barlow Condensed',room,True)
         self.box(20,107,w-40,4,self.fg)
         self.text(20,132,'SCAN MODE    /    '+self.mode.upper(),15,self.fg,MONO)
         self.text(w-211,132,'EDITION   /   '+VERSION,15,self.fg,MONO)

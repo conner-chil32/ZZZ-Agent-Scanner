@@ -12,7 +12,7 @@ from PIL import ImageTk
 from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
-from agent_scanner.scanning import agent_workflow as w, lifecycle, performance as perf, persistent_ocr, review, scanner as s
+from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
 from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
@@ -34,7 +34,7 @@ class App:
         self.signing_in=False
         self.cover_index=0
         self.prefs=preferences.load()
-        self.output=str(SCANS)
+        self.output=self.prefs.get('output') or str(SCANS)
         self.dark=tk.BooleanVar(value=self.prefs.get('dark',True))
         self.hidden=tk.BooleanVar(value=self.prefs.get('background',True))
         self.last_frame=None
@@ -180,6 +180,7 @@ class App:
         self.layout=layouts.Layout(self)
         self.worktree.changed=self.layout.refresh
         self.layout.show()
+        self.load_last_scan()
         root.protocol('WM_DELETE_WINDOW',self.close)
         root.after(100,self.poll)
         root.after(screens.INTERVAL,lambda:screens.cycle(self))
@@ -265,6 +266,7 @@ class App:
                 design=self.design,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.worktree.assets.folder) if self.worktree.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
+                output=self.output if self.output!=str(SCANS) else '',
                 uid=self.prefs.get('uid',''),region=self.prefs.get('region','')))
         except (OSError,ValueError,tk.TclError) as exc:self.line('Settings unavailable '+str(exc))
 
@@ -505,11 +507,57 @@ class App:
     def export_path(self):
         """Export to work on: the last one used, or else the newest scan."""
         if self.json_path and Path(self.json_path).is_file():return self.json_path
-        return str((self.session.path if self.session else latest_scan()) or '')
+        return str((self.session.path if self.session else latest_scan(self.output)) or '')
     def browse(self):
         start=str(SCANS if SCANS.is_dir() else ROOT)
         v=filedialog.askdirectory(initialdir=start) if self.mode.get()==0 else filedialog.askopenfilename(initialdir=start,filetypes=[('JSON','*.json')])
         if v:self.path.set(v)
+    def set_output(self,folder):
+        """Choose where new scans are saved."""
+        self.output=str(Path(folder))
+        if self.mode.get()==0:self.path.set(self.output)
+        self.save_settings()
+    def pick_scan(self,title,types):
+        current=self.worktree.path
+        start=next((str(p) for p in (current and current.parent.parent,Path(self.output),SCANS) if p and p.is_dir()),str(ROOT))
+        return filedialog.askopenfilename(parent=self.root,title=title,initialdir=start,filetypes=types)
+    def show_scan(self,path,verb):
+        """Put a saved scan on the dashboard and remember it."""
+        session=self.bind_session(path)
+        self.json_path=str(session.path)
+        if self.mode.get():self.path.set(self.json_path)
+        count=len(session.data['characters'])
+        self.status.set(f"{verb} {session.path.parent.name}: {count} agent{'' if count==1 else 's'}")
+        self.meta.set(f'{len(session.queue())} items for review')
+        self.save_settings()
+    def open_scan(self):
+        """Pick a saved scan and show it on the dashboard."""
+        if self.running or self.closing:return
+        path=self.pick_scan('Open a saved scan',[('Scan file','characters.json'),('JSON','*.json')])
+        if not path:return
+        try:self.show_scan(path,'Opened')
+        except Exception as exc:
+            messagebox.showerror('Open scan','This is not a scan file Agent Scanner can open. If it came from an older version, try Import JSON.\n\n'+str(exc),parent=self.root)
+    def import_scan(self):
+        """Copy a JSON from anywhere into a new scan folder and show it."""
+        if self.running or self.closing:return
+        source=self.pick_scan('Import a JSON as a new scan',[('JSON','*.json')])
+        if not source:return
+        try:self.show_scan(import_json.create(source,self.output),'Imported')
+        except Exception as exc:
+            messagebox.showerror('Import JSON','This file could not be imported.\n\n'+str(exc),parent=self.root)
+    def load_last_scan(self):
+        """Show the last scan at startup. The other modes load their own file."""
+        path=self.export_path()
+        if self.mode.get() or not path:return
+        try:self.bind_session(path)
+        except Exception as exc:self.line(f'Last scan could not be opened: {exc}')
+    def open_scan_folder(self):
+        """Show the current scan's files, or the folder new scans go in."""
+        path=self.worktree.path
+        folder=path.parent if path else Path(self.output)
+        if folder.is_dir():open_path(folder)
+        else:messagebox.showinfo('Scan folder',f'This folder does not exist yet:\n{folder}',parent=self.root)
     def show_timing(self):
         if self.breakdown and self.breakdown.win.winfo_exists():
             self.breakdown.win.lift()
@@ -552,10 +600,11 @@ class App:
         return session
 
     def review_selected(self):
-        if not self.running and self.mode.get():
+        # A new scan has no file to choose, so review the one on screen.
+        path=self.path.get().strip().strip('"') if self.mode.get() else self.worktree.path
+        if not self.running and (self.mode.get() or path):
             try:
-                path=Path(self.path.get().strip().strip('"')).expanduser()
-                self.bind_session(path)
+                self.bind_session(Path(path).expanduser())
             except Exception as exc:
                 messagebox.showerror('Could not open review',str(exc))
                 return
@@ -616,8 +665,9 @@ class App:
                     path=SCANS
                     self.path.set(str(path))
                 if path==SCANS:path.mkdir(exist_ok=True)
+                if not path.is_dir():raise ValueError(f'The folder for new scans was not found:\n{path}\n\nChoose another one in Settings.')
                 limit=int(self.option.get().strip() or 0)
-                if (self.option.get().strip() and limit<=0) or not path.is_dir():raise ValueError('Choose an output folder and a positive count or leave it blank.')
+                if self.option.get().strip() and limit<=0:raise ValueError('Enter a positive agent limit or leave it blank.')
                 out=Path(tempfile.mkdtemp(prefix=time.strftime('scan-%Y%m%d-%H%M%S-'),dir=path))
                 path=out/'characters.json'
                 w.atomic(path,dict(characters={},disc_sets={}))

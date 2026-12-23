@@ -8,6 +8,10 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Edit your UID and region directly in Settings.
 - Set the agent limit for a new scan from the dashboard, in all three styles.
 - Signing in is now its own step. After you enter your UID, the app opens your agent list, waits for you to log in if needed, then closes the browser and tells you it is ready to scan.
+- The dashboard shows your last scan when the app opens.
+- Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
+- Choose where new scans are saved in Settings. The app now remembers it.
+- Fixed **Review flags** saying nothing was flagged after switching back to New scan.
 - Sign in again at any time from Settings.
 - New installs scan with the background browser by default.
 

@@ -5,7 +5,7 @@ from tkinter import filedialog, ttk
 
 from PIL import Image, ImageOps, ImageTk
 
-from agent_scanner.paths import ASSETS
+from agent_scanner.paths import ASSETS, SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
 from agent_scanner.ui import clear_data, portraits, problem_report, screens, theme
 from agent_scanner.ui.widgets import btn, label
@@ -96,13 +96,20 @@ class SettingsView:
         self.dark,_=self.check(frame,'Dark mode',self.apply)
         self.art,_=self.check(frame,'Dashboard artwork',self.apply)
         self.tree,_=self.check(frame,'Work tree in scan setup',self.apply_tree)
-        label(frame,'Portrait folder').pack(anchor='w',pady=(8,3))
+        self.folder=self.folder_row(frame,'Portrait folder',portraits.DEFAULT,self.set_folder)
+
+    def folder_row(self,frame,title,default,save):
+        var=tk.StringVar()
+        def choose():
+            new=filedialog.askdirectory(parent=self.app.root,initialdir=var.get(),title=title)
+            if new:save(new)
+        label(frame,title).pack(anchor='w',pady=(8,3))
         row=ttk.Frame(frame)
         row.pack(fill='x')
-        self.folder=tk.StringVar()
-        btn(row,'Reset',lambda:self.set_folder(portraits.DEFAULT)).pack(side='right')
-        btn(row,'Choose…',self.choose_folder).pack(side='right',padx=6)
-        ttk.Entry(row,textvariable=self.folder,state='readonly',width=10).pack(side='left',fill='x',expand=True,ipady=4)
+        btn(row,'Reset',lambda:save(default)).pack(side='right')
+        btn(row,'Choose…',choose).pack(side='right',padx=6)
+        ttk.Entry(row,textvariable=var,state='readonly',width=10).pack(side='left',fill='x',expand=True,ipady=4)
+        return var
 
     def scanner_section(self,frame):
         self.hidden,box=self.check(frame,'Background browser',self.apply_scanner)
@@ -116,6 +123,7 @@ class SettingsView:
         spin.pack(side='left',padx=10,ipady=3)
         self.thread_note=label(row,'','Small.TLabel')
         self.thread_note.pack(side='left')
+        self.output=self.folder_row(frame,'Save new scans in',SCANS,self.set_output)
         self.lock_note=label(frame,'','Small.TLabel',wraplength=360)
         self.lock_note.pack(anchor='w',pady=(6,0))
         self.scanner_controls+=[(box,'normal'),(spin,'normal')]
@@ -160,6 +168,7 @@ class SettingsView:
         self.art.set(app.artwork)
         self.tree.set(app.tree_visible)
         self.folder.set(str(app.worktree.assets.folder))
+        self.output.set(app.output)
         self.hidden.set(app.hidden.get())
         self.threads.set(app.threads.get())
         self.uid.set(app.prefs.get('uid') or '')
@@ -228,9 +237,9 @@ class SettingsView:
         self.app.root.update_idletasks()
         self.app.save_settings()
 
-    def choose_folder(self):
-        new=filedialog.askdirectory(parent=self.app.root,initialdir=self.folder.get(),title='Character portrait folder')
-        if new:self.set_folder(new)
+    def set_output(self,folder):
+        self.app.set_output(folder)
+        self.output.set(self.app.output)
 
     def set_folder(self,folder):
         app=self.app
