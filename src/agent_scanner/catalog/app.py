@@ -6,6 +6,7 @@ from tkinter import ttk,messagebox
 from PIL import Image,ImageTk
 
 from agent_scanner.catalog import builder as c, editor
+from agent_scanner.ui.widgets import set_icon
 
 class App:
     def __init__(self,r):
@@ -19,6 +20,7 @@ class App:
             logging.error('UI error',exc_info=info)
             messagebox.showerror('Catalog error',str(info[1])+'\n'+str(self.report))
         r.report_callback_exception=callback_error
+        set_icon(r)
         r.title('W-Engine  /  Catalog Scanner 1.11')
         r.geometry('1060x765')
         r.minsize(820,610)

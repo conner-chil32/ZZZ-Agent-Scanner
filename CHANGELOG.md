@@ -10,6 +10,7 @@ First public beta. Version numbers restart here, so 0.9.0 is newer than the priv
 - The scanner no longer opens a fixed HoYoLAB account. The app asks for your UID and region on first launch, and Settings can change them.
 - New scans go in a `scans` folder, and the other modes open your newest scan automatically.
 - Added a Windows installer.
+- Added an app icon.
 - Released the source code under the MIT License.
 - Rewrote the README and added a user guide and build guide.
 
