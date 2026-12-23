@@ -56,6 +56,16 @@ class Kit:
         focus.bind('<FocusIn>',lambda e:color(True),add='+')
         focus.bind('<FocusOut>',lambda e:color(False),add='+')
 
+    def page_sides(self,foot):
+        """The sides of Olive Drab's page under the open tab, down to the last line of the window. The header draws its top."""
+        light,dark=theme.EDGES[bool(self.app.dark.get())]
+        sides=[]
+        for color,place in ((light,dict(x=12,y=0,width=1,relheight=1,height=-foot)),(dark,dict(relx=1,x=-13,y=0,width=1,relheight=1,height=-foot)),
+                            (dark,dict(x=12,rely=1,y=-foot,relwidth=1,width=-24,height=1))):
+            sides.append(tk.Frame(self.win,bg=color))
+            sides[-1].place(**place)
+        return sides
+
     def outline(self,widget,edge,tone):
         """Show keyboard focus on the frame around a widget that cannot show its own."""
         rest=edge.cget('bg')

@@ -9,7 +9,8 @@ from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.scanning import agent_workflow as w
 from agent_scanner.ui import controls, portraits
 from agent_scanner.ui.formatting import SLOTS, label
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE
+from agent_scanner.ui.olive_review import ROW as LINE, OliveReview
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS, WHITE
 from agent_scanner.ui.review_sheet import Sheet
 from agent_scanner.ui.widgets import open_path
 
@@ -28,7 +29,7 @@ def picture_title(path):
     if kind in ('stats','skins') and number.isdecimal():return f'{kind.capitalize()} {int(number)+(kind=="stats")}'
     return {'details':'Agent page','potential-vision':'Potential Vision','stats-bottom':'End of stats'}.get(stem,stem.replace('-',' ').capitalize())
 
-class Editor(controls.Kit):
+class Editor(OliveReview,controls.Kit):
     def __init__(self,app,name=None):
         self.app=app
         self.session=app.session
@@ -38,7 +39,10 @@ class Editor(controls.Kit):
         bg,card,fg,muted,line,accent=app.palette
         ink=bg if app.dark.get() else '#ffffff'
         self.pop=app.design=='Random Play'
-        self.night=app.design in ('Night Signal','Olive Drab')
+        self.night=app.design=='Night Signal'
+        self.plain=app.design=='Olive Drab'
+        # Height of a line in the list of flags.
+        self.row=LINE if self.plain else ROW
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
         self.warm=accent
         if app.design=='Cover Story':accent,ink=RED,'#ffffff'
@@ -47,6 +51,7 @@ class Editor(controls.Kit):
         self.deck=controls.Tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
         self.label_card=controls.Tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
+        if self.plain:self.bad='#ffb98c' if app.dark.get() else '#96121f'
         self.focusable={}
         self.sheets={}
         self.inputs=[]
@@ -59,11 +64,17 @@ class Editor(controls.Kit):
         self.win.pack(fill='both',expand=True)
         self.bar()
         self.body=self.frame(self.win,self.base)
-        self.body.pack(fill='both',expand=True,padx=20,pady=(12,12))
+        self.body.pack(fill='both',expand=True,padx=24 if self.plain else 20,pady=12)
         self.body.rowconfigure(0,weight=1)
-        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.compare}[app.design]()
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page}[app.design]()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
+
+    def face(self,size,bold=True):
+        """The font for words. Olive Drab's is regular, with bold only where asked for by name."""
+        return (PLAIN,size) if self.plain else (SANS,size,'bold') if bold else (SANS,size)
+
+    field_title=staticmethod(field_title)
 
     # Layout. Each style places the flags, the screenshot and the values.
 
@@ -117,6 +128,7 @@ class Editor(controls.Kit):
         return frame
 
     def bar(self):
+        if self.plain:return self.buttons_row()
         tone=self.deck if self.pop else self.raised if self.night else self.base
         if not self.pop and not self.night:
             foot=self.frame(self.win,tone)
@@ -161,11 +173,12 @@ class Editor(controls.Kit):
 
     def flag_list(self,parent):
         self.list=tk.Canvas(parent,width=150 if not self.night else 142,height=1,bg=parent.tone.bg,highlightthickness=1,highlightbackground=parent.tone.bg,highlightcolor=parent.tone.fg,
-                            bd=0,takefocus=1,cursor='hand2',yscrollincrement=ROW//2)
+                            bd=0,takefocus=1,cursor='hand2',yscrollincrement=LINE if self.plain else ROW//2)
+        if self.plain:self.list.configure(highlightthickness=0)
         self.list.tone=parent.tone
         self.scroller(parent,self.list)
-        self.list.pack(fill='both',expand=True,pady=(4,0))
-        self.list.bind('<Button-1>',lambda e:(self.list.focus_set(),self.pick(int(self.list.canvasy(e.y))//ROW)))
+        self.list.pack(fill='both',expand=True,pady=(0 if self.plain else 4,0))
+        self.list.bind('<Button-1>',lambda e:(self.list.focus_set(),self.pick(int(self.list.canvasy(e.y))//self.row)))
         self.list.bind('<Up>',lambda e:self.pick(self.index-1))
         self.list.bind('<Down>',lambda e:self.pick(self.index+1))
         self.list.bind('<Configure>',lambda e:self.draw_list())
@@ -175,10 +188,11 @@ class Editor(controls.Kit):
     def thumb(self,name):
         if name not in self.thumbs:
             raw=self.app.records.assets.source(name)
-            self.thumbs[name]=ImageTk.PhotoImage(portraits.fit(raw,(44,40)),master=self.list) if raw is not None else None
+            self.thumbs[name]=ImageTk.PhotoImage(portraits.fit(raw,(18,18) if self.plain else (44,40)),master=self.list) if raw is not None else None
         return self.thumbs[name]
 
     def draw_list(self):
+        if self.plain:return self.draw_table()
         c=self.list
         t=c.tone
         c.delete('all')
@@ -212,9 +226,12 @@ class Editor(controls.Kit):
             for text,dy,color,size in ((title,-9,fg,-14),(field_title(k)+(' •' if edited else ''),10,muted,-13)):
                 font=(SANS,size,'bold italic' if self.pop and dy<0 else 'bold')
                 item=c.create_text(x,middle+dy,text=text,anchor='w',fill=color,font=font)
-                while text and c.bbox(item)[2]>width-6:
-                    text=text[:-1]
-                    c.itemconfigure(item,text=text.rstrip()+'…')
+                self.clip(c,item,text,width-6)
+
+    def clip(self,c,item,text,right):
+        while text and c.bbox(item)[2]>right:
+            text=text[:-1]
+            c.itemconfigure(item,text=text.rstrip()+'…')
 
     def pick(self,i):
         if 0<=i<len(self.jobs) and i!=self.index:
@@ -226,25 +243,34 @@ class Editor(controls.Kit):
         """Scroll the list to the current flag."""
         height=self.list.winfo_height()
         top=self.list.canvasy(0)
-        y=self.index*ROW
-        if y<top or y+ROW>top+height:self.list.yview_moveto(max(0,y-height//2)/max(1,len(self.jobs)*ROW))
+        y=self.index*self.row
+        if y<top or y+self.row>top+height:self.list.yview_moveto(max(0,y-height//2)/max(1,len(self.jobs)*self.row))
 
     # Screenshot
 
     def screenshot(self,parent):
         t=parent.tone
         foot=self.frame(parent,t)
-        foot.pack(side='bottom',fill='x',pady=(6,0))
+        if self.plain:
+            # Above the picture, so it lines up with the values.
+            foot.configure(height=28)
+            foot.pack_propagate(False)
+            foot.pack(fill='x',pady=(0,8))
+            tk.Label(foot,text='SCREENSHOT',bg=t.bg,fg=t.accent,font=(PLAIN,-12,'bold')).pack(side='left',padx=(0,12))
+        else:foot.pack(side='bottom',fill='x',pady=(6,0))
         self.choice=self.push(foot,'picture','',self.choose_picture)
         self.choice.configure(padx=8)
         self.choice.pack(side='left')
         self.opener=self.push(foot,'open image','Open',self.open_image)
         self.opener.configure(padx=8)
         self.opener.pack(side='right')
-        self.pictures=tk.Menu(foot,tearoff=0,font=(SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
+        self.pictures=tk.Menu(foot,tearoff=0,font=self.face(-13 if self.plain else -14,False),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
         self.image=c=tk.Canvas(parent,width=1,height=1,bg=t.field,highlightthickness=0,bd=0)
         c.tone=t
         c.pack(fill='both',expand=True)
+        if self.plain:
+            c.configure(highlightthickness=1,highlightbackground=t.field)
+            self.edge(c,t,False)
         c.bind('<Configure>',self.defer_preview)
         c.bind('<Button-1>',self.grab)
         c.bind('<B1-Motion>',self.drag)
@@ -282,7 +308,7 @@ class Editor(controls.Kit):
             self.source=None
             c.configure(cursor='',scrollregion=(0,0,width,height))
             c.create_text(width//2,height//2,text='No screenshot was saved' if not self.paths else 'The screenshot could not be opened',width=max(40,width-24),
-                          fill=c.tone.fg,font=(SANS,-14,'bold'),justify='center')
+                          fill=c.tone.fg,font=self.face(-14),justify='center')
             return
         im=self.original
         self.scale=min(1,width/im.width,height/im.height)
@@ -326,8 +352,12 @@ class Editor(controls.Kit):
         t=self.tone=parent.tone
         top=self.inner(parent)
         self.toggle_json=self.push(top,'json','Edit as JSON',self.switch)
-        self.toggle_json.configure(padx=8,pady=2,font=(SANS,-12,'bold'))
+        self.toggle_json.configure(padx=8,pady=2,font=self.face(-12))
         self.toggle_json.pack(side='right',anchor='n')
+        if self.plain:
+            top.configure(height=28)
+            top.pack_propagate(False)
+            self.toggle_json.pack_configure(anchor='center')
         if self.night:self.heading(top,'Values')
         self.who=tk.Label(top if not self.night else parent,bg=t.bg,fg=t.fg if self.night else t.accent if self.pop else self.warm,font=(SANS,-14,'bold italic' if self.pop else 'bold'),anchor='w',justify='left')
         self.who.pack(anchor='w',fill='x',pady=(6 if self.night else 2,0))
@@ -336,7 +366,13 @@ class Editor(controls.Kit):
         self.why=self.text(parent,'',True)
         self.why.configure(font=(SANS,-13,'bold'))
         self.why.pack(anchor='w',fill='x',pady=(2,8))
-        for words in (self.who,self.top,self.why):words.bind('<Configure>',lambda e,x=words:self.fit(x,max(80,e.width-4)))
+        for words in (self.top,self.why) if self.plain else (self.who,self.top,self.why):words.bind('<Configure>',lambda e,x=words:self.fit(x,max(80,e.width-4)))
+        if self.plain:
+            self.who.configure(fg=t.accent,font=(PLAIN,-13,'bold'))
+            self.who.pack_configure(side='left',pady=0)
+            self.top.configure(font=(PLAIN,-17))
+            self.top.pack_configure(pady=(4,0))
+            self.why.configure(font=(PLAIN,-12))
         self.hold=self.frame(parent,t)
         self.hold.pack(fill='both',expand=True)
         self.area=None
@@ -356,9 +392,10 @@ class Editor(controls.Kit):
                 self.name_part(row,name).pack(side='left',padx=(0,8))
                 self.value_part(row,name).pack(side='left',fill='x',expand=True,pady=(0,6))
             self.names=[]
-            self.raw=tk.Text(self.hold,width=1,height=1,wrap='word',undo=True,padx=8,pady=6,**{**self.plain(t),'font':(MONO,-13)})
+            self.raw=tk.Text(self.hold,width=1,height=1,wrap='word',undo=True,padx=8,pady=6,**{**self.bare(t),'font':(MONO,-13)})
             self.scroller(self.hold,self.raw)
             self.raw.pack(fill='both',expand=True)
+            if self.plain:self.edge(self.raw,t,False)
             self.raw.insert('1.0',sheet.json)
             self.raw.edit_reset()
             self.raw.bind('<KeyRelease>',lambda e:self.typed_json())
@@ -372,7 +409,7 @@ class Editor(controls.Kit):
         c.bind('<Configure>',lambda e:(c.itemconfigure(item,width=e.width),self.wrap(e.width)))
         self.names=[]
         form.bind('<Configure>',lambda e:c.configure(scrollregion=(0,0,1,max(form.winfo_reqheight(),1))))
-        cover=not self.pop and not self.night and self.key!='build'
+        cover=self.app.design=='Cover Story' and self.key!='build'
         bad=sheet.flagged if cover else []
         rest=[x for x in sheet.lines if x not in bad]
         self.at=0
@@ -382,7 +419,10 @@ class Editor(controls.Kit):
                 row=self.at,column=0,columnspan=3,sticky='w',pady=(8,6))
             self.at+=1
         if not bad or sheet.unfolded:self.table(rest)
-        for i in range(3):form.columnconfigure(i,weight=1 if i==0 or self.key=='build' else 0,uniform='build' if i and self.key=='build' else '')
+        if self.plain and self.key!='build':
+            for i,(weight,least) in enumerate(((0,136),(0,62),(1,0))):form.columnconfigure(i,weight=weight,minsize=least)
+        else:
+            for i in range(3):form.columnconfigure(i,weight=1 if i==0 or self.key=='build' else 0,uniform='build' if i and self.key=='build' else '')
         self.wrap(self.hold.winfo_width())
         self.bind_wheel(form)
         c.bind('<MouseWheel>',self.wheel)
@@ -398,7 +438,7 @@ class Editor(controls.Kit):
     def wrap(self,width):
         """Fit names, and the columns of a new build, to the space there is."""
         for words,share in self.names:
-            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else max(80,width-(170 if self.night else 105)))
+            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night else 105)))
 
     def see(self,widget):
         """Focus an input and scroll it into view."""
@@ -412,7 +452,7 @@ class Editor(controls.Kit):
     def wheel(self,event):
         if self.area and self.area.yview()!=(0.0,1.0):self.area.yview_scroll(-60 if event.delta>0 else 60,'units')
 
-    def plain(self,t):
+    def bare(self,t):
         return {k:v for k,v in self.field(t).items() if not k.startswith('disabled')}
 
     def unfold(self):
@@ -423,15 +463,16 @@ class Editor(controls.Kit):
         """Rows of values. Ones that passed every check stay locked until clicked."""
         t,form=self.tone,self.form
         build=self.key=='build'
-        both=self.night or build
+        both=self.night or self.plain or build
         if any(not x.long for x in lines) and both:
             for i,title in enumerate(('Saved','New') if build else ('Scan','Save as'),1):
-                tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else (SANS,-12,'bold')).grid(row=self.at,column=i,sticky='w',padx=(8,0))
+                tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else self.face(-12)).grid(row=self.at,column=i,sticky='w',padx=(12 if self.plain else 8,0))
             self.at+=1
         group=None
         for i,line in enumerate(lines):
             if line.group!=group and line.group in GROUPS:
-                tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,font=(MONO,-14) if self.night else (SANS,-13,'bold italic' if self.pop else 'bold')
+                if self.plain:self.group_title(GROUPS[line.group]).grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(8,3))
+                else:tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,font=(MONO,-14) if self.night else (SANS,-13,'bold italic' if self.pop else 'bold')
                          ).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
                 self.at+=1
             group=line.group
@@ -450,8 +491,9 @@ class Editor(controls.Kit):
             line=self.sheet.blank(group)
             self.fill(line)
         b=self.push(self.form,'add '+group,'+ Add a '+('skin' if group=='skins' else 'stat'),add)
-        b.configure(pady=1,padx=8,font=(SANS,-12,'bold'))
-        b.grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(3,2))
+        b.configure(pady=1,padx=8,font=self.face(-12))
+        if self.plain:b.grid(row=self.at,column=2,sticky='w',padx=(12,0),pady=(4,3))
+        else:b.grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(3,2))
         self.at+=1
 
     def color(self,line):
@@ -461,13 +503,14 @@ class Editor(controls.Kit):
         """One value of a refreshed build. These are only shown."""
         t=self.tone
         for i,(text,color) in enumerate(((line.title,self.color(line)),(line.old,t.muted),(line.value,self.color(line)))):
-            words=tk.Label(self.form,text=text,bg=t.bg,fg=color,font=(SANS,-13,'bold'),anchor='w',justify='left')
+            words=tk.Label(self.form,text=text,bg=t.bg,fg=color,font=self.face(-13),anchor='w',justify='left')
             words.grid(row=self.at,column=i,sticky='nw',padx=(8 if i else 0,0),pady=2)
             self.names.append((words,True))
         self.at+=1
 
     def entry_row(self,line,both):
         t=self.tone
+        if self.plain:return self.form_row(line)
         if line.group in ('name','rename'):
             # A long name takes the whole row. The scanned column would leave it no room.
             row=self.frame(self.form,t)
@@ -490,18 +533,22 @@ class Editor(controls.Kit):
         t=self.tone
         if line.group=='skins' and line.open:
             entry,edge=self.box(parent,line,'name',16,-13)
+            if self.plain:entry.configure(font=(PLAIN,-13))
             return edge
         if line.open and line.choices and not line.fixed:
             b=tk.Menubutton(parent,text=(line.title or 'Choose a stat')+' ▾',relief='flat',bd=0,padx=6,pady=3,cursor='hand2',bg=t.line,fg=self.bad if line.flagged and self.pop else t.fg,
-                activebackground=t.accent,activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,takefocus=1,font=(SANS,-13,'bold'),anchor='w')
-            menu=tk.Menu(b,tearoff=0,font=(SANS,-13),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
+                activebackground=t.accent,activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,takefocus=1,font=self.face(-13),anchor='w')
+            if self.plain:
+                b.configure(bg=t.field,fg=self.color(line),activebackground=t.line,activeforeground=t.fg,highlightbackground=t.field,pady=2)
+                self.edge(b,t,False)
+            menu=tk.Menu(b,tearoff=0,font=self.face(-13,False),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
             for name in line.choices:menu.add_command(label=label(name),command=lambda n=name:self.rename(line,b,n))
             menu.add_separator()
             menu.add_command(label='Remove this row',command=lambda:self.remove(line))
             b.configure(menu=menu)
             b.menu=menu
             return b
-        return tk.Label(parent,text=line.title,bg=t.bg,fg=self.color(line),font=(SANS,size,'bold'),anchor='w',justify='left')
+        return tk.Label(parent,text=line.title,bg=t.bg,fg=self.color(line),font=self.face(-13 if self.plain else size),anchor='w',justify='left')
 
     def rename(self,line,button,name):
         line.name=name
@@ -522,7 +569,10 @@ class Editor(controls.Kit):
                 b.configure(text=line.value.capitalize())
                 self.draw_list()
             b=tk.Button(parent,text=line.value.capitalize(),command=flip,relief='flat',bd=0,padx=8,pady=3,cursor='hand2',bg=t.line,fg=t.fg,activebackground=t.accent,
-                activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS,-13,'bold'))
+                activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=self.face(-13))
+            if self.plain:
+                b.configure(bg=t.bg,activebackground=t.line,activeforeground=t.fg)
+                self.edge(b,t)
             return b
         if not line.open:return self.locked(parent,line)
         entry,edge=self.box(parent,line,'value',width,size)
@@ -539,12 +589,20 @@ class Editor(controls.Kit):
             setattr(line,part,var.get())
             if self.sheet.dirty!=before:self.draw_list()
         var.trace_add('write',typed)
-        entry=tk.Entry(edge,textvariable=var,width=width,**{**self.plain(t),'font':(MONO,size)})
+        if self.plain and not line.flagged:edge.configure(bg=t.field)
+        inside=2 if line.flagged or self.plain else 1
+        inner=edge
+        if self.plain:
+            # Space before the words, inside the colored border.
+            inner=tk.Frame(edge,bg=t.field,padx=4)
+            inner.pack(fill='x',padx=inside,pady=inside)
+            inside=0
+        entry=tk.Entry(inner,textvariable=var,width=width,**{**self.bare(t),'font':(MONO,size)})
         entry.var=var
         entry.configure(highlightthickness=0)
-        inside=2 if line.flagged else 1
-        entry.pack(fill='x',padx=inside,pady=inside,ipady=3)
-        self.outline(entry,edge,t)
+        entry.pack(fill='x',padx=inside,pady=inside,ipady=1 if self.plain else 3)
+        if self.plain:self.edge(edge,t,False,entry)
+        else:self.outline(entry,edge,t)
         return entry,edge
 
     def locked(self,parent,line):
@@ -554,19 +612,21 @@ class Editor(controls.Kit):
         def unlock():
             line.open=True
             self.fill(line)
-        return tk.Button(parent,text=text,command=unlock,relief='flat',bd=0,padx=4,pady=2,cursor='hand2',bg=t.bg,fg=t.fg,activebackground=t.line,activeforeground=t.fg,
+        b=tk.Button(parent,text=text,command=unlock,relief='flat',bd=0,padx=4,pady=2,cursor='hand2',bg=t.bg,fg=t.fg,activebackground=t.line,activeforeground=t.fg,
                          highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS if line.group in ('name','skins') or line.long else MONO,-14 if not line.long else -13,'bold' if line.group in ('name','skins') or line.long else 'normal'),
-                         anchor='w',justify='left')
+                    anchor='w',justify='left')
+        if self.plain:b.configure(highlightcolor=t.accent,pady=1,font=(PLAIN if line.group in ('name','skins') or line.long else MONO,-13))
+        return b
 
     def paragraph(self,line,named=True):
         """A long text, such as an effect, across the full width."""
         t=self.tone
         if named:
-            tk.Label(self.form,text=line.title,bg=t.bg,fg=self.color(line),font=(SANS,-14,'bold')).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+            tk.Label(self.form,text=line.title,bg=t.bg,fg=self.color(line),font=self.face(-13 if self.plain else -14)).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
             self.at+=1
         if line.open:
             edge=tk.Frame(self.form,bg=self.bad if line.flagged else t.line)
-            box=tk.Text(edge,width=1,height=6 if line.name=='2_piece' else 9,wrap='word',padx=8,pady=6,**{**self.plain(t),'font':(SANS,-13,'bold')})
+            box=tk.Text(edge,width=1,height=6 if line.name=='2_piece' else 9,wrap='word',padx=8,pady=6,**{**self.bare(t),'font':self.face(-13)})
             box.configure(highlightthickness=0)
             box.insert('1.0',line.value)
             box.edit_modified(False)
@@ -579,7 +639,8 @@ class Editor(controls.Kit):
             # Tab moves on, as in the other boxes.
             box.bind('<Tab>',lambda e:(box.tk_focusNext().focus_set(),'break')[1])
             box.pack(fill='x',padx=2 if line.flagged else 1,pady=2 if line.flagged else 1)
-            self.outline(box,edge,t)
+            if self.plain:self.edge(edge,t,False,box)
+            else:self.outline(box,edge,t)
             self.inputs.append((line,box))
             edge.grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(0,6))
         else:
@@ -611,7 +672,7 @@ class Editor(controls.Kit):
             line.value=var.get()
             if self.sheet.dirty!=before:self.draw_list()
         var.trace_add('write',typed)
-        entry=tk.Entry(block,textvariable=var,width=1,**{**self.plain(t),'bg':t.bg,'font':(BIG,-46 if alone else -26,'bold italic')})
+        entry=tk.Entry(block,textvariable=var,width=1,**{**self.bare(t),'bg':t.bg,'font':(BIG,-46 if alone else -26,'bold italic')})
         entry.var=var
         entry.configure(highlightthickness=0)
         entry.pack(fill='x')
@@ -665,6 +726,7 @@ class Editor(controls.Kit):
 
     def reload(self):
         self.jobs=self.session.queue()
+        self.problems={}
         self.sheets={job:sheet for job,sheet in self.sheets.items() if job in self.jobs}
         if not self.jobs:
             self.close()
@@ -679,12 +741,14 @@ class Editor(controls.Kit):
         if self.index+1==len(self.jobs):self.close()
         else:self.show(self.index+1)
 
+    def make_sheet(self,n,k):
+        note=self.session.notes.get(n,{}).get(k,{})
+        return Sheet(n,k,self.session.get(n,k),note.get('reason') or '',self.session.data['characters'].get(n) if k=='build' else None)
+
     def show(self,i):
         self.index=i
         self.name,self.key=n,k=self.jobs[i]
-        if (n,k) not in self.sheets:
-            note=self.session.notes.get(n,{}).get(k,{})
-            self.sheets[n,k]=Sheet(n,k,self.session.get(n,k),note.get('reason') or '',self.session.data['characters'].get(n) if k=='build' else None)
+        if (n,k) not in self.sheets:self.sheets[n,k]=self.make_sheet(n,k)
         sheet=self.sheet=self.sheets[n,k]
         self.count.configure(text=f'{i+1} of {len(self.jobs)}')
         if self.night:self.count_title.configure(text=f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
@@ -695,7 +759,7 @@ class Editor(controls.Kit):
         self.count.pack(side='left',padx=4)
         self.who.configure(text=self.job_title(n,k))
         headline=sheet.headline()
-        self.top.configure(text=headline if self.pop or self.night else headline.upper())
+        self.top.configure(text=headline.upper() if self.app.design=='Cover Story' else headline)
         self.why.configure(text=sheet.reason())
         self.paths=self.session.images(n,k)
         self.pictures.delete(0,'end')

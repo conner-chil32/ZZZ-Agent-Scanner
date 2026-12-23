@@ -17,7 +17,7 @@ class OliveSettings:
         page=self.page
         page.configure(padx=28,pady=12)
         page.columnconfigure(0,weight=1)
-        self.outlines()
+        self.edges+=self.page_sides(self.footer.winfo_reqheight())
         left,right=(self.frame(page,self.base) for _ in range(2))
         left.grid(row=0,column=0,sticky='new',padx=(0,18))
         right.grid(row=0,column=1,sticky='new')
@@ -25,17 +25,6 @@ class OliveSettings:
         self.form(left,'Scanner',self.scan_fields)
         self.form(right,'Account',self.account_fields)
         self.form(right,'Tools',self.tool_menu)
-
-    def outlines(self):
-        """The sides of the page under the open tab. The header draws its top."""
-        light,dark=theme.EDGES[bool(self.app.dark.get())]
-        self.win.update_idletasks()
-        foot=self.footer.winfo_reqheight()
-        for color,place in ((light,dict(x=12,y=0,width=1,relheight=1,height=-foot)),(dark,dict(relx=1,x=-13,y=0,width=1,relheight=1,height=-foot)),
-                            (dark,dict(x=12,rely=1,y=-foot,relwidth=1,width=-24,height=1))):
-            edge=tk.Frame(self.win,bg=color)
-            edge.place(**place)
-            self.edges.append(edge)
 
     def form(self,parent,title,*parts):
         t=self.base
