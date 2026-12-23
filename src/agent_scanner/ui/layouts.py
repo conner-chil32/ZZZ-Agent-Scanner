@@ -4,17 +4,13 @@ import tkinter as tk
 from PIL import Image, ImageTk, ImageOps
 
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.paths import ASSETS, USER_DATA
-from agent_scanner.scanning.scan_time import last_full
+from agent_scanner.paths import ASSETS
 from agent_scanner.ui import build_view, lettering, playback, portraits
 from agent_scanner.ui.formatting import SLOTS, describe, when
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE, Painter
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE
+from agent_scanner.ui.scan_bar import BAR, ScanBar
 
-MODES=('New scan','Retry flagged','Update by name','Manual review')
-# Height of the scan bar along the bottom.
-BAR=76
-
-class Layout(Painter):
+class Layout(ScanBar):
     def __init__(self,app):
         self.c=c=tk.Canvas(app.root,highlightthickness=0,bd=0)
         super().__init__(app,c)
@@ -28,14 +24,9 @@ class Layout(Painter):
         self.zoom={}
         self.only_flagged=False
         self.keys=[]
-        self.step=''
-        # Drive Disc being read, from 0. All six are done at 6, none yet at -1.
-        self.disc=-1
-        self.past=None
         self.dated=(None,None,'')
         self.sticker=None
         self.pages=1
-        self.images={}
         self.areas=[]
         self.job=None
         self.visible=False
@@ -51,20 +42,6 @@ class Layout(Painter):
             self.refresh()
         self.entry.bind('<FocusIn>',lambda e:searching(True))
         self.entry.bind('<FocusOut>',lambda e:searching(False))
-        # In self.buttons, so draw() hides it whenever a style does not place it.
-        self.buttons['limit']=self.limit_box=tk.Frame(c)
-        self.limit=tk.Entry(self.limit_box,textvariable=app.option,relief='flat',bd=0,highlightthickness=0,justify='center',font=(SANS,-14))
-        self.limit.pack(fill='both',expand=True,padx=2,pady=2)
-        self.limit_all=tk.Label(self.limit_box,text='All',bd=0,font=(SANS,-14),cursor='xterm')
-        self.limit_all.bind('<Button-1>',lambda e:self.limit.focus_set())
-        self.limit.bind('<Escape>',lambda e:app.option.set(''))
-        self.limit.bind('<Return>',lambda e:c.focus_set())
-        self.limit_focus=False
-        def focus(on):
-            self.limit_focus=on
-            self.refresh()
-        self.limit.bind('<FocusIn>',lambda e:focus(True))
-        self.limit.bind('<FocusOut>',lambda e:focus(False))
         c.bind('<Configure>',lambda e:self.refresh(75))
         c.bind('<Button-1>',self.click)
         c.bind('<Motion>',self.hover)
@@ -73,9 +50,6 @@ class Layout(Painter):
         for v in (app.status,app.meta,app.elapsed,app.remaining,app.mode,app.option):
             v.trace_add('write',self.refresh)
         self.resize=None
-        self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
-        for i,title in enumerate(MODES):
-            self.modes.add_radiobutton(label=title,variable=app.mode,value=i)
         self.player=playback.Player(self)
 
     def reset(self):
@@ -162,16 +136,6 @@ class Layout(Painter):
         self.resize=None
         self.refresh()
 
-    def image(self,key,im,x,y,w,h,fit=True,center=(.5,.5)):
-        size=(int(w),int(h))
-        if min(size)<2:return
-        cached=self.images.get(key)
-        if not cached or cached[0]!=size or cached[1] is not im:
-            pic=ImageOps.fit(im,size,method=Image.Resampling.LANCZOS,centering=center) if fit else ImageOps.contain(im,size)
-            cached=(size,im,ImageTk.PhotoImage(pic,master=self.c))
-            self.images[key]=cached
-        self.c.create_image(x+w/2,y+h/2,image=cached[2])
-
     def art(self,n,x,y,w,h,center=(.5,.5)):
         if not self.a.artwork:return
         if n not in self.frames:
@@ -180,86 +144,10 @@ class Layout(Painter):
             except OSError:return
         self.image(n,self.frames[n],x,y,w,h,True,center)
 
-    def capture(self,x,y,w,h):
-        self.box(x,y,w,h,'#1d1e1e',self.line)
-        im=self.a.last_frame
-        if im is not None:self.image('capture',im,x+3,y+3,w-6,h-6,False)
-        else:self.text(x+18,y+h/2,'Waiting for a capture',15,'#c0c6c6',width=w-28)
-
-    def choose_mode(self):
-        self.modes.configure(selectcolor=self.fg)
-        self.drop(self.modes,'mode',True)
-
     def checkbox(self,n,x,y):
         on=self.a.checks[n].get()
         self.box(x,y,22,22,self.accent if on else self.bg,self.accent if on else self.fg)
         if on:self.c.create_line(x+5,y+11,x+9,y+16,x+17,y+6,fill=self.bg,width=3)
-
-    def meter(self,x,y,w,bg=None,fill=None):
-        self.box(x,y,w,13,bg or self.line)
-        filled=int(w*self.fraction)
-        self.box(x,y,filled,13,fill or self.accent)
-        if self.a.design!='Cover Story':
-            for i in range(4,filled-5,11):
-                self.c.create_line(x+i,y+12,x+i+5,y+1,fill='#bd6923' if fill else self.line,width=2)
-
-    def scan_bar(self,color,ink,muted,accent,face):
-        """Everything needed to start a scan, or to follow and stop one."""
-        a=self.a
-        w,y=self.w,self.h-BAR
-        right=w-20-235
-        if color:self.box(0,y,w,BAR,color)
-        if a.running:
-            x=20
-            if not a.signing_in:
-                for title,value,width in (('Elapsed',a.elapsed.get(),82),('Left',a.remaining.get(),122)):
-                    self.text(x,y+22,title,12,muted)
-                    self.text(x,y+46,value,14,ink,MONO,width)
-                    x+=width+10
-            share='' if a.signing_in or not self.count else self.count+'   '+self.percent
-            taken=self.measure(share,14)+14 if share else 0
-            if share:self.text(right-16,y+22,share,14,ink,anchor='e')
-            working=self.live and not a.paused and self.step and '•' in self.status
-            self.text(x,y+22,f'{self.agent}: {self.step}' if working else self.status,14,ink,width=right-16-taken-x)
-            self.meter(x,y+40,right-16-x,fill=accent if a.design!='Night Signal' else None)
-            self.button('run',right,y+16,112,44,'Resume' if a.paused else 'Pause',a.toggle_pause,accent if a.can_pause else self.line,face,a.can_pause)
-            self.button('stop',right+120,y+16,115,44,'Stop safely',a.cancel_run)
-            return
-        self.text(20,y+15,'Mode',12,muted)
-        self.button('mode',20,y+27,152,32,self.mode+' ▾',self.choose_mode,size=13)
-        x=188
-        if self.limited:
-            self.agent_limit(x,y+9,muted)
-            x+=92
-        past=self.last_scan() if a.mode.get()==0 else ''
-        self.text(x,y+(27 if past else 38),self.status,14,ink,width=right-14-x)
-        if past:self.text(x,y+49,past,13,muted,width=right-14-x)
-        ready=self.checked>0 if a.mode.get()==2 else a.mode.get()!=0 or a.limit_valid()
-        if self.needs_scan:ready=False
-        self.button('run',right,y+16,235,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
-                    accent if ready else self.line,face,ready)
-
-    def last_scan(self):
-        """How long the last full scan took. Read again after each scan."""
-        if self.past is None or self.past[0] is not self.a.clock:
-            self.past=self.a.clock,last_full(USER_DATA)
-        seconds=self.past[1]
-        if not seconds:return ''
-        minutes,seconds=divmod(round(seconds),60)
-        return f'Last full scan took {minutes} min {seconds} s' if minutes else f'Last full scan took {seconds} s'
-
-    def agent_limit(self,x,y,color):
-        """How many agents a new scan covers."""
-        a=self.a
-        edge=self.muted if a.limit_valid() else RED
-        self.text(x,y+6,'Agent limit',12,color)
-        self.limit_box.configure(bg=self.fg if self.limit_focus and edge!=RED else edge)
-        self.limit.configure(bg=self.bg,fg=self.fg,insertbackground=self.fg)
-        self.limit_all.configure(bg=self.bg,fg=self.muted)
-        if a.option.get() or self.limit_focus:self.limit_all.place_forget()
-        else:self.limit_all.place(relx=.5,rely=.5,anchor='center')
-        self.limit_box.place(x=x,y=y+18,width=76,height=32)
-        self.used.add('limit')
 
     def tools(self,x,y,w):
         """Filters, search and paging above the agents. Returns the height used."""
@@ -356,26 +244,10 @@ class Layout(Painter):
         self.button('build',x,y,w,h,'Open build',lambda:build_view.open_build(self,n),bg,fg,bool(self.a.records.cache.get(('characters',n))),13)
 
     def follow(self):
-        """What the scanner is doing with this agent, from its progress messages."""
-        a=self.a
-        parts=[p.strip() for p in a.status.get().split('•')]
-        if len(parts)>1 and parts[0][:1].isdigit():
-            detail=parts[2] if len(parts)>2 else parts[1]
-            slot=detail.replace(' ','_')
-            retry=detail.startswith('Retry ')
-            if retry:slot=slot[6:]
-            name=f'Drive Disc {SLOTS.index(slot)+1}' if slot in SLOTS else 'W-Engine' if slot=='engine' else ''
-            if name:detail='Reading '+name+' again' if retry else name+(' of 6' if slot in SLOTS else '')
-            elif detail.startswith('Checked OCR'):detail='Checking the readings'
-            elif 'card_' in detail:detail='Opening the next agent'
-            self.step=detail
-            if slot in SLOTS and not retry:self.disc=SLOTS.index(slot)
-            elif name or detail=='Checking the readings':self.disc=6 if retry or not name else self.disc
-            else:self.disc=-1
-        self.part=max(0,min(1,(a.progress or 0)/100*a.clock.total-a.clock.done)) if a.clock and a.clock.total else 0
-        found=sum(self.state(n)[0] in ('review','failed') for n in a.records.states)
+        step=super().follow()
+        found=sum(self.state(n)[0] in ('review','failed') for n in self.a.records.states)
         self.found='No flags so far' if not found else f"{found} agent{'' if found==1 else 's'} flagged so far"
-        return 'Paused' if a.paused else self.step or 'Getting ready'
+        return step
 
     def queue(self):
         """Agents beside the current one. A new scan cannot know who comes next."""
@@ -406,8 +278,7 @@ class Layout(Painter):
         self.masthead()
         top,height=84,h-BAR-96
         (self.night_scan if self.live else self.night_idle)(top,height)
-        self.box(0,h-BAR,w,1,self.line)
-        self.scan_bar(self.card,self.fg,self.muted,self.accent,self.bg)
+        self.scan_bar()
 
     def panel(self,x,y,w,h,title=''):
         self.box(x,y,w,h,self.card,self.line)
@@ -522,8 +393,7 @@ class Layout(Painter):
         x=poster+42;fw=w-x-20
         if self.live:self.cover_scan(x,y,fw,room)
         else:self.cover_idle(x,y,fw,room)
-        self.box(20,h-BAR,w-40,4,self.fg)
-        self.scan_bar('',self.fg,self.muted,RED,WHITE)
+        self.scan_bar()
 
     def poster(self,x,y,w,h,name):
         foot=66 if self.live else 108
@@ -612,7 +482,7 @@ class Layout(Painter):
             self.sticker=ImageTk.PhotoImage(lettering.sticker(sw),master=self.c)
         self.c.create_image(22,7,image=self.sticker,anchor='nw')
         (self.pop_scan if self.live else self.pop_idle)(height,h-BAR-10)
-        self.scan_bar(BLACK,CREAM,'#dbcaba',ORANGE,BLACK)
+        self.scan_bar()
         # Checked here so the reels stay in place, still or turning, through every redraw.
         self.player.rotate()
         self.player.run()
@@ -728,23 +598,9 @@ class Layout(Painter):
             if not a.running:self.active=None
             self.page=0
             self.only_flagged=False
-        self.mode=MODES[a.mode.get()]
-        self.status=a.status.get()
-        self.checked=sum(v.get() for v in a.checks.values())
-        if a.mode.get()==2 and a.checks and not self.checked and not a.running:self.status='Check the agents you want to update'
-        self.needs_scan=a.mode.get()>0 and not a.records.path
-        if self.needs_scan and not a.running:self.status='Open a saved scan first'
-        # Only a new scan has a limit, and it cannot change once the scan starts.
-        self.limited=a.mode.get()==0 and not a.running
-        if self.limited and not a.limit_valid():self.status='Enter a whole number above 0, or leave the limit blank'
         self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
-        # Signing in leaves the last scan on screen.
-        self.live=a.running and not a.signing_in
         self.shown=next((n for n in (self.peek,self.active,*self.names) if n in self.names),None)
-        self.agent=ck.display(self.active) if self.active else 'Starting'
-        self.count=f'{a.clock.done} / {a.clock.total}' if a.clock and a.clock.total else ''
-        self.fraction=max(0,min(1,(a.progress or 0)/100))
-        self.percent=f'{self.fraction*100:.1f}'.removesuffix('.0')+'%'
+        self.read_state()
         {'Night Signal':self.night,'Random Play':self.pop,'Cover Story':self.cover}[a.design]()
         self.finish()
         if not self.used_entry:self.entry.place_forget()

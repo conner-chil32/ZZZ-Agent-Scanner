@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from agent_scanner import VERSION
 from agent_scanner.paths import FROZEN, STARTUP_LOG
-from agent_scanner.ui.layouts import MODES
+from agent_scanner.ui.scan_bar import MODES
 from agent_scanner.ui.widgets import btn, label
 
 ISSUES='https://github.com/conner-chil32/ZZZ-Agent-Scanner/issues/new'

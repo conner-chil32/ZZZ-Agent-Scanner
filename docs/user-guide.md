@@ -64,7 +64,7 @@ In the W-Engine view, press 1–5 to preview an Overclock level, or left and rig
 
 Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
-Click **Activity** to see the full log, the latest capture and scan timing. You can pause or stop a scan there too. Escape goes back.
+Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
 While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn while text is being read and stop when it is not.
 
@@ -121,7 +121,12 @@ With the ZIP or tarball, extract each new version to its own folder and copy you
 
 ## Speed and timing
 
-The estimate appears after the first agent and adjusts as the scan continues. **Activity** has tabs that show where the time went, by activity and by agent. Sign-in and manual pauses are excluded.
+The estimate appears after the first agent and adjusts as the scan continues. Sign-in and manual pauses are excluded.
+
+**Activity** shows where the time went. When no scan has run since the app opened, it shows the last timing report saved with the scan on screen.
+
+- **By agent**: a bar for each agent. Point at one to see its numbers. **Retries** is all the time spent on second attempts, and is only shown for scans made with 0.10.1 or later.
+- **By step**: a bar for each kind of work, with the number of times it ran.
 
 In the timing report, only `seconds` and `percent` add up to the total. The `overlap` values describe work that ran at the same time and are already included. To see whether more OCR threads might help, check **Waiting for equipment OCR**.
 

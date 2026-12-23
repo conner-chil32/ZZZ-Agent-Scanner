@@ -182,6 +182,9 @@ class App:
         """Put a saved scan on the dashboard and remember it."""
         session=self.bind_session(path)
         self.json_path=str(session.path)
+        # Timing and the comparison belong to the scan that was open before.
+        self.meter=None
+        self.speed.set('')
         count=len(session.data['characters'])
         self.status.set(f"{verb} {session.path.parent.name}: {count} agent{'' if count==1 else 's'}")
         self.meta.set(f'{len(session.queue())} items for review')
@@ -215,9 +218,8 @@ class App:
         folder=path.parent if path else Path(self.output)
         if folder.is_dir():open_path(folder)
         else:messagebox.showinfo('Scan folder',f'This folder does not exist yet:\n{folder}',parent=self.root)
-    def show_activity(self,tab=0):
-        page=self.open_page(ActivityView)
-        if page:page.tabs.select(tab)
+    def show_activity(self):
+        self.open_page(ActivityView)
     def pause_status(self):
         count=len(self.session.queue())
         self.status.set('Paused • Review flags or resume scanning')
@@ -350,7 +352,7 @@ class App:
                 except OSError:pass
             else:events.put((kind,*args))
         session.dashboard=update_dashboard
-        self.clock=None
+        self.clock=self.meter=None
         self.elapsed.set('00:00:00');self.remaining.set('—');self.speed.set('')
         self.gate=lifecycle.ScanGate()
         self.busy(True);self.stop.clear()

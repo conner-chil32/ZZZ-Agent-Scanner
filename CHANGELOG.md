@@ -18,7 +18,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - The dashboard shows your last scan when the app opens.
 - Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
 - Filter the dashboard to flagged agents, and select or clear every agent at once in Update by name.
-- **Activity** on the dashboard shows the full log, latest capture and timing in one place, in all three styles. It replaces the separate timing window.
+- **Activity** shows how long a scan took and why, with a bar for each agent, beside the full log and latest screenshot. It has its own layout in each style, replaces the separate timing window, and keeps showing the last run after you reopen the app.
 - Removed **Scan setup** and its work tree. Its scan options are now on the dashboard, in Activity or in Settings. The separate list of disc sets is gone: open a disc to see its set bonuses.
 - Go straight to one agent's flags from their build.
 - Choose where new scans are saved in Settings. The app now remembers it.
