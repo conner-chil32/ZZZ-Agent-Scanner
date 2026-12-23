@@ -21,6 +21,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - **Activity** shows how long a scan took and why, with a bar for each agent, beside the full log and latest screenshot. It has its own layout in each style, replaces the separate timing window, and keeps showing the last run after you reopen the app.
 - Removed **Scan setup** and its work tree. Its scan options are now on the dashboard, in Activity or in Settings. The separate list of disc sets is gone: open a disc to see its set bonuses.
 - Go straight to one agent's flags from their build.
+- **Save image** and **Update** on a build now sit together under the portrait, drawn to match each style.
 - Choose where new scans are saved in Settings. The app now remembers it.
 - Fixed **Review flags** saying nothing was flagged after switching back to New scan.
 - Sign in again at any time from Settings.

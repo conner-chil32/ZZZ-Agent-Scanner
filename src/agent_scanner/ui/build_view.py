@@ -134,9 +134,8 @@ class Build:
         x=(e.x-self.x)/self.scale+440
         y=(e.y-self.y)/self.scale+420
         if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
-        if x>705 and y<55:return 'save'
-        if self.can_update and x>=750 and 194<y<238:return 'update'
-        if self.can_review and x<self.split and y>=(790 if self.pop else 753):return 'review'
+        for a,b,w,h,k in self.actions:
+            if a<=x<a+w and b<=y<b+h:return k
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -160,7 +159,8 @@ class Build:
         if path and self.c.winfo_exists():self.toast('Saved '+path.name)
 
     def toast(self,message):
-        x,y=self.x,self.y+390*self.scale
+        # Centered on the right side, clear of the buttons under the portrait.
+        x,y=self.x+self.split/2*self.scale,self.y+390*self.scale
         text=self.c.create_text(x,y,text=message,fill=WHITE,font=('Montserrat',-15,'bold'),tags='toast')
         a,b,u,v=self.c.bbox(text)
         self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=BLACK,outline=self.ac,width=2,tags='toast')
@@ -203,6 +203,47 @@ class Build:
         for widget in (view,scroll,*s.winfo_children()):widget.bind('<Escape>',lambda e:self.dismiss())
         view.bind('<Tab>',lambda e:'break')
         view.focus_set()
+
+    def buttons(self,d,box,txt,xy):
+        """Draw Save image and Update under the portrait. Returns every spot on that side that can be clicked."""
+        split=self.split
+        ac=self.ac
+        keys=[('save','SAVE IMAGE')]+([('update','UPDATE')] if self.can_update else [])
+        spots=[(0,706,split,42,'review') if self.pop else (12,700,split-24,78,'review')] if self.can_review else []
+        if self.pop:box(0,790,split,50,'#2b272c')
+        gap=8
+        left=10 if self.pop else 12
+        room=split-2*left
+        # Save image has the longer name.
+        first=round((room-gap)*.56) if len(keys)>1 else room
+        x=left
+        for i,(key,title) in enumerate(keys):
+            w=room-first-gap if i else first
+            if self.pop:
+                # Two keys of a tape deck: record, and rewind to scan again.
+                y,h=796,38
+                color,edge=(('#fff1ce','#bfa877'),('#ffac49','#a8641c'))[i]
+                box(x,y,w,h,edge,9)
+                box(x,y,w,h-5,color,9)
+                a,b=x+18,y+17
+                if key=='save':d.ellipse(xy(a-6,b-6,a+6,b+6),'#d5223b')
+                else:
+                    for m in (a-7,a+1):d.polygon(xy(m,b,m+8,b-6,m+8,b+6),BLACK)
+                txt(x+32,y+17,title,16,BLACK,F+'_Italic',w-42)
+            elif self.night:
+                # Save image is lit and Update is an outline, like the labels in the banner.
+                y,h=788,40
+                box(x,y,w,h,'#061624' if i else ac,4,ac)
+                txt(x+w//2,y+h//2,title,15,WHITE if i else '#061624',M,w-20,'mm')
+            else:
+                # Slanted blocks, like the strips across the top of the window.
+                y,h=787,42
+                s=12
+                d.polygon(xy(x+s,y,x+w,y,x+w-s,y+h,x,y+h),BLACK if i else WHITE)
+                txt(x+w//2,y+h//2,title,23,WHITE if i else BLACK,B+'_Italic',w-34,'mm')
+            spots.append((x,y,w,h,key))
+            x+=w+gap
+        return spots
 
     def paint(self,share=False):
         """Draw the card. A shared picture leaves out the buttons and click hints."""
@@ -256,8 +297,6 @@ class Build:
             txt(19,26,'COVER STORY',24,WHITE,B+'_Italic',stroke=2)
             txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
         if not share:
-            box(706,12,112,34,BLACK,17,WHITE)
-            txt(762,29,'SAVE IMAGE',14,WHITE,M,92,'mm')
             circle(850,29,19,BLACK,WHITE)
             for dy in (-5,5):
                 d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
@@ -275,23 +314,25 @@ class Build:
                 left=12+i*102
                 if i:box(left-6,759,2,23,self.panel)
                 txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
-            box(0,790,split,50,ac)
-            if share or not self.can_review:txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
-            else:
-                txt(16,815,'NEEDS REVIEW',18,BLACK,F,190)
-                txt(split-16,815,'OPEN  ›',15,BLACK,M,90,'rm')
+            if share:
+                box(0,790,split,50,ac)
+                txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
+            elif self.can_review:
+                box(0,706,split,42,ac)
+                txt(16,727,'NEEDS REVIEW',18,BLACK,F,190)
+                txt(split-16,727,'OPEN  ›',15,BLACK,M,90,'rm')
         else:
-            box(12,753,split-24,78,BLACK,10)
-            txt(24,775,'Lv. '+describe('level',rec.get('level')),18,width=106)
-            if self.can_review and not share:txt(split-25,775,'REVIEW  ›',15,ac,M,140,'rm')
-            txt(24,807,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
-            if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
+            # The buttons take the space below, which a shared picture does not have.
+            top=753 if share else 700
+            box(12,top,split-24,78,BLACK,10)
+            txt(24,top+22,'Lv. '+describe('level',rec.get('level')),18,width=106)
+            if self.can_review and not share:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
+            txt(24,top+54,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
+            if 'potential_vision' in rec:txt(split-22,top+54,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
+        if not share:self.actions=self.buttons(d,box,txt,xy)
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
-        if self.can_update and not share:
-            box(754,199,92,34,BLACK,17,WHITE)
-            txt(800,216,'UPDATE',14,WHITE,M,80,'mm')
-        else:txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
+        txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
         gear=rec.get('equipment') or {}
         sets={}
         for k in SLOTS:
