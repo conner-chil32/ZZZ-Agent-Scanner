@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olive Drab UI breakdown</title>
+<meta name="description" content="A breakdown of Olive Drab, a flat olive green desktop interface style in the spirit of early 2000s PC game clients. Shows the color palette, the one-pixel bevels, type, sizes and layout, with working buttons, tabs, lists and progress bars, and a small stylesheet to copy. A retro UI kit or style guide.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=DM+Mono&family=Montserrat:ital,wght@0,500;0,700;1,700&display=swap">
+<style id="kit">
+/* Olive Drab. Dark and light follow the page's color-scheme. */
+:root{
+  color-scheme:light dark;
+  --page:light-dark(#c9d1bf,#4c5844);   /* the window */
+  --well:light-dark(#e2e8da,#3e4637);   /* lists, fields */
+  --pick:light-dark(#a9b59c,#282e22);   /* selected row */
+  --line:light-dark(#a9b59c,#62705a);   /* rules, hover */
+  --lit:light-dark(#f6f8f2,#8b957f);    /* edge facing the light */
+  --shade:light-dark(#78846c,#282e22);  /* edge away from it */
+  --ink:light-dark(#1f251a,#f4f7ef);
+  --soft:light-dark(#465040,#c3cbb8);
+  --key:light-dark(#5f5300,#dccb5c);    /* on, open, chosen */
+  --flag:light-dark(#96121f,#ffb98c);   /* needs attention */
+  --ui:Tahoma,Verdana,"DejaVu Sans",sans-serif;
+  --num:"DM Mono",Consolas,monospace;
+}
+.ob-up{background:var(--page);box-shadow:inset 1px 1px var(--lit),inset -1px -1px var(--shade)}
+.ob-down{background:var(--well);box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--lit)}
+
+.ob-btn,.ob-field,.ob-tab{font:13px/1.2 var(--ui);color:var(--ink);border:0;border-radius:0;min-height:28px}
+.ob-btn{background:var(--page);box-shadow:inset 1px 1px var(--lit),inset -1px -1px var(--shade);
+  padding:5px 26px 5px 10px;text-align:left;cursor:pointer}
+.ob-btn:hover{background:var(--line)}
+.ob-btn:active{box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--lit)}
+.ob-btn.main{font-weight:bold;outline:1px solid #000}
+.ob-btn:disabled{color:var(--soft);background:var(--page);cursor:default}
+.ob-btn:focus-visible,.ob-field:focus-visible,.ob-tab:focus-visible,.ob-list tr:focus-visible{
+  outline:1px solid var(--key);outline-offset:0}
+
+.ob-field{background:var(--well);box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--lit);padding:5px 8px}
+
+.ob-check{display:inline-flex;align-items:center;gap:7px;font:13px var(--ui);cursor:pointer;min-height:28px}
+.ob-check input{appearance:none;width:15px;height:15px;margin:0;background:var(--well);
+  box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--lit);display:grid;place-items:center}
+.ob-check input:checked::after{content:"";width:4px;height:8px;margin-top:-2px;
+  border:solid var(--key);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ob-check:has(:checked){color:var(--key)}
+.ob-check input:focus-visible{outline:1px solid var(--key)}
+
+.ob-tabs{display:flex;gap:2px;align-items:flex-end;padding:0 2px;position:relative;z-index:1}
+.ob-tab{background:var(--page);padding:6px 20px 6px 11px;text-align:left;cursor:pointer;
+  box-shadow:inset 1px 1px var(--lit),inset -1px 0 var(--shade)}
+.ob-tab[aria-selected=true]{color:var(--key);padding-block:8px;margin-bottom:-1px}
+.ob-page{background:var(--page);box-shadow:inset 1px 1px var(--lit),inset -1px -1px var(--shade);padding:12px}
+
+.ob-head{display:flex;align-items:center;gap:8px;margin:0;font:bold 13px var(--ui);color:var(--key);text-transform:uppercase}
+.ob-head::after{content:"";flex:1;height:1px;background:var(--line)}
+.ob-rule{border:0;height:2px;margin:10px 0;background:linear-gradient(var(--shade) 50%,var(--lit) 50%)}
+
+.ob-bar{height:16px;padding:3px;background:var(--well);box-shadow:inset 1px 1px var(--shade),inset -1px -1px var(--lit)}
+.ob-bar i{display:block;height:100%;width:var(--part,0%);
+  background:repeating-linear-gradient(90deg,var(--key) 0 6px,transparent 6px 10px)}
+
+.ob-list{width:100%;border-collapse:collapse;font:13px var(--ui);background:var(--well)}
+.ob-list th{height:24px;padding:0 8px;text-align:left;font-weight:normal;background:var(--page);
+  box-shadow:inset 1px 1px var(--lit),inset -1px -1px var(--shade)}
+.ob-list td{height:24px;padding:0 8px;color:var(--soft)}
+.ob-list td:first-child{color:var(--ink)}
+.ob-list tr[aria-selected=true] td{background:var(--pick);color:var(--ink)}
+.ob-list .num{font-family:var(--num);text-align:right}
+.ob-list .flag{color:var(--flag)}
+</style>
+<link rel="stylesheet" href="base.css">
+<style>
+.zoom{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:4px 0 16px}
+.zoom div{height:120px;display:grid;place-items:center;font-size:15px}
+.zu{background:var(--page);box-shadow:inset 10px 10px var(--lit),inset -10px -10px var(--shade)}
+.zd{background:var(--well);box-shadow:inset 10px 10px var(--shade),inset -10px -10px var(--lit)}
+.demo{margin-top:20px}.demo .ob-page{padding:14px}
+.demo .ob-list th{cursor:pointer;user-select:none;white-space:nowrap}.demo .ob-list tbody tr{cursor:pointer}
+.demo .ob-list button{all:unset;cursor:pointer;display:block;width:100%}.demo .ob-list button:focus-visible{color:var(--key)}
+.demo .row{margin-top:12px}.grow{flex:1 1 180px}
+@media(pointer:coarse){.ob-btn,.ob-field,.ob-tab,.ob-check{min-height:44px}.ob-field{font-size:16px}}
+</style></head><body>
+<section class="band">
+ <nav class="styles" aria-label="Styles"><a href="cover-story.html">Cover Story</a><a href="random-play.html">Random Play</a><a href="night-signal.html">Night Signal</a><a href="olive-drab.html" aria-current="page">Olive Drab</a></nav>
+ <h1>Olive Drab UI breakdown</h1>
+ <p><span>A desktop interface style in the spirit of early 2000s PC game clients: flat olive green, one-pixel edges, small plain text and yellow for whatever is on. It was made for Agent Scanner, an app that lists game characters and their gear. The parts below are live, and the stylesheet at the end is yours to copy.</span></p>
+ <div class="shot"><img src="images/olive-dash.webp" width="1462" height="956" alt="The app's main page: a sortable list of agents on the left, a portrait and details on the right, and scan controls along the bottom"><div id="spots"></div></div>
+ <ol class="pins" id="pins"></ol>
+</section>
+
+<section class="band deep">
+ <h2>Every edge is two lines</h2>
+ <div class="two"><div>
+  <div class="zoom"><div class="zu">Raised</div><div class="zd">Sunken</div></div>
+  <small>Shown ten times larger than real size.</small></div>
+ <div><p>Light comes from the top left. A raised part has a lit line on its top and left and a dark line on its bottom and right. Swap them and it looks pressed in.</p>
+ <p><b>Raised</b> means you can press it or it sits on top: buttons, tabs, column headings, the page. <b>Sunken</b> means it holds something: lists, text fields, pictures, progress bars.</p>
+ <p>That is all the depth there is. No gradients on controls, no soft shadows and no rounded corners.</p></div></div>
+</section>
+
+<section class="band">
+ <h2>Ten colors, each with one job</h2>
+ <p><span>The left half of each pair is dark mode and the right half is light mode. Click one to copy it. <span id="copied" role="status"></span></span></p>
+ <div class="sw" id="sw"></div>
+</section>
+
+<section class="band deep">
+ <h2>The parts, working</h2>
+ <div class="parts">
+  <div><div class="row"><button class="ob-btn">Open</button><button class="ob-btn main">Start scan</button><button class="ob-btn" disabled>Update</button></div>
+   <p>Text sits on the left with spare room on the right. Hover lightens the fill, and pressing flips the edges. The main button gets bold text and a black outline, never a bright fill.</p></div>
+  <div><div class="ob-tabs" role="tablist" aria-label="Example tabs" id="tabs"><button class="ob-tab" role="tab" aria-selected="true">Build</button><button class="ob-tab" role="tab" aria-selected="false">Stats</button><button class="ob-tab" role="tab" aria-selected="false">Gear</button></div><div class="ob-page" id="tabtext" role="tabpanel" style="font-size:13px">The open tab is taller and covers the page's top edge.</div>
+   <p>The open tab has yellow text and no line under it, so it reads as part of the page.</p></div>
+  <div><div class="row"><label for="f1" style="font-size:13px;color:var(--soft)">Find agent</label><input class="ob-field grow" id="f1" value="Evelyn"></div>
+   <p>Labels sit beside fields, right-aligned in a form so they end where the field starts. Keyboard focus is a yellow outline.</p></div>
+  <div><label class="ob-check"><input type="checkbox" id="c1" checked>Dark mode</label> &nbsp; <label class="ob-check"><input type="checkbox" id="c2">Flagged only</label>
+   <p>The words turn yellow along with the tick, so you can scan a long form for what is on.</p></div>
+  <div><div class="ob-bar" id="bar" role="progressbar" aria-label="Example progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="row" style="margin-top:8px"><button class="ob-btn" id="less">Less</button><button class="ob-btn" id="more">More</button></div>
+   <p>Blocks 6 pixels wide with 4 pixel gaps. Only ever show whole blocks.</p></div>
+  <div><h3 class="ob-head">Main stat</h3><hr class="ob-rule" style="margin-top:22px">
+   <p>Group titles are the one place for capitals: bold, yellow, with a line running to the edge. A dark line over a light one is an etched rule, used above the bottom controls.</p></div>
+ </div>
+</section>
+
+<section class="band">
+ <h2>The same parts in another kind of app</h2>
+ <p><span>A small server list made from only the stylesheet below. Sort a column, pick a row, filter it, then connect. The servers are made up.</span></p>
+ <div class="demo">
+  <div class="ob-tabs"><span class="ob-tab" aria-selected="true">Servers</span></div>
+  <div class="ob-page">
+   <div class="ob-down scroll" style="padding:1px"><table class="ob-list"><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table></div>
+   <div class="row"><label for="q" style="font-size:13px;color:var(--soft)">Find</label><input class="ob-field grow" id="q" autocomplete="off"><label class="ob-check"><input type="checkbox" id="full">Hide full</label></div>
+   <hr class="ob-rule"><div class="row"><div class="ob-bar grow" id="load"><i></i></div><button class="ob-btn main" id="go">Connect</button></div>
+  </div><div class="stat"><span id="say" role="status">Ready</span><span id="n" style="color:var(--soft)"></span></div>
+ </div>
+</section>
+
+<section class="band deep"><div class="two">
+ <div><h2>Type</h2><div class="type">
+  <div><span style="font:13px var(--ui)">Tahoma, 13 pixels, regular</span><small>Nearly everything. Column headings and notes drop to 12.</small></div>
+  <div><span style="font:14px var(--num)">12,874 &nbsp; 48.2% &nbsp; 1 / 6</span><small>DM Mono for numbers, so columns line up.</small></div>
+  <div><span style="font:700 40px/1 'Barlow Condensed','Arial Narrow',sans-serif">EVELYN</span><small>Barlow Condensed for one big name per screen. This is the modern touch: it gives the eye somewhere to land in a page of small text.</small></div>
+ </div><p class="small" style="margin-top:12px">Barlow Condensed and DM Mono are free under the Open Font License. Tahoma comes with Windows and macOS and isn't free to bundle, so name it with Verdana as the fallback.</p></div>
+ <div><h2>Sizes</h2><table class="facts"><tbody id="facts"></tbody></table>
+ <p class="small" style="margin-top:12px">In pixels, for mouse use. On touch screens, make anything you tap at least 44 tall.</p></div>
+</div></section>
+
+<section class="band"><div class="two">
+ <div><h2>What keeps it from looking wrong</h2><ul class="plain">
+  <li><b>Yellow means on, open or chosen.</b> Apart from group titles and progress, don't use it as decoration.</li>
+  <li><b>Problems are orange, not yellow or bright red.</b> Orange stays readable on olive and can't be mistaken for a selection.</li>
+  <li><b>Selected rows go darker, not brighter.</b> In light mode, keep the selected row's text dark, because yellow is hard to read there.</li>
+  <li><b>Prefer lists over cards.</b> One dense table with a detail panel beside it does most of the work.</li>
+  <li><b>Let pictures be the color.</b> Everything around them is green, so art and icons stand out with no frame but a sunken box.</li>
+  <li><b>Keep a status line.</b> One quiet line at the bottom says what just happened, in place of pop-ups.</li></ul></div>
+ <div><h2>What is old and what is new</h2><ul class="plain">
+  <li><b>Borrowed:</b> the olive palette, bevels, tabs, group boxes, column headings you sort by, blocky progress bars, small Tahoma and the status line.</li>
+  <li><b>Added:</b> a light mode, stronger text contrast, a number font, large portraits, the condensed name, and full keyboard focus.</li>
+  <li><b>Left out:</b> any logo or name from the original clients. If you build on this, use your own mark. Ours is a ring with a yellow dot.</li></ul>
+  <h3 style="margin-top:22px">If you're building it in Tkinter</h3>
+  <p>Agent Scanner is a Python and Tkinter app. Tk's own relief borders come out nearly black on Windows, so each edge is a one-pixel frame placed over the control. Make those frames siblings of a button, not children, because Windows paints the button over its children.</p></div>
+</div></section>
+
+<section class="band deep">
+ <h2>How it holds up across a whole app</h2>
+ <p><span>Click a screen to enlarge it. All the data shown is example data.</span></p>
+ <div class="gal" id="gal"></div>
+</section>
+
+<section class="band">
+ <h2>The stylesheet</h2>
+ <p><span>This is the exact code running the parts on this page. It needs a current browser, since it picks dark or light with <code>light-dark()</code>.</span></p>
+ <button class="ob-btn main" id="copy">Copy the CSS</button>
+ <pre class="ob-down" id="code" tabindex="0"></pre>
+ <p class="small" style="margin-top:28px"><span>Agent Scanner is an unofficial fan project. The character and item art in the screenshots is © miHoYo / HoYoverse and isn't part of the style, so don't reuse it.</span></p>
+</section>
+<dialog id="big" aria-label="Enlarged screen"><div class="row"><span id="cap"></span><button class="ob-btn" id="shut">Close</button></div><img alt=""></dialog>
+<script src="base.js"></script>
+<script>{
+breakdown({pins:[[31.8,5.9,'Tabs','The open one joins the page under it.'],[45,9.7,'Column headings','Raised, because clicking one sorts the list.'],[13.5,12.7,'Group title','Click to fold the group away.'],[66,15.1,'Selected row','Darker than the list, with brighter text.'],[80,78,'Details','Name on the left, value on the right, thin rules between.'],[85.5,94.5,'Main button','Bold with a black outline.'],[6.5,98.6,'Status line','The app talks here, not in pop-ups.']],
+colors:[['Page','--page','#4c5844','#c9d1bf','The window and anything raised'],['Well','--well','#3e4637','#e2e8da','Inside lists, fields and picture frames'],['Selected row','--pick','#282e22','#a9b59c','The chosen line in a list'],['Line','--line','#62705a','#a9b59c','Thin rules and hover'],['Lit edge','--lit','#8b957f','#f6f8f2','Top and left of raised parts'],['Shaded edge','--shade','#282e22','#78846c','Bottom and right of raised parts'],['Text','--ink','#f4f7ef','#1f251a','Names and values'],['Soft text','--soft','#c3cbb8','#465040','Labels, notes, unselected rows'],['Yellow','--key','#dccb5c','#5f5300','On, open or chosen'],['Flag','--flag','#ffb98c','#96121f','Needs attention']].map((c,i)=>[...c,i>5]),
+facts:[['Row of tabs, open tab','36, 31 tall'],['List row and its heading','24'],['Dense table row','22'],['Button and field','28'],['Between related controls','8'],['Between groups','14'],['Window edge to page edge','12'],['Page edge to content','12'],['Any border','1'],['Corner radius','0']],
+shots:[['olive-live','While it works','The list groups itself by state, and the current row shows its own progress.'],['olive-build','Build window','A window inside the window, with its own tabs. Labels end where the fields begin.'],['olive-item','Item tab','Radio rows sit in a table, and the numbers that matter in a paragraph are yellow.'],['olive-review','Review','A list on top, with the chosen item’s picture and form below. Only flagged values are orange.'],['olive-activity','Activity','Charts use the same blocks and the same two warm colors.'],['olive-settings','Settings','Group boxes, right-aligned labels and checkboxes.'],['olive-light','Light mode','Same layout and edges. Only the ten colors change.']]});
+const texts=["The open tab is taller and covers the page's top edge.",'Closed tabs stop at the line.','Two pixels between tabs keeps their edges apart.'];
+const T=[...$('tabs').children];
+const pick=i=>{T.forEach((t,j)=>{t.setAttribute('aria-selected',i==j);t.tabIndex=i==j?0:-1});$('tabtext').textContent=texts[i]};
+T.forEach((t,i)=>{t.onclick=()=>pick(i);t.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){const n=(i+d+3)%3;pick(n);T[n].focus()}}});pick(0);
+const fill=(bar,part)=>{const w=bar.clientWidth-6,n=Math.round(w*part/10);bar.firstElementChild.style.width=n*10+'px'};
+let part=.6;const show=()=>{fill($('bar'),part);$('bar').setAttribute('aria-valuenow',Math.round(part*100))};
+$('less').onclick=()=>{part=Math.max(0,part-.1);show()};$('more').onclick=()=>{part=Math.min(1,part+.1);show()};
+const data=[['Dustbowl nights','dustbowl',18,24,31],['Office hours','office',9,16,44],['No timelimit','crossfire',24,24,28],['Beginners welcome','italy',6,20,52],['Lunch break','stalkyard',12,16,19],['Old maps only','bounce',3,12,187]];
+const heads=[['Name',0],['Map',1],['Players',2],['Ping',4]];
+let by=4,down=false,at='Dustbowl nights',timer=0;
+$('heads').innerHTML=heads.map((h,i)=>`<th${i>1?' style="text-align:right"':''}><button data-k="${h[1]}"></button></th>`).join('');
+const draw=()=>{
+ [...$('heads').children].forEach((th,i)=>{const on=heads[i][1]==by;th.firstChild.textContent=heads[i][0]+(on?down?' ▾':' ▴':'');th.setAttribute('aria-sort',on?down?'descending':'ascending':'none')});
+ const q=$('q').value.trim().toLowerCase();
+ const list=data.filter(r=>(r[0]+' '+r[1]).toLowerCase().includes(q)&&!($('full').checked&&r[2]==r[3])).sort((a,b)=>(a[by]>b[by]?1:-1)*(down?-1:1));
+ $('rows').innerHTML=list.map(r=>`<tr tabindex="0" data-n="${r[0]}" aria-selected="${r[0]==at}"><td>${r[0]}</td><td>${r[1]}</td><td class="num">${r[2]} / ${r[3]}</td><td class="num${r[4]>150?' flag':''}">${r[4]}</td></tr>`).join('')||'<tr><td colspan="4">No servers match.</td></tr>';
+ $('n').textContent=`${list.length} of ${data.length} servers`;
+ $('go').disabled=!!timer||!list.some(r=>r[0]==at)};
+$('heads').onclick=e=>{const k=e.target.dataset.k;if(k){down=by==k&&!down;by=+k;draw()}};
+const choose=e=>{const r=e.target.closest('tr');if(r&&r.dataset.n){at=r.dataset.n;draw();[...$('rows').children].find(x=>x.dataset.n==at).focus()}};
+$('rows').onclick=choose;$('rows').onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();choose(e)}else{const n={ArrowDown:'nextElementSibling',ArrowUp:'previousElementSibling'}[e.key],r=n&&e.target[n];if(n)e.preventDefault();if(r){at=r.dataset.n;draw();[...$('rows').children].find(x=>x.dataset.n==at).focus()}}};
+$('q').oninput=draw;$('full').onchange=draw;
+$('go').onclick=()=>{let p=0;const to=at;timer=setInterval(()=>{p+=.08;fill($('load'),Math.min(1,p));$('say').textContent='Connecting to '+to+'…';if(p>=1){clearInterval(timer);timer=0;$('say').textContent='Connected to '+to;draw()}},120);draw()};
+draw();
+const ro=new ResizeObserver(show);ro.observe($('bar'));
+}</script></body></html>

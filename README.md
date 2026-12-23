@@ -34,6 +34,8 @@ Save any build as a picture, in the style you choose:
 
 The builds and timings shown are examples.
 
+Like one of these styles? The [UI breakdowns](docs/ui-breakdowns/README.md) show how all four are built, with colors, rules and a stylesheet for each.
+
 ## What it captures
 
 - **Agents**: level, stats, skill levels, Mindscapes, Potential Vision and owned or locked skins
@@ -133,7 +135,7 @@ Your browser profile, preferences and portrait cache are stored in `%LOCALAPPDAT
 ```text
 build.py                 Portable package builder
 installer/               Windows installer script
-docs/                    User guide and build instructions
+docs/                    User guide, build instructions and UI breakdowns
 tools/                   English OCR data for Windows builds
 src/
   launch.py              Entry point for the app, catalog and self-test

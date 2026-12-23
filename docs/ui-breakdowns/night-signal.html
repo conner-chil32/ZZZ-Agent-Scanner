@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Night Signal UI breakdown</title>
+<meta name="description" content="A breakdown of Night Signal, a dark monitoring-console interface style with a fine grid, thin outlines and one bright cyan signal color. Shows the palette, type and sizes, with working controls, a live job map demo and a stylesheet to copy. A style guide or UI kit for dashboards.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=DM+Mono&family=Montserrat:ital,wght@0,500;0,700;1,700&display=swap">
+<style id="kit">
+/* Night Signal. Dark and light follow the page's color-scheme. */
+:root{
+  color-scheme:light dark;
+  --page:light-dark(#e3f2f2,#091418);
+  --well:light-dark(#f8ffff,#102329);   /* panels, grid lines */
+  --line:light-dark(#bdd9db,#25464e);   /* outlines, quiet buttons */
+  --ink:light-dark(#112830,#edfffd);
+  --soft:light-dark(#375b64,#a6c4ca);
+  --key:light-dark(#00665e,#70f8eb);    /* anything live or chosen */
+  --done:light-dark(#5fb3a8,#2f7d78);   /* finished, on the map */
+  --flag:light-dark(#c51c33,#ff9090);
+  --ui:Montserrat,"Segoe UI",sans-serif;
+  --big:"Barlow Condensed","Arial Narrow",sans-serif;
+  --num:"DM Mono",Consolas,monospace;
+}
+.ns-grid{background:var(--page) linear-gradient(var(--well) 1px,transparent 1px) 0 0/42px 42px;
+  background-image:linear-gradient(var(--well) 1px,transparent 1px),linear-gradient(90deg,var(--well) 1px,transparent 1px)}
+.ns-panel{background:var(--well);border:1px solid var(--line);padding:12px 14px}
+.ns-head{font:400 15px var(--num);color:var(--key);margin:0 0 10px}
+.ns-name{font:700 38px/1 var(--big);text-transform:uppercase;color:var(--ink);margin:0}
+
+.ns-btn{font:700 13px/1.2 var(--ui);color:var(--ink);background:var(--line);border:0;border-radius:0;min-height:32px;padding:6px 16px;cursor:pointer}
+.ns-btn:hover{background:var(--key);color:var(--page)}
+.ns-btn.main{background:var(--key);color:var(--page);min-height:44px;font-size:14px;padding-inline:44px}
+.ns-btn.main:hover{background:var(--ink)}
+.ns-btn:disabled{color:var(--soft);background:var(--line);cursor:default}
+.ns-btn:focus-visible,.ns-nav button:focus-visible,.ns-tile:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.ns-nav{display:flex;flex-wrap:wrap;gap:2px}
+.ns-nav button{font:700 13px var(--ui);color:var(--ink);background:none;border:0;border-bottom:2px solid transparent;min-height:36px;padding:0 12px;cursor:pointer}
+.ns-nav [aria-selected=true]{color:var(--key);border-color:var(--key)}
+
+.ns-field{font:400 15px var(--num);color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:0;min-height:32px;padding:4px 10px}
+.ns-field:focus-visible{outline:0;border-color:var(--key)}
+.ns-toggle{appearance:none;width:44px;height:24px;margin:0;border:1px solid var(--soft);cursor:pointer;display:flex;align-items:center;padding:4px}
+.ns-toggle::after{content:"";width:14px;height:14px;background:var(--soft)}
+.ns-toggle:checked{border-color:var(--key);justify-content:flex-end}
+.ns-toggle:checked::after{background:var(--key)}
+.ns-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.ns-bar{height:13px;background:var(--line)}
+.ns-bar i{display:block;height:100%;width:var(--part,0%);
+  background:repeating-linear-gradient(114deg,var(--key) 0 8px,var(--line) 8px 10px)}
+
+/* An outlined tile: a name over a one-word status. */
+.ns-tile{display:grid;gap:3px;text-align:left;font:700 14px var(--ui);color:var(--ink);background:var(--page);border:1px solid var(--line);border-radius:0;padding:12px 14px;cursor:pointer}
+.ns-tile small{font:400 13px var(--num);color:var(--soft)}
+.ns-tile[aria-pressed=true]{border-color:var(--key)}
+.ns-tile.flag{border-color:var(--flag)}.ns-tile.flag small{color:var(--flag)}
+
+/* One square for each item in a job. */
+.ns-map{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.ns-map i{aspect-ratio:1;background:var(--page);border:1px solid var(--line)}
+.ns-map .done{background:var(--done)}.ns-map .now{background:var(--key)}.ns-map .flag{background:var(--flag)}
+
+/* Name on the left, value on the right. */
+.ns-facts{margin:0;font:700 13px var(--ui)}
+.ns-facts div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ns-facts dt{color:var(--soft)}.ns-facts dd{margin:0}
+</style>
+<link rel="stylesheet" href="base.css">
+<style>
+body{background-image:linear-gradient(var(--well) 1px,transparent 1px),linear-gradient(90deg,var(--well) 1px,transparent 1px);background-size:42px 42px}.deep{background:var(--well);border-block:1px solid var(--line)}
+h1::before{content:"/// ";color:var(--key);font:400 .7em var(--num)}h1,h2{text-transform:none}.pin{background:var(--key);color:var(--page);outline-color:var(--page)}.deep .ns-panel,.deep .ns-map i{background:var(--page)}
+@media(pointer:coarse){.ns-btn,.ns-field,.ns-nav button{min-height:44px}.ns-field{font-size:16px}}
+</style></head><body>
+<section class="band">
+ <nav class="styles" aria-label="Styles"><a href="cover-story.html">Cover Story</a><a href="random-play.html">Random Play</a><a href="night-signal.html" aria-current="page">Night Signal</a><a href="olive-drab.html">Olive Drab</a></nav>
+ <h1>Night Signal UI breakdown</h1>
+ <p><span>An interface style that feels like a control room at night: a faint grid, thin outlines, and a single bright cyan that only lights up when something is live or chosen. It was made for Agent Scanner, an app that lists game characters and their gear. The parts below are live, and the stylesheet at the end is yours to copy.</span></p>
+ <div class="shot"><img src="images/night-dash.webp" width="1462" height="956" alt="The app's main page: outlined tiles for every agent on a dark grid, and a panel on the right with the chosen agent and their details"><div id="spots"></div></div>
+ <ol class="pins" id="pins"></ol>
+</section>
+
+<section class="band deep">
+ <h2>Light is the information</h2>
+ <div class="two idea"><div class="ns-grid" style="border:1px solid var(--line);padding:26px"><svg viewBox="0 0 420 150" style="display:block;width:100%" role="img" aria-label="A flat line with one sharp pulse"><path d="M14 38V14h24M406 112v24h-24" fill="none" stroke="var(--key)" stroke-width="2"/><path d="M0 80H165l18-30 22 66 18-50 14 14H420" fill="none" stroke="var(--key)" stroke-width="3"/></svg></div>
+ <div><p>Most of the screen is close to black, and the grid is barely lighter than the page. That leaves cyan free to carry meaning. If it glows, it is live, chosen or ready to press.</p>
+ <p>Finished work drops to a dull teal. Problems turn coral. Everything waiting stays dark. You can read a whole job from the colors before you read a word.</p>
+ <p><b>There is no real glow.</b> No blur, no shadows, no gradients. A flat bright color on a dark page already looks lit.</p></div></div>
+</section>
+
+<section class="band">
+ <h2>Colors</h2>
+ <p><span>Where a pair is shown, the left half is dark mode and the right half is light mode. Single colors are the same in both. Click one to copy it. <span id="copied" role="status"></span></span></p>
+ <div class="sw" id="sw"></div>
+</section>
+
+<section class="band deep">
+ <h2>The parts, working</h2>
+ <div class="parts">
+ <div><div class="row"><button class="ns-btn">Open build</button><button class="ns-btn main">Start scan</button></div><p>Quiet buttons use the outline color as a fill. They light up when you point at them.</p></div>
+ <div><div class="ns-nav" role="tablist" aria-label="Example pages" data-tabs><button role="tab" aria-selected="true">Dashboard</button><button role="tab" aria-selected="false">Activity</button><button role="tab" aria-selected="false">Settings</button></div><p>The open page is lit and underlined.</p></div>
+ <div><div class="row"><label for="f1" class="small">UID</label><input class="ns-field grow" id="f1" value="1234567890" inputmode="numeric"></div><p>Fields are dark slots with an outline that turns cyan while you type.</p></div>
+ <div><label class="row"><input type="checkbox" class="ns-toggle" id="c1" checked> <b style="font-size:14px">Background browser</b></label><p>Switches are hollow. The outline and the knob light up together.</p></div>
+ <div><div class="ns-bar" id="bar" role="progressbar" aria-label="Example progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="row" style="margin-top:10px"><button class="ns-btn" id="less">Less</button><button class="ns-btn" id="more">More</button></div><p>Slanted cuts keep a long bar from looking like a plain block.</p></div>
+ <div><div class="ns-panel"><p class="ns-head">Readout</p><dl class="ns-facts"><div><dt>Drive Discs</dt><dd>6 / 6</dd></div><div><dt>Mindscape</dt><dd>2 / 6</dd></div></dl></div><p>Panel titles are cyan, mono and in sentence case.</p></div>
+ </div>
+</section>
+
+<section class="band">
+ <h2>The same parts as a backup monitor</h2>
+ <p><span>Start the job and watch the map fill in. The machines and files are made up.</span></p>
+ <div class="gap" id="mon"><div class="two" style="gap:14px"><div class="ns-panel"><p class="ns-head">Job map</p><div class="ns-map" id="map" role="img" aria-label="Progress of 48 files"></div><p class="small" id="tally" style="margin:12px 0 0"></p></div>
+ <div class="ns-panel"><p class="ns-name" id="nm"></p><p class="ns-head" id="st" style="margin-top:8px"></p><div class="row" id="tiles" style="margin:14px 0"></div><p class="ns-head">Event log</p><div id="log" style="font:13px/1.7 var(--num);min-height:154px"></div></div></div>
+ <div class="ns-panel" style="margin-top:14px"><div class="row"><div class="ns-bar grow" id="job"><i></i></div><button class="ns-btn main" id="go">Start backup</button></div></div></div>
+</section>
+
+<section class="band deep"><div class="two">
+ <div><h2>Type</h2><div class="type">
+  <div><span style="font:700 40px/1 var(--big);text-transform:uppercase">Ellen</span><small>Barlow Condensed Bold, upright, for one name in each panel.</small></div>
+  <div><span style="font:15px var(--num);color:var(--key)">Event log</span><small>DM Mono, for panel titles, status words and logs.</small></div>
+  <div><span style="font:700 14px var(--ui)">Last full scan took 6 min 16 s</span><small>Montserrat Bold, 12 to 14 pixels, for the rest.</small></div>
+ </div><p class="small" style="margin-top:12px">All three fonts are free under the Open Font License.</p></div>
+ <div><h2>Sizes</h2><table class="facts"><tbody id="facts"></tbody></table>
+ <p class="small" style="margin-top:12px">In pixels, for mouse use. On touch screens, make anything you tap at least 44 tall.</p></div>
+</div></section>
+
+<section class="band"><div class="two">
+ <div><h2>What makes it work</h2><ul class="plain">
+  <li><b>Count the cyan.</b> If more than about five things are lit, none of them stand out.</li>
+  <li><b>Lift with outlines.</b> Panels are one step lighter with a thin line around them. That is the only depth.</li>
+  <li><b>Give each state its own brightness.</b> Waiting is dark, done is dull, live is bright. It still works for people who can't tell the hues apart.</li>
+  <li><b>Mono for machines, sans for people.</b> Logs and status words are mono. Buttons and names aren't.</li>
+  <li><b>Swap the signal in light mode.</b> Bright cyan vanishes on white, so it becomes a deep teal.</li>
+  <li><b>Keep the grid faint.</b> It should be something you notice on the second look.</li></ul></div>
+ <div><h2>Where it comes from</h2><p>Borrowed from monitoring consoles, oscilloscopes, drive map displays, corner brackets from camera viewfinders.</p>
+  <h3 style="margin-top:22px">If you build the map</h3>
+  <p>Fit the squares to the panel: try more columns until every item fits the height. The app does this, so 12 items get large squares and 60 still show without scrolling.</p></div>
+</div></section>
+
+<section class="band deep">
+ <h2>Across a whole app</h2>
+ <p><span>Click a screen to enlarge it. All the data shown is example data.</span></p>
+ <div class="gal" id="gal"></div>
+</section>
+
+<section class="band">
+ <h2>The stylesheet</h2>
+ <p><span>This is the exact code running the parts on this page. The app draws the same design in Python, so treat this as a web version of it. It needs a current browser, since it picks dark or light with <code>light-dark()</code>.</span></p>
+ <button class="ns-btn main" id="copy">Copy the CSS</button>
+ <pre class="deep" id="code" tabindex="0"></pre>
+ <p class="small" style="margin-top:28px"><span>Agent Scanner is an unofficial fan project. The character and item art in the screenshots is © miHoYo / HoYoverse and isn't part of the style, so don't reuse it.</span></p>
+</section>
+<dialog id="big" aria-label="Enlarged screen"><div class="row"><span id="cap"></span><button class="ns-btn" id="shut">Close</button></div><img alt=""></dialog>
+<script src="base.js"></script>
+<script>{
+breakdown({
+  pins:[
+    [25, 7.4, "Call sign", "Three slashes and a version number set the tone."],
+    [68.8, 7.2, "Open page", "Cyan words and a 2 pixel underline. No fill."],
+    [29.8, 17.2, "Chosen tile", "Only its outline changes."],
+    [12.6, 38, "Status word", "One word in a mono font, colored by state."],
+    [70.5, 50, "Panel", "One flat fill and one thin outline."],
+    [84, 74.6, "Readout", "Name on the left, value on the right."],
+    [81, 96, "Main button", "The only large area of cyan."]
+  ],
+  colors:[
+    ["Page", "--page", "#091418", "#e3f2f2", "Behind everything, and inside tiles", 0],
+    ["Panel", "--well", "#102329", "#f8ffff", "Panels, and the grid lines", 0],
+    ["Outline", "--line", "#25464e", "#bdd9db", "Outlines, rules, quiet buttons", 0],
+    ["Text", "--ink", "#edfffd", "#112830", "Names and values", 1],
+    ["Soft text", "--soft", "#a6c4ca", "#375b64", "Labels and notes", 1],
+    ["Signal", "--key", "#70f8eb", "#00665e", "Live, chosen, ready to press", 1],
+    ["Finished", "--done", "#2f7d78", "#5fb3a8", "Done, on the map", 0],
+    ["Flag", "--flag", "#ff9090", "#c51c33", "Needs attention", 1]
+  ],
+  facts:[
+    ["Grid", "42 by 42"],
+    ["Any outline", "1"],
+    ["Open page underline", "2"],
+    ["Between panels", "12"],
+    ["Panel padding", "12 to 14"],
+    ["Agent tile", "60 to 84 tall"],
+    ["Map square", "fills the panel, 4 apart"],
+    ["Readout row", "27"],
+    ["Main button", "44"],
+    ["Corner radius", "0"]
+  ],
+  shots:[
+    ["night-live", "While it works", "The map, current item and log share the screen."],
+    ["night-build", "Build card", "A deeper navy and sky blue version, with rings behind the portrait."],
+    ["night-review", "Review", "Scan and Save as columns, with flagged values in coral."],
+    ["night-activity", "Activity", "Four readouts over a timeline."],
+    ["night-settings", "Settings", "Plain rows on two panels."],
+    ["night-light", "Light mode", "Pale blue page, deep teal signal."]
+  ]
+});
+// The example controls.
+let part=.6;const level=()=>{$('bar').firstElementChild.style.width=Math.round(part*100)+'%';$('bar').setAttribute('aria-valuenow',Math.round(part*100))};
+$('less').onclick=()=>{part=Math.max(0,part-.1);level()};$('more').onclick=()=>{part=Math.min(1,part+.1);level()};level();
+const tabs=[...document.querySelector('[data-tabs]').children];
+const pick=i=>tabs.forEach((t,j)=>{t.setAttribute('aria-selected',i==j);t.tabIndex=i==j?0:-1});
+tabs.forEach((t,i)=>{t.onclick=()=>pick(i);t.onkeydown=e=>{const s={ArrowRight:1,ArrowLeft:-1}[e.key];if(s){const n=(i+s+tabs.length)%tabs.length;pick(n);tabs[n].focus()}}});pick(0);
+// The demo.
+const names=['Studio PC','Old laptop','Media box'],bad=[11,30];let at=0,done=0,timer=0,log=['Ready'];
+const draw=()=>{const over=done==48;
+ $('map').innerHTML=Array.from({length:48},(_,i)=>`<i class="${i<done?bad.includes(i)?'flag':'done':i==done&&timer?'now':''}"></i>`).join('');
+ const f=bad.filter(b=>b<done).length;$('tally').textContent=`${done-f} saved, ${f} flagged, ${48-done} waiting`;
+ $('nm').textContent=names[at];$('st').textContent=over?'Finished':timer?`Copying file ${done+1} of 48`:done?'Paused':'Idle';
+ $('tiles').innerHTML=names.map((n,i)=>`<button class="ns-tile grow" data-i="${i}" aria-pressed="${i==at}">${n}<small>${i==at?over?'Done':timer?'Live':'Chosen':'Waiting'}</small></button>`).join('');
+ $('log').innerHTML=log.slice(-7).map(l=>`<div>${l}</div>`).join('');$('job').firstElementChild.style.width=done/.48+'%';$('go').textContent=over?'Run again':timer?'Pause':done?'Resume':'Start backup'};
+const stop=()=>{clearInterval(timer);timer=0};
+const say=t=>log.push(new Date().toLocaleTimeString('en-GB')+' '+t);
+$('go').onclick=()=>{if(timer){stop();say('Paused')}else{if(done==48){done=0;log=[]}say(done?'Resumed':'Started '+names[at]);timer=setInterval(()=>{say(bad.includes(done)?`File ${done+1} needs a look`:`File ${done+1} saved`);if(++done==48){stop();say('Finished, 2 flagged')}draw()},140)}draw()};
+$('tiles').onclick=e=>{const b=e.target.closest('button');if(b){stop();at=+b.dataset.i;done=0;log=['Ready'];draw();$('tiles').children[at].focus()}};
+done=19;log=['14:02:11 File 17 saved','14:02:12 File 18 saved','14:02:13 File 19 saved','14:02:13 Paused'];draw();
+}</script></body></html>

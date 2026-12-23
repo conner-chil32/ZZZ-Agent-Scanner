@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Random Play UI breakdown</title>
+<meta name="description" content="A breakdown of Random Play, an interface style based on a video rental shop: cassette tapes on wooden shelves, a tape deck with turning reels, cream labels, orange and pink. Shows the palette, type and sizes, with working controls, a playable tape shelf and a stylesheet to copy. A retro UI kit or style guide.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=DM+Mono&family=Montserrat:ital,wght@0,500;0,700;1,700&display=swap">
+<style id="kit">
+/* Random Play. Dark and light follow the page's color-scheme. */
+:root{
+  color-scheme:light dark;
+  --page:light-dark(#fff0d2,#211f22);
+  --well:light-dark(#fffbf2,#302e33);
+  --line:light-dark(#ebd1ac,#4a4048);   /* quiet buttons, fields */
+  --ink:light-dark(#211f22,#fff1ce);
+  --soft:light-dark(#624935,#dbcaba);
+  --key:light-dark(#933c00,#ffac49);    /* orange when it is words */
+  /* Printed things keep their colors in both modes. */
+  --cream:#fff1ce;--orange:#ffac49;--pink:#ffadca;--black:#101012;--brown:#624935;
+  --wood:#8a5a2b;--wood-lit:#c98a3c;
+  --ui:Montserrat,"Segoe UI",sans-serif;
+  --big:"Barlow Condensed","Arial Narrow",sans-serif;
+  --num:"DM Mono",Consolas,monospace;
+}
+.rp-sticker{display:inline-block;transform:rotate(-4deg);font:italic 700 44px/1 var(--big);text-transform:uppercase}
+.rp-sticker span{display:table;padding:5px 16px 7px;background:var(--black);color:var(--cream)}
+.rp-sticker span+span{background:var(--orange);color:var(--black)}
+
+.rp-btn,.rp-nav button{font:italic 700 13px/1.2 var(--ui);border:0;border-radius:0;cursor:pointer}
+.rp-btn{color:var(--ink);background:var(--line);min-height:32px;padding:6px 16px}
+.rp-btn:hover{background:var(--orange);color:var(--black)}
+.rp-btn.main{background:var(--orange);color:var(--black);min-height:44px;font-size:14px;padding-inline:44px}
+.rp-btn.main:hover{background:var(--cream)}
+.rp-btn.key{border-radius:10px;background:var(--cream);color:var(--black);min-height:40px;box-shadow:0 4px #b3945f}
+.rp-btn.key:active{transform:translateY(3px);box-shadow:0 1px #b3945f}
+.rp-btn:disabled{color:var(--soft);background:var(--line);cursor:default}
+.rp-btn:focus-visible,.rp-nav button:focus-visible,.rp-tape:focus-visible{outline:2px solid var(--key);outline-offset:2px}
+
+.rp-nav{display:flex;flex-wrap:wrap;gap:6px}
+.rp-nav button{background:var(--black);color:#fffaf1;min-height:34px;padding:0 12px}
+.rp-nav [aria-selected=true]{background:var(--orange);color:var(--black)}
+
+.rp-field{font:700 14px var(--ui);color:var(--ink);background:var(--line);border:0;border-radius:0;min-height:32px;padding:4px 10px}
+.rp-field:focus-visible{outline:2px solid var(--key)}
+.rp-toggle{appearance:none;width:44px;height:24px;border-radius:12px;margin:0;background:var(--line);cursor:pointer;display:flex;align-items:center;padding:5px}
+.rp-toggle::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--soft)}
+.rp-toggle:checked{background:var(--orange);justify-content:flex-end}
+.rp-toggle:checked::after{background:var(--black)}
+.rp-toggle:focus-visible{outline:2px solid var(--key);outline-offset:2px}
+
+.rp-bar{height:13px;background:#514948}
+.rp-bar i{display:block;height:100%;width:var(--part,0%);
+  background:repeating-linear-gradient(114deg,var(--orange) 0 8px,#bd6923 8px 10px)}
+
+/* The cassette deck: a cream label in a black shell, two stripes and a window with reels. */
+.rp-deck{background:var(--black);border:1px solid #494249;border-radius:20px;padding:11px}
+.rp-label{background:var(--cream);color:var(--black);border-radius:13px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.rp-label b{display:block;font:italic 700 44px/1 var(--big);text-transform:uppercase}
+.rp-label small{font:700 13px var(--ui);color:var(--brown)}
+.rp-stripes{align-self:stretch;width:15px;margin-block:-14px;background:linear-gradient(90deg,var(--pink) 0 6px,transparent 6px 9px,var(--orange) 9px)}
+.rp-window{display:flex;align-items:center;gap:12px;flex:1 1 250px;background:var(--black);border-radius:36px;padding:9px 11px}
+.rp-window .rp-bar{flex:1}
+.rp-reel{width:54px;height:54px;flex:none;border-radius:50%;
+  background:radial-gradient(circle,var(--black) 0 8px,transparent 8.5px),
+    conic-gradient(from -9deg,var(--orange) 0 18deg,transparent 0 60deg,var(--cream) 0 78deg,transparent 0 120deg,var(--cream) 0 138deg,transparent 0 180deg,var(--cream) 0 198deg,transparent 0 240deg,var(--cream) 0 258deg,transparent 0 300deg,var(--cream) 0 318deg,transparent 0),
+    radial-gradient(circle,var(--black) 0 17px,var(--cream) 17.5px)}
+.rp-on .rp-reel{animation:rp-turn 2.4s linear infinite}
+@keyframes rp-turn{to{transform:rotate(1turn)}}
+
+/* Tapes on a shelf, spine out. */
+.rp-shelf{display:flex;gap:3px;align-items:flex-end;height:176px;padding:4px 4px 0;background:light-dark(#ebd1ac,#19171a);
+  border-bottom:9px solid var(--wood);box-shadow:inset 0 -2px var(--wood-lit);overflow-x:auto}
+.rp-tape{flex:1 0 34px;max-width:58px;height:calc(100% - 3px);padding:0 0 8px;border:0;border-radius:0;background:var(--cream);color:var(--black);
+  font:italic 700 14px var(--ui);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;overflow:hidden}
+.rp-tape::before{content:"";width:100%;height:44px;flex:none;background:var(--art,var(--orange))}
+.rp-tape span{writing-mode:vertical-rl;white-space:nowrap}
+.rp-tape:nth-child(4n+2){height:calc(100% - 6px)}.rp-tape:nth-child(4n+3){height:calc(100% - 4px)}
+.rp-tape.flag{background:var(--pink)}
+.rp-tape[aria-pressed=true]{background:none;color:transparent;box-shadow:none;outline:1px dashed var(--soft);outline-offset:-1px}
+.rp-tape[aria-pressed=true]::before{visibility:hidden}
+</style>
+<link rel="stylesheet" href="base.css">
+<style>
+h1,h2{font-style:italic;text-transform:uppercase}h1{margin-block:14px 34px}h1 .rp-sticker{font-size:clamp(40px,7vw,64px)}h2{font-size:38px}
+.pin{background:var(--orange);color:var(--black);outline-color:var(--black)}.styles a{font-style:italic;font-weight:bold}
+.band:not(.deep){background:repeating-linear-gradient(transparent 0 8px,color-mix(in srgb,var(--line) 35%,transparent) 8px 9px)}
+@media(pointer:coarse){.rp-btn,.rp-field,.rp-nav button{min-height:44px}.rp-field{font-size:16px}}
+</style></head><body>
+<section class="band">
+ <nav class="styles" aria-label="Styles"><a href="cover-story.html">Cover Story</a><a href="random-play.html" aria-current="page">Random Play</a><a href="night-signal.html">Night Signal</a><a href="olive-drab.html">Olive Drab</a></nav>
+ <h1><span class="rp-sticker"><span>Random Play</span><span>UI breakdown</span></span></h1>
+ <p><span>An interface style built like a video rental shop: tapes on wooden shelves, a deck with turning reels, cream paper labels and stickers slapped on at an angle. It was made for Agent Scanner, an app that lists game characters and their gear. The parts below are live, and the stylesheet at the end is yours to copy.</span></p>
+ <div class="shot"><img src="images/random-dash.webp" width="1462" height="956" alt="The app's main page: a graffiti banner with a tilted logo sticker, a cassette deck showing the chosen agent, and shelves of tapes with agent names on the spines"><div id="spots"></div></div>
+ <ol class="pins" id="pins"></ol>
+</section>
+
+<section class="band deep">
+ <h2>Every part is an object</h2>
+ <div class="two idea"><div><div class="rp-deck" id="deck1"><div class="rp-label"><span><small>Loaded</small><b>Side A</b></span><span class="rp-stripes"></span><div class="rp-window"><span class="rp-reel"></span><div class="rp-bar" style="--part:45%"><i style="width:45%"></i></div><span class="rp-reel"></span></div></div></div><div class="row gap"><button class="rp-btn key" id="spin">Play</button></div></div>
+ <div><p>Ask what a control would be in the shop. The chosen item is a tape in the deck. The list is a shelf. Progress is tape moving from one reel to the other. The account form is a membership card with a barcode.</p>
+ <p>That gives motion a reason. The reels turn while a job runs and stop when it is paused, so you can check on it from across the room.</p>
+ <p><b>Objects keep their own colors.</b> A cream label is cream in dark mode too. Only the room around it changes.</p></div></div>
+</section>
+
+<section class="band">
+ <h2>Colors</h2>
+ <p><span>Where a pair is shown, the left half is dark mode and the right half is light mode. Single colors are the same in both. Click one to copy it. <span id="copied" role="status"></span></span></p>
+ <div class="sw" id="sw"></div>
+</section>
+
+<section class="band deep">
+ <h2>The parts, working</h2>
+ <div class="parts">
+ <div><div class="row"><button class="rp-btn">Choose…</button><button class="rp-btn main">Start scan</button></div><p>Italic text on flat blocks. Orange is the one to press.</p></div>
+ <div><div class="row" style="padding-bottom:4px"><button class="rp-btn key">Save image</button><button class="rp-btn key" style="background:var(--orange);box-shadow:0 4px #b06a1c">Update</button></div><p>Deck keys have a solid lip and drop when pressed. Keep them for the build card.</p></div>
+ <div><div class="rp-nav" role="tablist" aria-label="Example pages" data-tabs><button role="tab" aria-selected="true">Dashboard</button><button role="tab" aria-selected="false">Activity</button><button role="tab" aria-selected="false">Settings</button></div><p>Separate chips, 6 pixels apart, like labels from a label maker.</p></div>
+ <div><div class="row"><label for="f1" class="small">Find agent</label><input class="rp-field grow" id="f1" value="Jane"></div><p>Fields stay plain, so the shelf stays the loudest thing on the page.</p></div>
+ <div><label class="row"><input type="checkbox" class="rp-toggle" id="c1" checked> <b style="font-size:14px">Dashboard artwork</b></label><p>Round switches, the only fully round control, to match the reels.</p></div>
+ <div><div class="rp-bar" id="bar" role="progressbar" aria-label="Example progress" aria-valuemin="0" aria-valuemax="100"><i></i></div><div class="row" style="margin-top:10px"><button class="rp-btn" id="less">Less</button><button class="rp-btn" id="more">More</button></div><p>Progress has slanted ticks, so it looks like tape on the move.</p></div>
+ </div>
+</section>
+
+<section class="band">
+ <h2>The same parts as a podcast shelf</h2>
+ <p><span>Take a tape off the shelf, then play it. Pink spines have a new episode. The shows are made up.</span></p>
+ <div class="gap"><div class="rp-deck" id="deck"><div class="rp-label"><span style="flex:1 1 220px"><small id="ds">Loaded</small><b id="dt"></b><small id="dn"></small></span><span class="rp-stripes"></span><div class="rp-window"><span class="rp-reel"></span><div class="rp-bar" id="tape"><i></i></div><span class="rp-reel"></span></div></div></div>
+ <div class="row" style="margin:14px 0"><button class="rp-btn main" id="play">Play</button><button class="rp-btn" id="back">Rewind</button></div><div class="rp-shelf" id="shelf"></div></div>
+</section>
+
+<section class="band deep"><div class="two">
+ <div><h2>Type</h2><div class="type">
+  <div><span style="font:italic 700 46px/1 var(--big);text-transform:uppercase">Now playing</span><small>Barlow Condensed Bold Italic, for tape names and the sticker.</small></div>
+  <div><span style="font:italic 700 15px var(--ui)">Just saved</span><small>Montserrat Bold Italic, for buttons, spines and headings.</small></div>
+  <div><span style="font:700 14px var(--ui)">48 agents, nothing to review</span><small>Upright Montserrat Bold, for notes and values.</small></div>
+  <div><span style="font:14px var(--num)">1 / 3</span><small>DM Mono, for counters and logs.</small></div>
+ </div><p class="small" style="margin-top:12px">All three fonts are free under the Open Font License.</p></div>
+ <div><h2>Sizes</h2><table class="facts"><tbody id="facts"></tbody></table>
+ <p class="small" style="margin-top:12px">In pixels, for mouse use. On touch screens, make anything you tap at least 44 tall.</p></div>
+</div></section>
+
+<section class="band"><div class="two">
+ <div><h2>What makes it work</h2><ul class="plain">
+  <li><b>Pick one loud area.</b> The banner is busy, so the shelf and controls are calm. Don't decorate both.</li>
+  <li><b>Make the metaphor work.</b> An empty gap on the shelf means something. A cassette drawn in a corner doesn't.</li>
+  <li><b>Move only while working.</b> Reels that turn all the time are wallpaper. Reels that stop are information.</li>
+  <li><b>Pink means look at this.</b> It marks tapes that need attention. The two stripes are its only other job on the main page.</li>
+  <li><b>Break the grid a little.</b> One tilted sticker and tapes a pixel or two apart are enough to feel handmade.</li>
+  <li><b>Turn names, not letters.</b> Spines read top to bottom, like real tapes. Shorten long names before shrinking them.</li></ul></div>
+ <div><h2>Where it comes from</h2><p>Borrowed from cassette decks, shelf spines, membership cards, label paper, stickers, a wooden counter.</p>
+  <h3 style="margin-top:22px">If you animate the reels</h3>
+  <p>Turn the reels with a transform and leave the rest of the deck alone, so nothing else is redrawn. Stop them if the system asks for reduced motion, and keep the progress bar and words as the real status.</p></div>
+</div></section>
+
+<section class="band deep">
+ <h2>Across a whole app</h2>
+ <p><span>Click a screen to enlarge it. All the data shown is example data.</span></p>
+ <div class="gal" id="gal"></div>
+</section>
+
+<section class="band">
+ <h2>The stylesheet</h2>
+ <p><span>This is the exact code running the parts on this page. The app draws the same design in Python, so treat this as a web version of it. It needs a current browser, since it picks dark or light with <code>light-dark()</code>.</span></p>
+ <button class="rp-btn main" id="copy">Copy the CSS</button>
+ <pre class="deep" id="code" tabindex="0"></pre>
+ <p class="small" style="margin-top:28px"><span>Agent Scanner is an unofficial fan project. The character and item art in the screenshots is © miHoYo / HoYoverse and isn't part of the style, so don't reuse it.</span></p>
+</section>
+<dialog id="big" aria-label="Enlarged screen"><div class="row"><span id="cap"></span><button class="rp-btn" id="shut">Close</button></div><img alt=""></dialog>
+<script src="base.js"></script>
+<script>{
+breakdown({
+  pins:[
+    [25.5, 13, "Sticker logo", "Two blocks, tilted four degrees, over a busy banner."],
+    [67.6, 6.8, "Page links", "Black chips so they read over any picture. Orange is the open one."],
+    [14, 30, "Tape label", "Cream paper with a name in heavy italics."],
+    [73.6, 33, "Reels", "They turn for as long as the app is working."],
+    [11.5, 53.5, "Gap on the shelf", "The chosen tape is in the deck, so its place is empty."],
+    [38.8, 56, "Spine", "A face, then a name turned on its side."],
+    [97.3, 62, "Shelf", "A brown plank with a lighter top edge."]
+  ],
+  colors:[
+    ["Room", "--page", "#211f22", "#fff0d2", "The page behind everything", 0],
+    ["Panel", "--well", "#302e33", "#fffbf2", "Side panels", 0],
+    ["Quiet", "--line", "#4a4048", "#ebd1ac", "Fields and ordinary buttons", 0],
+    ["Text", "--ink", "#fff1ce", "#211f22", "Text on the room", 1],
+    ["Soft text", "--soft", "#dbcaba", "#624935", "Notes on the room", 1],
+    ["Orange words", "--key", "#ffac49", "#933c00", "Orange used for text", 1],
+    ["Label cream", "--cream", "#fff1ce", "#fff1ce", "Labels, spines, cards", 0],
+    ["Orange", "--orange", "#ffac49", "#ffac49", "Main button, open page, tape", 0],
+    ["Pink", "--pink", "#ffadca", "#ffadca", "Stripes, and items to check", 0],
+    ["Shell black", "--black", "#101012", "#101012", "Deck, chips, control bar", 0],
+    ["Wood", "--wood", "#8a5a2b", "#8a5a2b", "Shelf front", 0],
+    ["Lit wood", "--wood-lit", "#c98a3c", "#c98a3c", "Top edge of the shelf", 0]
+  ],
+  facts:[
+    ["Sticker tilt", "4°"],
+    ["Deck shell radius", "20"],
+    ["Label radius", "13"],
+    ["Reel", "54 across"],
+    ["Stripes", "6 wide, 3 apart"],
+    ["Tape spine", "30 to 62 wide"],
+    ["Shelf plank", "9, with a 2 pixel lit edge"],
+    ["Tapes sit unevenly", "0 to 3 lower"],
+    ["Between chips", "6"],
+    ["Main button", "44"]
+  ],
+  shots:[
+    ["random-live", "While it works", "The deck opens up: current item, six track marks and turning reels."],
+    ["random-build", "Build card", "A pink cassette, with deck keys under the portrait."],
+    ["random-review", "Review", "Titled “Rewind”. Side A is the picture, side B the saved values."],
+    ["random-activity", "Activity", "A track list, with the log as liner notes."],
+    ["random-settings", "Settings", "A membership card, and the styles as tapes on a shelf."],
+    ["random-light", "Light mode", "The room turns cream. The deck and tapes stay as they were."]
+  ]
+});
+// The example controls.
+let part=.6;const level=()=>{$('bar').firstElementChild.style.width=Math.round(part*100)+'%';$('bar').setAttribute('aria-valuenow',Math.round(part*100))};
+$('less').onclick=()=>{part=Math.max(0,part-.1);level()};$('more').onclick=()=>{part=Math.min(1,part+.1);level()};level();
+const tabs=[...document.querySelector('[data-tabs]').children];
+const pick=i=>tabs.forEach((t,j)=>{t.setAttribute('aria-selected',i==j);t.tabIndex=i==j?0:-1});
+tabs.forEach((t,i)=>{t.onclick=()=>pick(i);t.onkeydown=e=>{const s={ArrowRight:1,ArrowLeft:-1}[e.key];if(s){const n=(i+s+tabs.length)%tabs.length;pick(n);tabs[n].focus()}}});pick(0);
+// The demo.
+$('spin').onclick=()=>{$('spin').textContent=$('deck1').classList.toggle('rp-on')?'Stop':'Play'};
+const data=[['Night Bus','12 episodes','#5b6fd6'],['Loud Kitchen','40 episodes','#d8573f'],['Half Time','8 episodes','#3f8f6b',1],['Cold Files','23 episodes','#42464f'],['Tiny Museums','16 episodes','#c98a3c'],['Bad Maps','9 episodes','#8a5ac2'],['Slow Radio','31 episodes','#2f7d8c'],['Second Draft','14 episodes','#d9779b',1],['Moon Facts','52 episodes','#6b7a8f'],['Garage Days','18 episodes','#a34a2f'],['Paper Trail','27 episodes','#5f8f3f'],['Last Orders','6 episodes','#7a3f5c']];let at=0,pos=0,timer=0;
+const run=on=>{clearInterval(timer);timer=on?setInterval(()=>{pos=Math.min(100,pos+1);if(pos==100)run(false);show()},120):0;$('deck').classList.toggle('rp-on',on);show()};
+const show=()=>{$('dt').textContent=data[at][0];$('dn').textContent=data[at][1];$('ds').textContent=timer?'Now playing':pos==100?'End of tape':pos?'Paused':'Loaded';$('play').textContent=timer?'Pause':'Play';$('play').disabled=pos==100;$('tape').firstElementChild.style.width=pos+'%'};
+const shelf=()=>{$('shelf').innerHTML=data.map((r,i)=>`<button class="rp-tape${r[3]?' flag':''}" data-i="${i}" style="--art:${r[2]}" aria-pressed="${i==at}" aria-label="${r[0]}${r[3]?', new episode':''}"><span>${r[0]}</span></button>`).join('')};
+$('shelf').onclick=e=>{const b=e.target.closest('button');if(b){const x=$('shelf').scrollLeft;at=+b.dataset.i;pos=0;run(false);shelf();$('shelf').scrollLeft=x;$('shelf').children[at].focus({preventScroll:true})}};
+$('play').onclick=()=>run(!timer);$('back').onclick=()=>{pos=0;show()};shelf();show();
+}</script></body></html>
