@@ -63,7 +63,8 @@ class WindowBar:
 
     def edge(self,e):
         r=self.root
-        if e.widget.winfo_toplevel()!=r:return ''
+        # A click can close what it landed on. Tk then gives only the widget's name.
+        if isinstance(e.widget,str) or e.widget.winfo_toplevel()!=r:return ''
         x=e.x_root-r.winfo_rootx()
         y=e.y_root-r.winfo_rooty()
         return ('n' if y<4 else 's' if y>=r.winfo_height()-4 else '')+(

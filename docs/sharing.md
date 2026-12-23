@@ -21,7 +21,7 @@ For Reddit, HoYoLAB or a forum:
 > Agent Scanner opens your HoYoLAB Battle Records in a browser window, goes through each agent, and reads their page. You get:
 >
 > - Build cards you can save as pictures, with stats, W-Engine, and all six Drive Discs with substats
-> - Three styles: Cover Story, Random Play and Night Signal
+> - Four styles: Cover Story, Random Play, Night Signal and Olive Drab
 > - A JSON export of your whole roster, for spreadsheets, calculators or your own projects
 > - Updates for just the agents you changed, without a full rescan
 >
@@ -44,9 +44,9 @@ All in [`docs/images`](images).
 | File | Good for |
 | --- | --- |
 | `banner.jpg` | Link previews and post headers (1280×640) |
-| `card-cover-story.jpg`, `card-random-play.jpg`, `card-night-signal.jpg` | Showing what people get |
-| `dashboard-cover-story.jpg`, `dashboard-random-play.jpg`, `dashboard-night-signal.jpg` | Showing the app and its styles |
-| `stats-and-skills.jpg`, `w-engine.jpg` | Showing the detail views |
+| `card-cover-story.jpg`, `card-random-play.jpg`, `card-night-signal.jpg`, `card-olive-drab.jpg` | Showing what people get |
+| `dashboard-cover-story.jpg`, `dashboard-random-play.jpg`, `dashboard-night-signal.jpg`, `dashboard-olive-drab.jpg` | Showing the app and its styles |
+| `stats-and-skills.jpg`, `w-engine.jpg`, `drive-discs.jpg` | Showing the detail views |
 
 To use the banner as the link preview, open the repository's **Settings → General → Social preview** and upload `banner.jpg`.
 

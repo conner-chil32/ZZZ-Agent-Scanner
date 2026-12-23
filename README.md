@@ -16,9 +16,9 @@ Save any build as a picture, in the style you choose:
 
 ![Miyabi build card in the Cover Story style, with stats, W-Engine and Drive Disc substats](docs/images/card-cover-story.jpg)
 
-| Random Play | Night Signal |
-| --- | --- |
-| ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) |
+| Random Play | Night Signal | Olive Drab |
+| --- | --- | --- |
+| ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) | ![Evelyn build card in the Olive Drab style](docs/images/card-olive-drab.jpg) |
 
 <details>
 <summary><b>Dashboard, build details and activity</b></summary>
@@ -26,7 +26,8 @@ Save any build as a picture, in the style you choose:
 | | |
 | --- | --- |
 | ![Cover Story dashboard](docs/images/dashboard-cover-story.jpg) | ![Random Play dashboard](docs/images/dashboard-random-play.jpg) |
-| ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) |
+| ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Olive Drab dashboard](docs/images/dashboard-olive-drab.jpg) |
+| ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) | ![Drive Discs tab of a build in the Olive Drab style](docs/images/drive-discs.jpg) |
 | ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | ![Activity page with a time bar for each agent and the event log](docs/images/activity.jpg) |
 
 </details>
@@ -46,7 +47,7 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Four modes**: scan the whole roster, retry flagged readings, update selected agents, or review by hand
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
-- **Build viewer**: agent cards with stats, gear and Overclock previews in three styles (Cover Story, Random Play and Night Signal)
+- **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
 - **Shareable cards**: save any build as a picture
 - **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 

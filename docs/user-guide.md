@@ -35,12 +35,12 @@ If you edit an agent that is still waiting for an update, the scanner skips its 
 
 ## Manual review
 
-Review opens after a scan if anything is flagged. Pick a flag on the left and compare the values with the screenshot. The values that need checking are highlighted and ready to edit.
+Review opens after a scan if anything is flagged. Pick a flag from the list and compare the values with the screenshot. The values that need checking are highlighted and ready to edit.
 
 - **Correct a value**: type over it. Values that passed every check are locked until you click them. In Cover Story, click **Show the other values** first.
 - **Fix a stat's name**: open its menu to choose the right stat, or to remove the row. Use **Add a stat** or **Add a skin** for one the scan missed. Include the `%` on equipment stats that have one, so `ATK 3%` is not saved as `ATK 3`.
-- **Look closer**: click the screenshot to zoom in, drag to move around, and click again to zoom out. If there are several screenshots, the button below lists them. **Open** shows the file in your image viewer.
-- **Save and next**: save this item and move on. Edits you have not saved are kept, and marked with a dot, while you look at other flags. Leaving review asks before discarding them.
+- **Look closer**: click the screenshot to zoom in, drag to move around, and click again to zoom out. If there are several screenshots, the button beside **Open** lists them. **Open** shows the file in your image viewer.
+- **Save and next**: save this item and move on. Edits you have not saved are kept, and marked with a dot (or **Edited** in Olive Drab), while you look at other flags. Leaving review asks before discarding them.
 - **Skip**: leave the item flagged for now. **Finish later** closes review and keeps the remaining flags.
 - **Slot is empty**: confirm that nothing is equipped there.
 - **Edit as JSON**: edit the item as text, keeping its field names. Your edits carry over when you switch back.
@@ -58,11 +58,13 @@ The dashboard opens with your last scan. Click **Scans** at the top to:
 
 If any agents are flagged, click **Flagged** by the search box to list only those.
 
-Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
+Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
+
+In Olive Drab, the dashboard is one list. Click a column heading to sort by it, or a group's heading, such as **Saved**, to hide or show its agents.
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
 
-Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
+Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. Olive Drab pictures are always dark. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
 Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
@@ -75,14 +77,14 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 | Saved (green) | Complete |
 | Live | Scanning now |
 | Waiting (gray) | Not scanned yet |
-| Review (red) | Something needs checking. Open the build and click **Review** to go to that agent's flags. |
-| Failed (red) | Could not be scanned |
+| Review (red, or orange in Olive Drab) | Something needs checking. Open the build and click **Review** to go to that agent's flags. |
+| Failed (red, or orange in Olive Drab) | Could not be scanned |
 
 ## Settings
 
 **Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
-- **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
+- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.

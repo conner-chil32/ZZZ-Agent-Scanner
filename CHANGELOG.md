@@ -4,16 +4,17 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 0.10.1
 
-- Redesigned the dashboard in all three styles. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
+- Added a fourth style, **Olive Drab**, inspired by the green game clients of the early 2000s. Its dashboard is one list of your agents that you can sort by column, and a build opens as a window with tabs.
+- Redesigned the dashboard in every style. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
 - Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
 - Random Play shows your agents as tapes on a shelf. Its cassette reels turn for the whole scan and stop while it is paused.
 - Settings open in the main window instead of a second one, with a new layout for each style. Each change saves straight away.
-- Redesigned Manual review in all three styles. It says what went wrong in plain words, highlights the values to check and leaves the rest locked until you click them.
+- Redesigned Manual review in every style. It says what went wrong in plain words, highlights the values to check and leaves the rest locked until you click them.
 - In Manual review, click a screenshot to zoom in, choose stats from a menu, and look at other flags without losing unsaved edits. A refreshed build is now shown beside the saved one.
 - Every page has the same links at the top. They are off in Manual review, so you cannot lose an edit by accident.
 - Settings shows when your HoYoLAB login last worked.
 - Edit your UID and region directly in Settings.
-- Set the agent limit for a new scan from the dashboard, in all three styles.
+- Set the agent limit for a new scan from the dashboard, in every style.
 - Signing in is now its own step. After you enter your UID, the app opens your agent list, waits for you to log in if needed, then closes the browser and tells you it is ready to scan.
 - The dashboard shows your last scan when the app opens.
 - Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
