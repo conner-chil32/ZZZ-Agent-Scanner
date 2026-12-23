@@ -1,6 +1,8 @@
 name: Build AgentScanner
 on:
   workflow_dispatch:
+  # Used by release.yml.
+  workflow_call:
 permissions:
   contents: read
 jobs:

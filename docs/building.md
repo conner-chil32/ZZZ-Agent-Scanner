@@ -8,7 +8,16 @@ Packages include Python, Chromium and Tesseract, which makes them large. Recipie
 2. The two jobs build on Windows Server 2022 and Ubuntu 24.04 x64. Check that both passed.
 3. Under **Artifacts**, download `AgentScanner-0.10.0-Windows-x64-Setup.exe` (installer), `AgentScanner-0.10.0-Windows-x64.zip` (portable) and `AgentScanner-0.10.0-Linux-x64.tar.gz`. Share them as they are. The tarball preserves Linux file permissions.
 
-The workflow does not publish releases. To publish one, create a release on GitHub and attach the three files. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
+This workflow only builds. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
+
+## Publishing a release
+
+1. Set `VERSION` in `src/agent_scanner/__init__.py`, and add a section with the same number to `CHANGELOG.md`. Merge both to `main`.
+2. Open **Actions → Publish release → Run workflow** on `main`.
+
+It builds and tests both systems, tags the commit (such as `v0.10.0`), and publishes the three files with the notes from `CHANGELOG.md`. If a build or test fails, or the version is already released, nothing is published.
+
+To try the exact files first, tick **Save as a draft**. When you are happy with it, open the draft under **Releases** and click **Publish release**. To start over instead, delete the draft and run the workflow again.
 
 ## Local builds
 
