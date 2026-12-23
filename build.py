@@ -4,10 +4,12 @@ from pathlib import Path
 
 BASE=Path(__file__).resolve().parent
 SRC=BASE/'src'
+sys.path.insert(0,str(SRC))
+from agent_scanner import VERSION
 WIN=sys.platform=='win32'
 NAME='AgentScanner'
 SYSTEM='Windows' if WIN else 'Linux'
-LABEL=f'{NAME}-4.26-{SYSTEM}-x64'
+LABEL=f'{NAME}-{VERSION}-{SYSTEM}-x64'
 DIST=BASE/'dist'
 APP=DIST/NAME
 OCR=APP/'runtime'/'ocr'
@@ -101,6 +103,7 @@ def stage_files():
         if f.parent!=Path('w_engines') or f.suffix.lower()!='.png':raise ValueError(f)
         shutil.copy2(SRC/f,APP/f)
     shutil.copy2(BASE/'Read-Me.txt',APP)
+    shutil.copy2(BASE/'LICENSE',APP/'LICENSE.txt')
     shutil.copy2(BASE/'Notices.txt',LICENSES)
     shutil.copy2(BASE/"tools"/"English-OCR.txt",LICENSES)
     import importlib.metadata
@@ -158,6 +161,8 @@ def main():
     test=[str(exe),'--self-test']
     if not WIN and not os.environ.get('DISPLAY'):test=['xvfb-run','-a',*test]
     run(*test,cwd=DIST,env=env,timeout=180)
+    # Written by the self-test. It records this machine's build path.
+    (APP/'catalog_startup.log').unlink(missing_ok=True)
     archive()
 
 if __name__=='__main__':main()

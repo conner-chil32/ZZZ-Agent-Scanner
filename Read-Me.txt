@@ -1,4 +1,4 @@
-AgentScanner 4.26 | Portable x64
+AgentScanner | Portable x64
 Extract the whole archive into a new folder you can write to. Keep all files together.
 Windows 10/11 x64 — Open AgentScanner.exe. The build is unsigned.
 Linux x64 — Target Ubuntu 24.04 desktop with X11 or XWayland. Extract with tar -xzf and run ./AgentScanner from the extracted folder. Use chmod +x AgentScanner if necessary. Chromium needs system libraries on minimal desktops.
