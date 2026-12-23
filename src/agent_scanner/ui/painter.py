@@ -123,6 +123,7 @@ class Painter:
             fg=(BLACK if here else WHITE) if pop else self.accent if here and night else self.bg if here else self.fg
             if key=='review' and flags and enabled and not here:fg=PINK if pop else self.warn
             self.button(key,x,y,width,34,text,fn,bg,fg,enabled,13)
+            if pop and not enabled:self.buttons[key].configure(disabledforeground='#a89c8c')
             if here and not enabled:self.buttons[key].configure(disabledforeground=fg)
             if here and night:self.box(x,y+35,width,2,self.accent)
             x+=width+gap

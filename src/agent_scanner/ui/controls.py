@@ -5,10 +5,51 @@ from collections import namedtuple
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
 from agent_scanner.ui.lettering import FONT_DIR
-from agent_scanner.ui.painter import BLACK, CREAM, ORANGE, PINK, RED
+from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, RED, SANS
 
 # Colors of the surface a control sits on. field is behind text you can edit.
 Tone=namedtuple('Tone','bg fg muted line field accent ink')
+
+class Kit:
+    """Shared pieces for pages built from widgets. Needs self.focusable, self.pop, self.night and self.wheel."""
+
+    def frame(self,parent,tone,**options):
+        frame=tk.Frame(parent,bg=tone.bg,**options)
+        frame.tone=tone
+        return frame
+
+    def rule(self,parent):
+        tk.Frame(parent,bg=parent.tone.line,height=1).pack(fill='x')
+
+    def heading(self,parent,text):
+        font=(MONO,-15) if self.night else (SANS,-16,'bold italic')
+        first=not parent.winfo_children()
+        tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.accent,font=font).pack(anchor='w',pady=(0 if first else 8,0))
+
+    def text(self,parent,text='',small=False,**options):
+        return tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.muted if small else parent.tone.fg,justify='left',anchor='w',
+                        font=(SANS,-12 if small else -14,'bold'),**options)
+
+    def push(self,parent,key,text,command):
+        t=parent.tone
+        b=self.focusable[key]=tk.Button(parent,text=text,command=command,relief='flat',bd=0,padx=12,pady=4,cursor='hand2',bg=t.line,fg=t.fg,
+            activebackground=t.accent,activeforeground=t.ink,disabledforeground=t.muted,highlightthickness=2,highlightbackground=t.bg,highlightcolor=t.fg,
+            font=(SANS,-13,'bold italic' if self.pop else 'bold'))
+        return b
+
+    def outline(self,widget,edge,tone):
+        """Show keyboard focus on the frame around a widget that cannot show its own."""
+        rest=edge.cget('bg')
+        widget.bind('<FocusIn>',lambda e:edge.configure(bg=tone.fg),add='+')
+        widget.bind('<FocusOut>',lambda e:edge.configure(bg=rest),add='+')
+
+    def field(self,t):
+        return dict(relief='flat',bd=0,bg=t.field,fg=t.fg,insertbackground=t.fg,disabledbackground=t.bg,disabledforeground=t.muted,
+                    highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,font=(MONO,-15))
+
+    def bind_wheel(self,widget):
+        widget.bind('<MouseWheel>',self.wheel)
+        for child in widget.winfo_children():self.bind_wheel(child)
 
 class Toggle(tk.Canvas):
     """An on/off switch for a BooleanVar. Click it, or press Space or Enter."""

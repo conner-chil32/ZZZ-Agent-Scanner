@@ -1,71 +1,660 @@
 """Manual review of flagged readings, shown inside the main window."""
 import json
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox, ttk
 
 from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.scanning import agent_workflow as w, collection
-from agent_scanner.ui import screens
-from agent_scanner.ui.widgets import btn, label, open_path
+from agent_scanner.scanning import agent_workflow as w
+from agent_scanner.ui import controls, portraits
+from agent_scanner.ui.formatting import SLOTS, label
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE
+from agent_scanner.ui.review_sheet import Sheet
+from agent_scanner.ui.widgets import open_path
 
-def number(x):
-    v=float(x)
-    if not 0<=v<=10000000:raise ValueError('Check the numeric values.')
-    return int(v) if v.is_integer() else v
+BIG='Barlow Condensed'
+ROW=58
+GROUPS={'stats':'Stats','skills':'Skills','skins':'Skins','base_stats':'Main stat','random_stats':'Substats','advanced_stats':'Advanced stat','equipment':'Equipment'}
 
-class Editor:
+def field_title(key):
+    return {'disc_set':'Set bonuses','details':'Details','build':'New build'}.get(key) or label(key)
+
+def picture_title(path):
+    """A screenshot's file name in words."""
+    stem=path.stem
+    if stem in ('engine',*SLOTS):return label(stem)
+    kind,_,number=stem.rpartition('-')
+    if kind in ('stats','skins') and number.isdecimal():return f'{kind.capitalize()} {int(number)+(kind=="stats")}'
+    return {'details':'Agent page','potential-vision':'Potential Vision','stats-bottom':'End of stats'}.get(stem,stem.replace('-',' ').capitalize())
+
+class Editor(controls.Kit):
     def __init__(self,app,name=None):
         self.app=app
         self.session=app.session
         app.editor=self
         app.layout.hide()
         app.header.show('review')
-        self.win=ttk.Frame(app.root)
-        self.win.pack(fill='both',expand=True)
-        self.top=label(self.win,'','Title.TLabel')
-        self.top.pack(anchor='w',padx=18,pady=(8,3))
-        self.reason=label(self.win,'','Small.TLabel',wraplength=740)
-        self.reason.pack(anchor='w',padx=18)
-        footer=ttk.Frame(self.win,padding=12)
-        footer.pack(side='bottom',fill='x')
-        btn(footer,'Finish later',self.close).pack(side='left')
-        btn(footer,'Save & next',self.submit,True).pack(side='right')
-        btn(footer,'Keep flagged',self.skip).pack(side='right',padx=6)
-        self.discard=btn(footer,'Keep old build',self.discard_build)
-        self.discard.pack(side='right',padx=4)
-        self.missing=btn(footer,'Mark missing',self.mark_missing)
-        self.missing.pack(side='right')
-        pane=ttk.Panedwindow(self.win,orient='horizontal')
-        pane.pack(fill='both',expand=True,padx=14,pady=8)
-        left=ttk.Frame(pane,width=190);pane.add(left,weight=0)
         bg,card,fg,muted,line,accent=app.palette
-        label(left,screens.heading(app,1,'Flags'),'Band.TLabel').pack(fill='x',pady=(0,6))
-        self.list=tk.Listbox(left,exportselection=False,width=29,relief='flat',highlightthickness=0,font=('Segoe UI',-14),selectbackground=accent,selectforeground=bg if app.dark.get() else '#ffffff')
-        bar=ttk.Scrollbar(left,command=self.list.yview)
-        bar.pack(side='right',fill='y')
-        self.list.configure(yscrollcommand=bar.set)
-        self.list.pack(fill='both',expand=True)
-        self.list.bind('<<ListboxSelect>>',self.pick)
-        self.middle=ttk.Frame(pane,width=450);pane.add(self.middle,weight=3)
-        side=ttk.Frame(pane,width=300);pane.add(side,weight=2)
-        label(side,screens.heading(app,3,'Capture'),'Band.TLabel').pack(fill='x',pady=(0,6))
-        self.choice=ttk.Combobox(side,state='readonly')
-        self.choice.pack(fill='x')
-        self.choice.bind('<<ComboboxSelected>>',self.preview)
-        self.image=tk.Label(side,bg=card,fg=muted,text='No screenshot available',width=1,height=1)
-        self.image.pack(fill='both',expand=True,pady=6)
-        self.preview_job=None
-        self.source=None
-        self.image.bind('<Configure>',self.defer_preview)
-        self.image.bind('<Double-1>',lambda e:self.open_image())
-        btn(side,'Open full image',self.open_image).pack()
+        ink=bg if app.dark.get() else '#ffffff'
+        self.pop=app.design=='Random Play'
+        self.night=app.design=='Night Signal'
+        # The accent when it is used for words. Cover Story's red is too dark for that on black.
+        self.warm=accent
+        if app.design=='Cover Story':accent,ink=RED,'#ffffff'
+        self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
+        self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
+        self.deck=controls.Tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
+        self.label_card=controls.Tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
+        self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
+        self.focusable={}
+        self.sheets={}
+        self.inputs=[]
         self.paths=[]
+        self.source=None
+        self.shown=0
+        self.zoomed=False
+        self.preview_job=None
+        self.win=tk.Frame(app.root,bg=bg)
+        self.win.pack(fill='both',expand=True)
+        self.bar()
+        self.body=self.frame(self.win,self.base)
+        self.body.pack(fill='both',expand=True,padx=20,pady=(12,12))
+        self.body.rowconfigure(0,weight=1)
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare}[app.design]()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
 
+    # Layout. Each style places the flags, the screenshot and the values.
+
+    def proofs(self):
+        """Cover Story: a marked up proof, with the correction as a headline."""
+        left=self.column(0,self.base,0,(0,20))
+        tk.Label(left,text='PROOFS',bg=self.base.bg,fg=self.base.fg,font=(BIG,-48,'bold italic')).pack(anchor='w')
+        self.flag_list(left)
+        self.screenshot(self.column(1,self.base,1,(0,20)))
+        self.values(self.column(2,self.base,1))
+
+    def rewind(self):
+        """Random Play: the screenshot and the saved values as two sides of a tape."""
+        left=self.column(0,self.base,0,(0,14))
+        tk.Label(left,text='REWIND',bg=self.base.bg,fg=self.base.fg,font=(BIG,-40,'bold italic')).pack(anchor='w')
+        self.flag_list(left)
+        deck=self.column(1,self.deck,1,padx=14,pady=10)
+        deck.rowconfigure(1,weight=1)
+        for i,(title,weight) in enumerate((('Side A: screenshot',9),('Side B: saved values',11))):
+            deck.columnconfigure(i,weight=weight,uniform='side')
+            self.text(deck,title).grid(row=0,column=i,sticky='w',padx=(0 if i==0 else 7,0),pady=(0,8))
+        a=self.frame(deck,self.deck)
+        a.grid(row=1,column=0,sticky='nsew',padx=(0,7))
+        b=self.frame(deck,self.label_card,padx=14,pady=10)
+        b.grid(row=1,column=1,sticky='nsew',padx=(7,0))
+        for side in (a,b):
+            side.configure(width=1,height=1)
+            side.pack_propagate(False)
+        self.screenshot(a)
+        self.values(b)
+
+    def compare(self):
+        """Night Signal: three panels, with the scanned and saved values in columns."""
+        panels=[self.column(i,self.raised,weight,(0,12) if i<2 else 0,padx=12,pady=10,highlightthickness=1,highlightbackground=self.base.line)
+                for i,weight in enumerate((0,5,7))]
+        self.count_title=tk.Label(panels[0],bg=self.raised.bg,fg=self.raised.accent,font=(MONO,-15))
+        self.count_title.pack(anchor='w',pady=(0,8))
+        self.flag_list(panels[0])
+        self.heading(panels[1],'Screenshot')
+        self.screenshot(panels[1])
+        self.values(panels[2])
+
+    def column(self,i,tone,weight,gap=0,**options):
+        frame=self.frame(self.body,tone,**options)
+        frame.grid(row=0,column=i,sticky='nsew',padx=gap)
+        # A fixed size, so wrapped text and scrollbars inside can never push the columns around.
+        frame.configure(width=1 if weight else 164 if self.pop else 180)
+        frame.pack_propagate(False)
+        frame.grid_propagate(False)
+        self.body.columnconfigure(i,weight=weight,uniform='pair' if weight else '')
+        return frame
+
+    def bar(self):
+        tone=self.deck if self.pop else self.raised if self.night else self.base
+        if not self.pop and not self.night:
+            foot=self.frame(self.win,tone)
+            foot.pack(side='bottom',fill='x',padx=20,pady=(0,12))
+            tk.Frame(foot,bg=self.base.fg,height=4).pack(fill='x',pady=(0,10))
+            foot=self.inner(foot)
+        else:
+            foot=self.frame(self.win,tone,padx=20,pady=11)
+            foot.pack(side='bottom',fill='x')
+        self.missing=self.push(foot,'missing','Slot is empty',self.mark_missing)
+        self.discard=self.push(foot,'discard','Keep old build',self.discard_build)
+        self.skipper=self.push(foot,'skip','Skip',self.skip)
+        self.count=self.text(foot,'',True)
+        self.count.configure(font=(SANS,-14,'bold'))
+        save=self.push(foot,'save','Save and next',self.submit)
+        save.configure(bg=tone.accent,fg=tone.ink,activebackground=tone.fg,activeforeground=tone.bg,font=(SANS,-15,'bold italic' if self.pop else 'bold'),padx=20)
+        finish=self.push(foot,'finish','Finish later',self.close)
+        for b in (self.missing,self.discard,self.skipper,save,finish):b.configure(pady=7)
+        save.pack(side='right')
+        finish.pack(side='right',padx=(0,8))
+        self.foot=foot
+
+    def inner(self,parent):
+        frame=self.frame(parent,parent.tone)
+        frame.pack(fill='x')
+        return frame
+
+    def scroller(self,parent,canvas):
+        """A scrollbar that hides when everything fits. Its space stays, so showing it never changes the
+        layout, which could otherwise show and hide it forever."""
+        bar=ttk.Scrollbar(parent,command=canvas.yview)
+        gutter=tk.Frame(parent,bg=parent.cget('bg'),width=bar.winfo_reqwidth()+4)
+        gutter.pack(side='right',fill='y')
+        bar.lift()
+        def moved(first,last):
+            bar.set(first,last)
+            if float(first)<=0 and float(last)>=1:bar.place_forget()
+            elif not bar.winfo_manager():bar.place(in_=gutter,x=4,y=0,relheight=1)
+        canvas.configure(yscrollcommand=moved)
+
+    # Flags
+
+    def flag_list(self,parent):
+        self.list=tk.Canvas(parent,width=150 if not self.night else 142,height=1,bg=parent.tone.bg,highlightthickness=1,highlightbackground=parent.tone.bg,highlightcolor=parent.tone.fg,
+                            bd=0,takefocus=1,cursor='hand2',yscrollincrement=ROW//2)
+        self.list.tone=parent.tone
+        self.scroller(parent,self.list)
+        self.list.pack(fill='both',expand=True,pady=(4,0))
+        self.list.bind('<Button-1>',lambda e:(self.list.focus_set(),self.pick(int(self.list.canvasy(e.y))//ROW)))
+        self.list.bind('<Up>',lambda e:self.pick(self.index-1))
+        self.list.bind('<Down>',lambda e:self.pick(self.index+1))
+        self.list.bind('<Configure>',lambda e:self.draw_list())
+        self.list.bind('<MouseWheel>',lambda e:self.list.yview()!=(0.0,1.0) and self.list.yview_scroll(-2 if e.delta>0 else 2,'units'))
+        self.thumbs={}
+
+    def thumb(self,name):
+        if name not in self.thumbs:
+            raw=self.app.records.assets.source(name)
+            self.thumbs[name]=ImageTk.PhotoImage(portraits.fit(raw,(44,40)),master=self.list) if raw is not None else None
+        return self.thumbs[name]
+
+    def draw_list(self):
+        c=self.list
+        t=c.tone
+        c.delete('all')
+        width=c.winfo_width()-2
+        if width<20:return
+        height=len(self.jobs)*ROW
+        c.configure(scrollregion=(0,0,width,max(height,c.winfo_height()-2)))
+        for i,(n,k) in enumerate(self.jobs):
+            y=i*ROW
+            here=i==self.index
+            fg,muted=t.fg,t.muted
+            x=10
+            if self.pop:
+                if here:fg,muted=BLACK,BROWN
+                c.create_rectangle(0,y,width,y+ROW-7,fill=(CREAM if self.app.dark.get() else ORANGE) if here else self.raised.bg,width=0)
+                c.create_rectangle(0,y,8,y+ROW-7,fill=PINK if self.app.dark.get() else '#d95f92',width=0)
+                x=18
+                middle=y+(ROW-7)//2
+            elif self.night:
+                c.create_rectangle(1,y+1,width-1,y+ROW-8,outline=t.accent if here else t.line)
+                middle=y+(ROW-7)//2
+            else:
+                c.create_rectangle(0,y,width,y+(3 if here else 1),fill=RED if here else t.line,width=0)
+                photo=None if k=='disc_set' else self.thumb(n)
+                if photo:c.create_image(0,y+10,image=photo,anchor='nw')
+                x=54 if photo else 0
+                if here:fg=self.warm
+                middle=y+30
+            title=n if k=='disc_set' else ck.display(n)
+            edited=(n,k) in self.sheets and self.sheets[n,k].dirty
+            for text,dy,color,size in ((title,-9,fg,-14),(field_title(k)+(' •' if edited else ''),10,muted,-13)):
+                font=(SANS,size,'bold italic' if self.pop and dy<0 else 'bold')
+                item=c.create_text(x,middle+dy,text=text,anchor='w',fill=color,font=font)
+                while text and c.bbox(item)[2]>width-6:
+                    text=text[:-1]
+                    c.itemconfigure(item,text=text.rstrip()+'…')
+
+    def pick(self,i):
+        if 0<=i<len(self.jobs) and i!=self.index:
+            self.show(i)
+            self.list.focus_set()
+        return 'break'
+
+    def reveal(self):
+        """Scroll the list to the current flag."""
+        height=self.list.winfo_height()
+        top=self.list.canvasy(0)
+        y=self.index*ROW
+        if y<top or y+ROW>top+height:self.list.yview_moveto(max(0,y-height//2)/max(1,len(self.jobs)*ROW))
+
+    # Screenshot
+
+    def screenshot(self,parent):
+        t=parent.tone
+        foot=self.frame(parent,t)
+        foot.pack(side='bottom',fill='x',pady=(6,0))
+        self.choice=self.push(foot,'picture','',self.choose_picture)
+        self.choice.configure(padx=8)
+        self.choice.pack(side='left')
+        self.opener=self.push(foot,'open image','Open',self.open_image)
+        self.opener.configure(padx=8)
+        self.opener.pack(side='right')
+        self.pictures=tk.Menu(foot,tearoff=0,font=(SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
+        self.image=c=tk.Canvas(parent,width=1,height=1,bg=t.field,highlightthickness=0,bd=0)
+        c.tone=t
+        c.pack(fill='both',expand=True)
+        c.bind('<Configure>',self.defer_preview)
+        c.bind('<Button-1>',self.grab)
+        c.bind('<B1-Motion>',self.drag)
+        c.bind('<ButtonRelease-1>',self.release)
+        c.bind('<MouseWheel>',lambda e:self.zoomed and c.yview_scroll(-1 if e.delta>0 else 1,'units'))
+
+    def choose_picture(self):
+        self.pictures.tk_popup(self.choice.winfo_rootx(),self.choice.winfo_rooty()-self.pictures.winfo_reqheight())
+
+    def look_at(self,i):
+        self.shown=i
+        self.zoomed=False
+        if self.paths:self.choice.configure(text=picture_title(self.paths[i])+(' ▾' if len(self.paths)>1 else ''))
+        self.preview()
+
+    def defer_preview(self,event):
+        if self.preview_job is not None:self.win.after_cancel(self.preview_job)
+        self.preview_job=self.win.after(100,self.preview)
+
+    def preview(self,at=None):
+        """Draw the screenshot to fit, or at full size around a point given as fractions."""
+        if self.preview_job is not None:
+            self.win.after_cancel(self.preview_job)
+            self.preview_job=None
+        c=self.image
+        c.delete('all')
+        width,height=c.winfo_width(),c.winfo_height()
+        try:
+            if not self.paths:raise OSError
+            path=self.paths[self.shown]
+            if path!=self.source:
+                with Image.open(path) as src:self.original=src.convert('RGB')
+                self.source=path
+        except OSError:
+            self.source=None
+            c.configure(cursor='',scrollregion=(0,0,width,height))
+            c.create_text(width//2,height//2,text='No screenshot was saved' if not self.paths else 'The screenshot could not be opened',width=max(40,width-24),
+                          fill=c.tone.fg,font=(SANS,-14,'bold'),justify='center')
+            return
+        im=self.original
+        self.scale=min(1,width/im.width,height/im.height)
+        if self.zoomed and self.scale<1:
+            c.configure(cursor='fleur',scrollregion=(0,0,max(width,im.width),max(height,im.height)))
+        else:
+            self.zoomed=False
+            im=im.resize((max(1,round(im.width*self.scale)),max(1,round(im.height*self.scale))),Image.Resampling.LANCZOS)
+            c.configure(cursor='plus' if self.scale<1 else '',scrollregion=(0,0,width,height))
+        self.pic=ImageTk.PhotoImage(im,master=c)
+        # Line the top up with the values beside it.
+        self.left=max(0,(width-im.width)//2)
+        c.create_image(self.left,0,image=self.pic,anchor='nw')
+        if at:
+            c.xview_moveto((at[0]*im.width-width/2)/max(width,im.width))
+            c.yview_moveto((at[1]*im.height-height/2)/max(height,im.height))
+        elif not self.zoomed:
+            c.xview_moveto(0)
+            c.yview_moveto(0)
+
+    def grab(self,event):
+        self.start=event.x,event.y
+        self.image.scan_mark(event.x,event.y)
+
+    def drag(self,event):
+        if self.zoomed:self.image.scan_dragto(event.x,event.y,1)
+
+    def release(self,event):
+        """A click zooms in on that spot, or back out. A drag only moves the picture."""
+        if self.source is None or abs(event.x-self.start[0])+abs(event.y-self.start[1])>4:return
+        self.zoomed=not self.zoomed
+        im=self.original
+        self.preview((min(1,max(0,(event.x-self.left)/(im.width*self.scale))),min(1,event.y/(im.height*self.scale))) if self.zoomed else None)
+
+    def open_image(self):
+        if self.paths:open_path(self.paths[self.shown])
+
+    # Values
+
+    def values(self,parent):
+        t=self.tone=parent.tone
+        top=self.inner(parent)
+        self.toggle_json=self.push(top,'json','Edit as JSON',self.switch)
+        self.toggle_json.configure(padx=8,pady=2,font=(SANS,-12,'bold'))
+        self.toggle_json.pack(side='right',anchor='n')
+        if self.night:self.heading(top,'Values')
+        self.who=tk.Label(top if not self.night else parent,bg=t.bg,fg=t.fg if self.night else t.accent if self.pop else self.warm,font=(SANS,-14,'bold italic' if self.pop else 'bold'),anchor='w',justify='left')
+        self.who.pack(anchor='w',fill='x',pady=(6 if self.night else 2,0))
+        self.top=tk.Label(parent,bg=t.bg,fg=t.fg,anchor='w',justify='left',font=(SANS,-18,'bold italic') if self.pop else (BIG,-26,'bold') if self.night else (BIG,-40,'bold italic'))
+        self.top.pack(anchor='w',fill='x')
+        self.why=self.text(parent,'',True)
+        self.why.configure(font=(SANS,-13,'bold'))
+        self.why.pack(anchor='w',fill='x',pady=(2,8))
+        for words in (self.who,self.top,self.why):words.bind('<Configure>',lambda e,x=words:self.fit(x,max(80,e.width-4)))
+        self.hold=self.frame(parent,t)
+        self.hold.pack(fill='both',expand=True)
+        self.area=None
+
+    def fill(self,focus=None):
+        """Draw the values again, keeping the scroll position."""
+        at=self.area.canvasy(0) if self.area else 0
+        for child in self.hold.winfo_children():child.destroy()
+        self.inputs=[]
+        self.area=self.raw=None
+        sheet,t=self.sheet,self.tone
+        self.toggle_json.configure(text=('View as JSON' if self.key=='build' else 'Edit as JSON') if sheet.json is None else 'Show values')
+        if sheet.json is not None:
+            name=next((x for x in sheet.lines if x.group=='rename'),None)
+            if name:
+                row=self.inner(self.hold)
+                self.name_part(row,name).pack(side='left',padx=(0,8))
+                self.value_part(row,name).pack(side='left',fill='x',expand=True,pady=(0,6))
+            self.names=[]
+            self.raw=tk.Text(self.hold,width=1,height=1,wrap='word',undo=True,padx=8,pady=6,**{**self.plain(t),'font':(MONO,-13)})
+            self.scroller(self.hold,self.raw)
+            self.raw.pack(fill='both',expand=True)
+            self.raw.insert('1.0',sheet.json)
+            self.raw.edit_reset()
+            self.raw.bind('<KeyRelease>',lambda e:self.typed_json())
+            if self.key=='build':self.raw.configure(state='disabled')
+            return
+        c=self.area=tk.Canvas(self.hold,width=1,height=1,bg=t.bg,highlightthickness=0,bd=0,yscrollincrement=1)
+        self.scroller(self.hold,c)
+        c.pack(fill='both',expand=True)
+        form=self.form=self.frame(c,t)
+        item=c.create_window(0,0,window=form,anchor='nw')
+        c.bind('<Configure>',lambda e:(c.itemconfigure(item,width=e.width),self.wrap(e.width)))
+        self.names=[]
+        form.bind('<Configure>',lambda e:c.configure(scrollregion=(0,0,1,max(form.winfo_reqheight(),1))))
+        cover=not self.pop and not self.night and self.key!='build'
+        bad=sheet.flagged if cover else []
+        rest=[x for x in sheet.lines if x not in bad]
+        self.at=0
+        for line in bad:self.correction(line,len(bad)==1)
+        if bad and rest:
+            self.push(form,'fold',('Hide' if sheet.unfolded else 'Show')+f' the other {len(rest)} value{"s" if len(rest)>1 else ""} '+('▴' if sheet.unfolded else '▾'),self.unfold).grid(
+                row=self.at,column=0,columnspan=3,sticky='w',pady=(8,6))
+            self.at+=1
+        if not bad or sheet.unfolded:self.table(rest)
+        for i in range(3):form.columnconfigure(i,weight=1 if i==0 or self.key=='build' else 0,uniform='build' if i and self.key=='build' else '')
+        self.wrap(self.hold.winfo_width())
+        self.bind_wheel(form)
+        c.bind('<MouseWheel>',self.wheel)
+        form.update_idletasks()
+        c.configure(scrollregion=(0,0,1,max(form.winfo_reqheight(),1)))
+        c.yview_moveto(at/max(1,form.winfo_reqheight()))
+        widget=next((x for line,x in self.inputs if line is focus),None)
+        if widget:self.see(widget)
+
+    def fit(self,words,width):
+        if int(str(words.cget('wraplength')))!=width:words.configure(wraplength=width)
+
+    def wrap(self,width):
+        """Fit names, and the columns of a new build, to the space there is."""
+        for words,share in self.names:
+            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else max(80,width-(170 if self.night else 105)))
+
+    def see(self,widget):
+        """Focus an input and scroll it into view."""
+        widget.focus_set()
+        if isinstance(widget,tk.Entry):widget.selection_range(0,'end');widget.icursor('end')
+        c=self.area
+        y=widget.winfo_rooty()-self.form.winfo_rooty()
+        top,height=c.canvasy(0),c.winfo_height()
+        if y<top or y+widget.winfo_reqheight()+8>top+height:c.yview_moveto(max(0,y-height//3)/max(1,self.form.winfo_reqheight()))
+
+    def wheel(self,event):
+        if self.area and self.area.yview()!=(0.0,1.0):self.area.yview_scroll(-60 if event.delta>0 else 60,'units')
+
+    def plain(self,t):
+        return {k:v for k,v in self.field(t).items() if not k.startswith('disabled')}
+
+    def unfold(self):
+        self.sheet.unfolded=not self.sheet.unfolded
+        self.fill()
+
+    def table(self,lines):
+        """Rows of values. Ones that passed every check stay locked until clicked."""
+        t,form=self.tone,self.form
+        build=self.key=='build'
+        both=self.night or build
+        if any(not x.long for x in lines) and both:
+            for i,title in enumerate(('Saved','New') if build else ('Scan','Save as'),1):
+                tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else (SANS,-12,'bold')).grid(row=self.at,column=i,sticky='w',padx=(8,0))
+            self.at+=1
+        group=None
+        for i,line in enumerate(lines):
+            if line.group!=group and line.group in GROUPS:
+                tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,font=(MONO,-14) if self.night else (SANS,-13,'bold italic' if self.pop else 'bold')
+                         ).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+                self.at+=1
+            group=line.group
+            if line.long:self.paragraph(line)
+            elif build:self.change(line)
+            else:self.entry_row(line,both)
+            if not build and (i+1==len(lines) or lines[i+1].group!=group):self.adder(group)
+        # A build being added to has no lines to follow in an empty group.
+        if self.key=='details' and not build:
+            for name in ('stats','skins'):
+                if (name!='skins' or self.sheet.unlocks) and not any(x.group==name for x in self.sheet.lines):self.adder(name)
+
+    def adder(self,group):
+        if not self.sheet.room(group):return
+        def add():
+            line=self.sheet.blank(group)
+            self.fill(line)
+        b=self.push(self.form,'add '+group,'+ Add a '+('skin' if group=='skins' else 'stat'),add)
+        b.configure(pady=1,padx=8,font=(SANS,-12,'bold'))
+        b.grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(3,2))
+        self.at+=1
+
+    def color(self,line):
+        return self.bad if line.flagged else self.tone.fg
+
+    def change(self,line):
+        """One value of a refreshed build. These are only shown."""
+        t=self.tone
+        for i,(text,color) in enumerate(((line.title,self.color(line)),(line.old,t.muted),(line.value,self.color(line)))):
+            words=tk.Label(self.form,text=text,bg=t.bg,fg=color,font=(SANS,-13,'bold'),anchor='w',justify='left')
+            words.grid(row=self.at,column=i,sticky='nw',padx=(8 if i else 0,0),pady=2)
+            self.names.append((words,True))
+        self.at+=1
+
+    def entry_row(self,line,both):
+        t=self.tone
+        if line.group in ('name','rename'):
+            # A long name takes the whole row. The scanned column would leave it no room.
+            row=self.frame(self.form,t)
+            row.grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=2)
+            self.name_part(row,line).pack(side='left')
+            self.value_part(row,line).pack(side='left' if line.open else 'right',fill='x',expand=line.open,padx=(8,0))
+            self.at+=1
+            return
+        name=self.name_part(self.form,line)
+        name.grid(row=self.at,column=0,sticky='w',pady=2)
+        if isinstance(name,tk.Label):self.names.append((name,False))
+        if both:
+            tk.Label(self.form,text='—' if not line.scanned or line.added else line.scanned.capitalize() if line.group=='skins' else line.scanned,bg=t.bg,
+                     fg=self.bad if line.flagged else t.muted,font=(MONO,-14)).grid(row=self.at,column=1,sticky='w',padx=(8,0))
+        self.value_part(self.form,line).grid(row=self.at,column=2 if both else 1,columnspan=1 if both else 2,sticky='ew' if line.open else 'w',padx=(8,0),pady=2)
+        self.at+=1
+
+    def name_part(self,parent,line,size=-14):
+        """A line's name, or the menu or box that changes it."""
+        t=self.tone
+        if line.group=='skins' and line.open:
+            entry,edge=self.box(parent,line,'name',16,-13)
+            return edge
+        if line.open and line.choices and not line.fixed:
+            b=tk.Menubutton(parent,text=(line.title or 'Choose a stat')+' ▾',relief='flat',bd=0,padx=6,pady=3,cursor='hand2',bg=t.line,fg=self.bad if line.flagged and self.pop else t.fg,
+                activebackground=t.accent,activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,takefocus=1,font=(SANS,-13,'bold'),anchor='w')
+            menu=tk.Menu(b,tearoff=0,font=(SANS,-13),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
+            for name in line.choices:menu.add_command(label=label(name),command=lambda n=name:self.rename(line,b,n))
+            menu.add_separator()
+            menu.add_command(label='Remove this row',command=lambda:self.remove(line))
+            b.configure(menu=menu)
+            b.menu=menu
+            return b
+        return tk.Label(parent,text=line.title,bg=t.bg,fg=self.color(line),font=(SANS,size,'bold'),anchor='w',justify='left')
+
+    def rename(self,line,button,name):
+        line.name=name
+        button.configure(text=line.title+' ▾')
+        self.draw_list()
+
+    def remove(self,line):
+        self.sheet.remove(line)
+        self.fill()
+        self.draw_list()
+
+    def value_part(self,parent,line,size=-15,width=8):
+        t=self.tone
+        if line.group=='skins':
+            if not line.open:return self.locked(parent,line)
+            def flip():
+                line.value='locked' if line.value=='owned' else 'owned'
+                b.configure(text=line.value.capitalize())
+                self.draw_list()
+            b=tk.Button(parent,text=line.value.capitalize(),command=flip,relief='flat',bd=0,padx=8,pady=3,cursor='hand2',bg=t.line,fg=t.fg,activebackground=t.accent,
+                activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS,-13,'bold'))
+            return b
+        if not line.open:return self.locked(parent,line)
+        entry,edge=self.box(parent,line,'value',width,size)
+        self.inputs.append((line,entry))
+        return edge
+
+    def box(self,parent,line,part,width,size):
+        """A bordered text box tied to a line's name or value."""
+        t=self.tone
+        edge=tk.Frame(parent,bg=(PINK if self.pop and t.bg==BLACK else self.bad if not self.night else t.accent) if line.flagged else t.line)
+        var=tk.StringVar(edge,getattr(line,part))
+        def typed(*a):
+            before=self.sheet.dirty
+            setattr(line,part,var.get())
+            if self.sheet.dirty!=before:self.draw_list()
+        var.trace_add('write',typed)
+        entry=tk.Entry(edge,textvariable=var,width=width,**{**self.plain(t),'font':(MONO,size)})
+        entry.var=var
+        entry.configure(highlightthickness=0)
+        inside=2 if line.flagged else 1
+        entry.pack(fill='x',padx=inside,pady=inside,ipady=3)
+        self.outline(entry,edge,t)
+        return entry,edge
+
+    def locked(self,parent,line):
+        """A value that opens for editing when clicked."""
+        t=self.tone
+        text=line.value.capitalize() if line.group=='skins' else line.value or '—'
+        def unlock():
+            line.open=True
+            self.fill(line)
+        return tk.Button(parent,text=text,command=unlock,relief='flat',bd=0,padx=4,pady=2,cursor='hand2',bg=t.bg,fg=t.fg,activebackground=t.line,activeforeground=t.fg,
+                         highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS if line.group in ('name','skins') or line.long else MONO,-14 if not line.long else -13,'bold' if line.group in ('name','skins') or line.long else 'normal'),
+                         anchor='w',justify='left')
+
+    def paragraph(self,line,named=True):
+        """A long text, such as an effect, across the full width."""
+        t=self.tone
+        if named:
+            tk.Label(self.form,text=line.title,bg=t.bg,fg=self.color(line),font=(SANS,-14,'bold')).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+            self.at+=1
+        if line.open:
+            edge=tk.Frame(self.form,bg=self.bad if line.flagged else t.line)
+            box=tk.Text(edge,width=1,height=6 if line.name=='2_piece' else 9,wrap='word',padx=8,pady=6,**{**self.plain(t),'font':(SANS,-13,'bold')})
+            box.configure(highlightthickness=0)
+            box.insert('1.0',line.value)
+            box.edit_modified(False)
+            def typed(event):
+                if not box.edit_modified():return
+                line.value=box.get('1.0','end-1c')
+                box.edit_modified(False)
+                self.draw_list()
+            box.bind('<<Modified>>',typed)
+            # Tab moves on, as in the other boxes.
+            box.bind('<Tab>',lambda e:(box.tk_focusNext().focus_set(),'break')[1])
+            box.pack(fill='x',padx=2 if line.flagged else 1,pady=2 if line.flagged else 1)
+            self.outline(box,edge,t)
+            self.inputs.append((line,box))
+            edge.grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(0,6))
+        else:
+            b=self.locked(self.form,line)
+            b.grid(row=self.at,column=0,columnspan=3,sticky='ew')
+            b.bind('<Configure>',lambda e:b.configure(wraplength=max(80,e.width-14)))
+        self.at+=1
+
+    def correction(self,line,alone):
+        """Cover Story's flagged value: what was scanned, crossed out, over the correction."""
+        t=self.tone
+        if line.long:return self.paragraph(line,not alone)
+        block=self.frame(self.form,t)
+        block.grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(4,6))
+        self.at+=1
+        head=self.inner(block)
+        if not alone or line.choices or line.group=='skins':self.name_part(head,line).pack(side='left')
+        if line.scanned and not line.added:
+            old=tk.Label(head if not alone else block,text=line.scanned,bg=t.bg,fg=t.muted,font=(BIG,-22 if not alone else -38,'bold italic overstrike'))
+            if alone:
+                self.text(block,'Scanned',True).pack(anchor='w')
+                old.pack(anchor='w')
+            else:old.pack(side='right')
+        if alone:self.text(block,'Correct to',True).pack(anchor='w',pady=(4,0))
+        if line.group=='skins':return self.value_part(block,line).pack(anchor='w',pady=(2,0))
+        var=tk.StringVar(block,line.value)
+        def typed(*a):
+            before=self.sheet.dirty
+            line.value=var.get()
+            if self.sheet.dirty!=before:self.draw_list()
+        var.trace_add('write',typed)
+        entry=tk.Entry(block,textvariable=var,width=1,**{**self.plain(t),'bg':t.bg,'font':(BIG,-46 if alone else -26,'bold italic')})
+        entry.var=var
+        entry.configure(highlightthickness=0)
+        entry.pack(fill='x')
+        under=tk.Frame(block,bg=t.fg,height=4 if alone else 2)
+        under.pack(fill='x')
+        entry.bind('<FocusIn>',lambda e:under.configure(bg=RED))
+        entry.bind('<FocusOut>',lambda e:under.configure(bg=t.fg))
+        self.inputs.append((line,entry))
+
+    # JSON
+
+    def dump(self,value):
+        return json.dumps(value,indent=2,ensure_ascii=False)
+
+    def typed_json(self):
+        self.sheet.json=self.raw.get('1.0','end-1c')
+        self.draw_list()
+
+    def switch(self):
+        """Swap between the values and the same item as JSON, keeping the edits."""
+        sheet=self.sheet
+        if sheet.json is None:
+            sheet.json=self.dump(sheet.merged())
+            sheet.began_json=sheet.json
+        else:
+            if sheet.json!=sheet.began_json:
+                try:sheet.replace(json.loads(sheet.json))
+                except ValueError as exc:
+                    messagebox.showerror('Could not read the JSON',str(exc),parent=self.win)
+                    return
+            sheet.json=sheet.began_json=None
+        self.fill()
+        self.draw_list()
+
+    # The queue
+
     def close(self):
+        """Return to the dashboard. Edits that were not saved are lost, so ask first."""
+        edited=[job for job in self.sheets if self.sheets[job].dirty]
+        if edited:
+            n,k=edited[0]
+            what=self.job_title(n,k) if len(edited)==1 else f'{len(edited)} items'
+            if not messagebox.askyesno('Unsaved changes',f'Leave without saving your changes to {what}?',parent=self.win):return
         self.app.status.set(f'{len(self.session.queue())} items still flagged. Changes saved.')
         if self.preview_job is not None:self.win.after_cancel(self.preview_job)
         self.win.destroy()
@@ -73,144 +662,82 @@ class Editor:
         self.app.layout.show()
         self.app.meta.set(f'{len(self.session.queue())} items for review')
         if self.app.paused:self.app.pause_status()
+
     def reload(self):
         self.jobs=self.session.queue()
+        self.sheets={job:sheet for job,sheet in self.sheets.items() if job in self.jobs}
         if not self.jobs:
             self.close()
             messagebox.showinfo('Review','All flags resolved. JSON saved.')
             return
-        self.list.delete(0,'end')
-        for n,k in self.jobs:self.list.insert('end',self.job_title(n,k))
         self.show(min(self.index,len(self.jobs)-1))
+
     def job_title(self,n,k):
-        title=n if k=='disc_set' else ck.display(n)
-        field='Disc '+str(w.SLOTS.index(k)) if k in w.SLOTS and k!='engine' else 'W-Engine' if k=='engine' else k.replace('_',' ').title()
-        return f'{title}  /  {field}'
-    def pick(self,event):
-        if self.list.curselection():self.show(self.list.curselection()[0])
+        return f'{n if k=="disc_set" else ck.display(n)}, {field_title(k)}'
+
     def skip(self):
         if self.index+1==len(self.jobs):self.close()
         else:self.show(self.index+1)
-    def defer_preview(self,event):
-        if self.preview_job is not None:self.win.after_cancel(self.preview_job)
-        self.preview_job=self.win.after(100,self.preview)
 
-    def preview(self,*args):
-        if self.preview_job is not None:
-            self.win.after_cancel(self.preview_job)
-            self.preview_job=None
-        if not self.paths:return
-        path=self.paths[max(0,self.choice.current())]
-        if path!=self.source:
-            with Image.open(path) as src:
-                self.original=src.convert('RGB')
-            self.source=path
-        im=self.original.copy()
-        im.thumbnail((max(20,self.image.winfo_width()-6),max(20,self.image.winfo_height()-6)))
-        self.pic=ImageTk.PhotoImage(im)
-        self.image.configure(image=self.pic,text='')
-    def open_image(self):
-        if self.paths:open_path(self.paths[max(0,self.choice.current())])
     def show(self,i):
         self.index=i
-        self.list.selection_clear(0,'end');self.list.selection_set(i);self.list.see(i)
-        n,k=self.jobs[i]; self.name=n; self.key=k
-        self.top.configure(text=f'   {i+1:02} / {len(self.jobs):02}    {self.job_title(n,k)}')
-        screens.icon(self.app,n,self.top)
+        self.name,self.key=n,k=self.jobs[i]
+        if (n,k) not in self.sheets:
+            note=self.session.notes.get(n,{}).get(k,{})
+            self.sheets[n,k]=Sheet(n,k,self.session.get(n,k),note.get('reason') or '',self.session.data['characters'].get(n) if k=='build' else None)
+        sheet=self.sheet=self.sheets[n,k]
+        self.count.configure(text=f'{i+1} of {len(self.jobs)}')
+        if self.night:self.count_title.configure(text=f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
+        for b in (self.missing,self.discard,self.skipper,self.count):b.pack_forget()
+        if k in w.SLOTS:self.missing.pack(side='left',padx=(0,8))
+        if 'build' in self.session.notes.get(n,{}):self.discard.pack(side='left',padx=(0,8))
+        self.skipper.pack(side='left',padx=(0,8))
+        self.count.pack(side='left',padx=4)
+        self.who.configure(text=self.job_title(n,k))
+        headline=sheet.headline()
+        self.top.configure(text=headline if self.pop or self.night else headline.upper())
+        self.why.configure(text=sheet.reason())
         self.paths=self.session.images(n,k)
-        self.choice.configure(values=[p.name for p in self.paths])
-        if self.paths:self.choice.current(0);self.preview()
-        else:self.choice.set('');self.image.configure(image='',text='No screenshot available')
-        self.discard.configure(state='normal' if 'build' in self.session.notes.get(n,{}) else 'disabled')
-        self.missing.configure(state='normal' if k in w.SLOTS else 'disabled')
-        for child in self.middle.winfo_children():child.destroy()
-        label(self.middle,screens.heading(self.app,2,"Correction"),"Band.TLabel").pack(fill="x",padx=4,pady=(0,6))
-        value=self.session.get(n,k)
-        note=self.session.notes.get(n,{}).get(k,{})
-        reason=note.get('reason') or ', '.join(value.get('unread_fields',[])) or 'Check the values against your build.'
-        self.reason.configure(text=reason)
-        self.rename=None
-        if n.startswith('card_') and k=='details':
-            label(self.middle,'Character name').pack(anchor='w')
-            self.rename=ttk.Entry(self.middle);self.rename.pack(fill='x')
-        tabs=self.tabs=ttk.Notebook(self.middle);tabs.pack(fill='both',expand=True)
-        self.fields={}
-        if k!='build':
-            tab=ttk.Frame(tabs);tabs.add(tab,text='Edit fields')
-            cv=tk.Canvas(tab,highlightthickness=0,bg=self.app.bg,width=320)
-            scroll=ttk.Scrollbar(tab,command=cv.yview)
-            scroll.pack(side='right',fill='y');cv.pack(fill='both',expand=True)
-            cv.configure(yscrollcommand=scroll.set)
-            form=ttk.Frame(cv,padding=10)
-            window=cv.create_window(0,0,window=form,anchor='nw')
-            cv.bind('<Configure>',lambda e:cv.itemconfigure(window,width=e.width))
-            form.bind('<Configure>',lambda e:cv.configure(scrollregion=cv.bbox('all')))
-            self.form(form,value)
-        raw=ttk.Frame(tabs);tabs.add(raw,text='Build preview' if k=='build' else 'Paste / edit JSON')
-        self.raw=tk.Text(raw,width=40,height=12,wrap='word',font=('Consolas',10),undo=True)
-        self.raw.pack(fill='both',expand=True)
-        self.raw.insert('1.0',json.dumps(value,indent=2,ensure_ascii=False))
-        if k=='build':self.raw.configure(state='disabled')
-    def form(self,f,v):
-        def field(key,title,val,lines=1):
-            label(f,title,'Detail.TLabel').pack(anchor='w',pady=(5,2))
-            t=tk.Text(f,height=lines,width=22,wrap='word',font=('Segoe UI',10),relief='solid',borderwidth=1,padx=4,pady=3)
-            t.pack(fill='x');t.insert('1.0','' if val is None else str(val))
-            self.fields[key]=t
-        if self.key=='disc_set':
-            field('2_piece','Two-piece effect',v.get('2_piece'),3)
-            field('4_piece','Four-piece effect',v.get('4_piece'),7)
-        elif self.key=='details':
-            field('level','Level',v.get('level'))
-            if any(k in v for k in collection.FIELDS) or any(k in self.reason.cget('text') for k in collection.FIELDS):
-                field('mindscapes','Mindscapes (0–6)',v.get('mindscapes'))
-                field('potential_vision','Potential Vision (0–6, blank if absent)',v.get('potential_vision'))
-                field('skins','Skins · one name = owned or locked per line','\n'.join(f'{n} = {state}' for n,state in v.get('skins',{}).items()),5)
-            for g in ('stats','skills'):
-                label(f,g.title()+'   •   one name = value per line').pack(anchor='w',pady=(8,0))
-                field(g,'Add any missing rows here','\n'.join(f"{k} = {x if x is not None else ''}" for k,x in v[g].items()),max(6,len(v[g])+1))
-        else:
-            engine=self.key=='engine'
-            field('name','W-Engine' if engine else 'Disc set',v.get('name'))
-            field('level','Level',v.get('level'))
-            label(f,'One stat per line, e.g. DEF = 30 or CRIT Rate = 4.9%',wraplength=330).pack(anchor='w',pady=7)
-            for key in ['base_stats','advanced_stats' if engine else 'random_stats']:
-                field(key,key.replace('_',' ').title(),'\n'.join(f"{x['name']} = {x['value']}{'%' if x['percent'] else ''}" for x in v.get(key,[]) or []),4 if key=='random_stats' else 1)
-            if engine:field('effect','Engine effect',v.get('effect'),5)
+        self.pictures.delete(0,'end')
+        for j,path in enumerate(self.paths):self.pictures.add_command(label=picture_title(path)+(f' (agent {path.parent.name})' if k=='disc_set' else ''),command=lambda j=j:self.look_at(j))
+        if len(self.paths)>1:self.choice.configure(state='normal',cursor='hand2')
+        else:self.choice.configure(state='disabled',cursor='')
+        for b,side in ((self.choice,'left'),(self.opener,'right')):b.pack(side=side) if self.paths else b.pack_forget()
+        self.look_at(0)
+        self.draw_list()
+        self.reveal()
+        self.area=None
+        self.fill(next((x for x in sheet.lines if x.flagged and not x.long and x.group!='skins'),None) if k!='build' else None)
+
+    # Saving
+
     def read(self):
-        if self.key=='build' or self.tabs.index('current')==1:return json.loads(self.raw.get('1.0','end'))
-        result={}
-        for k,t in self.fields.items():
-            text=t.get('1.0','end').strip()
-            if k in ('level','mindscapes','potential_vision'):
-                if k!='potential_vision' or text:result[k]=int(text)
-            elif k=='skins':
-                result[k]={}
-                for line in text.splitlines():
-                    if not line.strip():continue
-                    title,sep,state=line.rpartition('=')
-                    collection.add_skin(result[k],title,state.strip().lower())
-            elif k in ('skills','stats','base_stats','random_stats','advanced_stats'):
-                values=[]
-                for line in text.splitlines():
-                    if not line.strip():continue
-                    name,eq,v=line.partition('=')
-                    if not eq or not name.strip():raise ValueError('Use name = value, one per line.')
-                    values.append(dict(name=name.strip(),value=number(v.strip().rstrip('%')),percent=v.strip().endswith('%')))
-                result[k]={ck.key(x['name']):x['value'] for x in values} if k in ('stats','skills') else values
-            else:result[k]=text
-        return result
+        if self.key=='build':return self.sheet.value
+        return json.loads(self.sheet.json) if self.sheet.json is not None else self.sheet.read()
+
     def discard_build(self):
         if messagebox.askyesno('Keep old build','Discard the pending build and keep the previous character record?',parent=self.win):
             self.session.notes.pop(self.name,None)
             self.session.save()
+            self.sheets={job:sheet for job,sheet in self.sheets.items() if job[0]!=self.name}
             self.reload()
+
     def mark_missing(self):
         if messagebox.askyesno('Confirm','Mark this equipment slot as empty?',parent=self.win):self.submit(True)
+
     def submit(self,missing=False):
+        name,key=self.name,self.key
         try:
             val={'status':'missing'} if missing else self.read()
-            self.session.apply(self.name,self.key,val,self.rename.get() if self.rename else None)
+            new=self.sheet.newname if not missing else None
+            if self.sheet.newname=='':raise ValueError('Enter the agent\'s name.')
+            self.session.apply(name,key,val,new)
         except Exception as exc:
-            messagebox.showerror('Could not save',str(exc),parent=self.win);return
+            messagebox.showerror('Could not save',str(exc),parent=self.win)
+            return
+        del self.sheets[name,key]
+        # The agent may have just been given its real name. Keep edits to its other flags.
+        if new:self.sheets={(ck.key(new) if n==name else n,k):sheet for (n,k),sheet in self.sheets.items()}
+        # Saving can change what an agent's new build holds.
+        self.sheets.pop((ck.key(new) if new else name,'build'),None)
         self.reload()

@@ -18,7 +18,7 @@ WIDTH=1120
 THREADS=tuple(map(str,range(1,17)))
 SECTIONS=('Appearance','Scanning','Account','Folders','Help and data')
 
-class SettingsView(Page):
+class SettingsView(Page,controls.Kit):
     title='Settings'
     key='settings'
 
@@ -154,30 +154,6 @@ class SettingsView(Page):
 
     # Pieces
 
-    def frame(self,parent,tone,**options):
-        frame=tk.Frame(parent,bg=tone.bg,**options)
-        frame.tone=tone
-        return frame
-
-    def rule(self,parent):
-        tk.Frame(parent,bg=parent.tone.line,height=1).pack(fill='x')
-
-    def heading(self,parent,text):
-        font=(MONO,-15) if self.night else (SANS,-16,'bold italic')
-        first=not parent.winfo_children()
-        tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.accent,font=font).pack(anchor='w',pady=(0 if first else 8,0))
-
-    def text(self,parent,text='',small=False,**options):
-        return tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.muted if small else parent.tone.fg,justify='left',anchor='w',
-                        font=(SANS,-12 if small else -14,'bold'),**options)
-
-    def push(self,parent,key,text,command):
-        t=parent.tone
-        b=self.focusable[key]=tk.Button(parent,text=text,command=command,relief='flat',bd=0,padx=12,pady=4,cursor='hand2',bg=t.line,fg=t.fg,
-            activebackground=t.accent,activeforeground=t.ink,disabledforeground=t.muted,highlightthickness=2,highlightbackground=t.bg,highlightcolor=t.fg,
-            font=(SANS,-13,'bold italic' if self.pop else 'bold'))
-        return b
-
     def row(self,parent,title,note='',last=False):
         """A setting's name on the left. Returns its line, for the control on the right, and its title."""
         line=self.frame(parent,parent.tone)
@@ -247,12 +223,6 @@ class SettingsView(Page):
             tk.Frame(parent,bg='#8a5a2b',height=6).pack(fill='x')
         elif not self.night:self.frame(parent,t,height=12).pack()
 
-    def outline(self,widget,edge,tone):
-        """Show keyboard focus on the frame around a widget that cannot show its own."""
-        rest=edge.cget('bg')
-        widget.bind('<FocusIn>',lambda e:edge.configure(bg=tone.fg),add='+')
-        widget.bind('<FocusOut>',lambda e:edge.configure(bg=rest),add='+')
-
     def look(self,parent):
         self.toggle(parent,'dark','Dark mode',self.dark,self.apply)
         self.toggle(parent,'art','Dashboard artwork',self.art,self.apply)
@@ -274,10 +244,6 @@ class SettingsView(Page):
         """Holds the thread count's note, which outlives a redraw."""
         if not hasattr(self,'thread_note'):self.thread_note=Note(self.win)
         return self.thread_note.text
-
-    def field(self,t):
-        return dict(relief='flat',bd=0,bg=t.field,fg=t.fg,insertbackground=t.fg,disabledbackground=t.bg,disabledforeground=t.muted,
-                    highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,font=(MONO,-15))
 
     def step(self,by):
         value=self.threads.get().strip()
@@ -417,10 +383,6 @@ class SettingsView(Page):
         self.scroll.set(first,last)
         if float(first)<=0 and float(last)>=1:self.scroll.pack_forget()
         elif not self.scroll.winfo_manager():self.scroll.pack(before=self.canvas,side='right',fill='y')
-
-    def bind_wheel(self,widget):
-        widget.bind('<MouseWheel>',self.wheel)
-        for child in widget.winfo_children():self.bind_wheel(child)
 
     def wheel(self,event):
         if self.canvas.yview()!=(0.0,1.0):self.canvas.yview_scroll(-1 if event.delta>0 else 1,'units')

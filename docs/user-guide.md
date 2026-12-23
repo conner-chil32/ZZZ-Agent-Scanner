@@ -35,13 +35,16 @@ If you edit an agent that is still waiting for an update, the scanner skips its 
 
 ## Manual review
 
-Review opens after a scan if anything is flagged. Select an item on the left and compare it with its screenshot. **Save & next** saves only the tab you are viewing, and leaving the editor discards unsaved edits.
+Review opens after a scan if anything is flagged. Pick a flag on the left and compare the values with the screenshot. The values that need checking are highlighted and ready to edit.
 
-- **Edit fields**: enter one stat per line. For agents use `hp = 25682` or `crit_rate = 14.6`. For equipment use `DEF = 30` or `DEF = 4.8%`. For skins use `Full outfit name = owned` or `= locked`.
-- **Paste / edit JSON**: replace the displayed section, keeping its field names.
-- **Mark missing**: confirm that a slot is empty.
-- **Keep flagged**: skip the item for now. **Finish later** closes the editor and keeps pending items.
-- **Build preview**: resolve the agent's other flags first, then save the whole build. **Keep old build** discards the update.
+- **Correct a value**: type over it. Values that passed every check are locked until you click them. In Cover Story, click **Show the other values** first.
+- **Fix a stat's name**: open its menu to choose the right stat, or to remove the row. Use **Add a stat** or **Add a skin** for one the scan missed. Include the `%` on equipment stats that have one, so `ATK 3%` is not saved as `ATK 3`.
+- **Look closer**: click the screenshot to zoom in, drag to move around, and click again to zoom out. If there are several screenshots, the button below lists them. **Open** shows the file in your image viewer.
+- **Save and next**: save this item and move on. Edits you have not saved are kept, and marked with a dot, while you look at other flags. Leaving review asks before discarding them.
+- **Skip**: leave the item flagged for now. **Finish later** closes review and keeps the remaining flags.
+- **Slot is empty**: confirm that nothing is equipped there.
+- **Edit as JSON**: edit the item as text, keeping its field names. Your edits carry over when you switch back.
+- **New build**: compares an incomplete refresh with the saved build, with changes highlighted. Resolve the agent's other flags first, then save to replace it, or click **Keep old build** to discard the update.
 
 A `card_N` name means the agent could not be identified. Enter the correct name when editing its details. Leave Potential Vision blank if the agent does not have it, and use 0 for `0/6`.
 

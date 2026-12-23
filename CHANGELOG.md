@@ -8,6 +8,8 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
 - Random Play shows your agents as tapes on a shelf. Its cassette reels now turn only while text is being read.
 - Settings open in the main window instead of a second one, with a new layout for each style. Each change saves straight away.
+- Redesigned Manual review in all three styles. It says what went wrong in plain words, highlights the values to check and leaves the rest locked until you click them.
+- In Manual review, click a screenshot to zoom in, choose stats from a menu, and look at other flags without losing unsaved edits. A refreshed build is now shown beside the saved one.
 - Every page has the same links at the top. They are off in Manual review, so you cannot lose an edit by accident.
 - Settings shows when your HoYoLAB login last worked.
 - Edit your UID and region directly in Settings.
