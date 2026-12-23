@@ -92,7 +92,7 @@ def stage_files():
                 target=dest/f.relative_to(SRC/name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(f,target)
-    for name in ['disc_drive_lookup.json','hanger.png','lock.png','str.png','night.jpg','night.png','pop.jpg','pop.png','soldier.jpg','soldier.png']:
+    for name in ['disc_drive_lookup.json','icon.png','hanger.png','lock.png','str.png','night.jpg','night.png','pop.jpg','pop.png','soldier.jpg','soldier.png']:
         shutil.copy2(SRC/name,internal)
     for name in ['w_engine_lookup.json','Catalog-README.txt']:
         shutil.copy2(SRC/name,APP)
@@ -146,7 +146,7 @@ def main():
         raise SystemExit('Use a Windows or Linux x64 build machine.')
     os.chdir(BASE)
     run(sys.executable,'-m','PyInstaller','--clean','--noconfirm','--onedir','--windowed',
-        '--noupx','--name',NAME,'--collect-all','playwright','--hidden-import','PIL._tkinter_finder','--paths',SRC,SRC/'launch.py')
+        '--noupx','--name',NAME,'--icon',SRC/'icon.ico','--collect-all','playwright','--hidden-import','PIL._tkinter_finder','--paths',SRC,SRC/'launch.py')
     LICENSES.mkdir()
     stage_ocr()
     stage_files()

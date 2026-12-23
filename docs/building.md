@@ -37,6 +37,7 @@ Before creating the archive, the builder runs the packaged app with `--self-test
 `build.py` refers to these by path, so moving them means changing it too:
 
 - `src/launch.py`, the entry point
+- `src/icon.ico` for the program and installer, and `src/icon.png` for its windows
 - the asset folders and images directly under `src/`
 - `src/w_engine_lookup.json`, `src/disc_drive_lookup.json` and `src/Catalog-README.txt`
 - `Read-Me.txt`, `Notices.txt` and `tools/`

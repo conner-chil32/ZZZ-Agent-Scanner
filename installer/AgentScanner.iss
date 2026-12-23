@@ -22,6 +22,7 @@ MinVersion=10.0
 SourceDir=..
 OutputDir=installer\output
 OutputBaseFilename=AgentScanner-{#AppVersion}-Windows-x64-Setup
+SetupIconFile=src\icon.ico
 UninstallDisplayIcon={app}\AgentScanner.exe
 Compression=lzma2/fast
 LZMANumBlockThreads=4

@@ -18,7 +18,7 @@ from agent_scanner.scanning.scan_time import ScanTime
 from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, screens, theme, windowbar
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.timing_window import Breakdown
-from agent_scanner.ui.widgets import btn, label, open_path
+from agent_scanner.ui.widgets import btn, label, open_path, set_icon
 from agent_scanner.ui.worktree import WorkTree
 
 BG='#eff3f7'
@@ -37,6 +37,7 @@ class App:
         self.last_frame=None
         self.meter=None
         self.breakdown=None
+        set_icon(root)
         root.title(f'Agent Scanner  /  {VERSION}')
         root.geometry('1270x750');root.minsize(790,610+windowbar.HEIGHT)
         root.configure(bg=BG)
