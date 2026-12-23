@@ -3,8 +3,9 @@ import tkinter as tk
 from tkinter import ttk
 
 from agent_scanner.ui import portraits, problem_report, timing
+from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, RED, SANS
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PLAIN, RED, SANS
 from agent_scanner.ui.scan_bar import BAR, ScanBar
 
 BIG='Barlow Condensed'
@@ -45,7 +46,7 @@ class ActivityView(Page):
         self.board.stop()
         super().close(restore)
 
-class Board(ScanBar):
+class Board(OliveActivity,ScanBar):
     def __init__(self,app,canvas):
         super().__init__(app,canvas)
         self.job=self.beat=None
@@ -57,6 +58,12 @@ class Board(ScanBar):
         self.areas=[]
         self.list=(0,0,0,0)
         self.fits=1
+        # Olive Drab's table and graph: sort column, rows in order, headings, and where the bars are.
+        self.sort=(None,False)
+        self.order=[]
+        self.heads=[]
+        self.bars=[]
+        self.plot=(0,0,0,0)
         self.source=self.data=None
         self.log=LogView(app.log,canvas,state='disabled',relief='flat',wrap='word',width=10,height=3,padx=0,pady=0,highlightthickness=0,yscrollcommand=self.log_moved)
         self.log_scroll=ttk.Scrollbar(canvas,command=self.scroll_log)
@@ -70,6 +77,7 @@ class Board(ScanBar):
         for key in ('<MouseWheel>','<KeyRelease>','<ButtonRelease-1>'):self.log.bind(key,lambda e:self.c.after_idle(self.left_log),add='+')
         canvas.bind('<Configure>',self.refresh)
         canvas.bind('<Motion>',lambda e:self.point(e.x,e.y))
+        canvas.bind('<Button-1>',self.press)
         canvas.bind('<Leave>',lambda e:self.point(-1,-1))
         canvas.bind('<MouseWheel>',self.wheel)
         self.traces=[(v,v.trace_add('write',self.refresh)) for v in (app.status,app.meta,app.elapsed,app.remaining,app.mode,app.option)]
@@ -107,11 +115,13 @@ class Board(ScanBar):
         a=self.a
         self.start()
         self.areas=[]
+        self.heads=[]
+        self.bars=[]
         self.active=a.layout.active
         self.read_state()
         self.follow()
         self.read_timing()
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.night}[a.design]()
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive}[a.design]()
         self.scan_bar()
         self.finish()
 
@@ -217,8 +227,7 @@ class Board(ScanBar):
         d=self.data
         foot=y+h-12
         if not d or not (d.rows if self.by=='agent' else d.steps):
-            self.text(x,y+34,'Finding agents…' if self.live else 'No timing for this scan',17,ink,width=w)
-            if not self.live:self.text(x,y+60,'Run a scan to see where the time goes.' if d is None else 'The last run ended too soon to measure.',13,muted,width=w)
+            self.no_timing(x,y,w,ink,muted)
             return
         if self.by=='agent':
             xx=x
@@ -289,6 +298,10 @@ class Board(ScanBar):
         self.box(x,y+self.fits*size,w,1,rule)
         self.text(x,foot,self.detail(rows),12,muted,width=w)
 
+    def no_timing(self,x,y,w,ink=None,muted=None):
+        self.text(x,y+34,'Finding agents…' if self.live else 'No timing for this scan',17,ink,width=w)
+        if not self.live:self.text(x,y+60,'Run a scan to see where the time goes.' if self.data is None else 'The last run ended too soon to measure.',13,muted or self.muted,width=w)
+
     def detail(self,rows):
         d=self.data
         if self.over is not None and self.over<len(rows):
@@ -312,7 +325,7 @@ class Board(ScanBar):
             self.button(key,right,y,width-6,26,title,fn,size=12)
 
     def show_log(self,x,y,w,h,bg,fg):
-        self.log.configure(bg=bg,fg=fg,font=(MONO,-13),insertbackground=fg,selectbackground=self.accent,selectforeground=self.bg)
+        self.log.configure(bg=bg,fg=fg,font=(PLAIN if self.plain else MONO,-13),insertbackground=fg,selectbackground=self.accent,selectforeground=self.bg)
         self.log.place(x=x,y=y,width=w-20,height=h)
         self.used.add('log')
         first,last=self.log.yview()
@@ -345,6 +358,8 @@ class Board(ScanBar):
     def point(self,x,y):
         left,_,width,_=self.list
         over=next((i for top,bottom,i in self.areas if top<=y<bottom),None) if left-6<=x<=left+width else None
+        if over is None and self.by=='agent':over=self.bar_at(x,y)
+        self.c.configure(cursor='hand2' if any(a<=x<a+w and b<=y<b+h for a,b,w,h,_ in self.heads) else '')
         if over!=self.over:
             self.over=over
             self.refresh()
