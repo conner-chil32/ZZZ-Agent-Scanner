@@ -348,5 +348,5 @@ class Build:
                 txt(px,py,'W' if not j else str(j),18,ac,F,30,'mm')
             if j and not pop:
                 box(a-55,b-46,32,24,ac,4);txt(a-39,b-34,f'{j:02}',14,BLACK,M,30,'mm')
-        d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+        if not share:d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
         return im

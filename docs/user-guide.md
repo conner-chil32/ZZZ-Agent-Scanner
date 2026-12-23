@@ -49,7 +49,7 @@ Click an agent to open their build. Click the stats area for full stats and skil
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
 
-Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the current dashboard style. The picture leaves out the buttons and never includes your UID.
+Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
 **Scan setup** opens the modes, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
 
