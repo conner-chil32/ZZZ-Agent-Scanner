@@ -134,4 +134,13 @@ Never commit exports, captures or browser profiles.
 
 ## Credits and notices
 
-Game names and artwork belong to their respective owners. See [Notices.txt](Notices.txt) for third-party components, and check asset permissions before redistributing a build. Past changes are in the [changelog](CHANGELOG.md).
+Agent Scanner is a free, non-commercial fan project. Please don't sell it or use it commercially.
+
+> © All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.
+
+Zenless Zone Zero names, artwork and game text belong to miHoYo / HoYoverse. Artwork and reference data were gathered from:
+
+- [Zenless Zone Zero Wiki](https://zenless-zone-zero.fandom.com/) on Fandom, and its contributors
+- [Prydwen Institute](https://www.prydwen.gg/zenless/)
+
+Neither site is affiliated with this project. See [Notices.txt](Notices.txt) for third-party software. Past changes are in the [changelog](CHANGELOG.md).

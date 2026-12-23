@@ -1,2 +1,7 @@
 AgentScanner 4.26 uses Python, Tcl/Tk, Pillow, NumPy, SciPy, Playwright, Chromium, Node.js and Tesseract. See accompanying notices, runtime files and build-versions.txt. English recognition data comes from tesseract-ocr-eng.
-Artwork, game names and fonts retain their original ownership. Check permission to redistribute the assets and review third-party license and source distribution requirements before public release. This is an unofficial tool.
+
+Agent Scanner is a free, non-commercial, unofficial fan project. It is not affiliated with or endorsed by miHoYo / HoYoverse.
+© All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Zenless Zone Zero belong to their respective owners.
+Zenless Zone Zero names, artwork and game text belong to miHoYo / HoYoverse. Artwork and reference data were gathered from the Zenless Zone Zero Wiki on Fandom (https://zenless-zone-zero.fandom.com/) and its contributors, and from Prydwen Institute (https://www.prydwen.gg/zenless/). Neither site is affiliated with this project.
+
+Fonts retain their original ownership. Check permission to redistribute the assets and review third-party license and source distribution requirements before public release.
