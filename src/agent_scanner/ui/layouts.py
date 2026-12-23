@@ -45,12 +45,26 @@ class Layout:
         self.entry=tk.Entry(c,textvariable=self.search,relief='flat',font=(SANS,-14))
         self.search.trace_add('write',self.filter)
         self.entry.bind('<Escape>',lambda e:self.search.set(''))
+        # In self.buttons, so draw() hides it whenever a style does not place it.
+        self.buttons['limit']=self.limit_box=tk.Frame(c)
+        self.limit=tk.Entry(self.limit_box,textvariable=app.option,relief='flat',bd=0,highlightthickness=0,justify='center',font=(SANS,-14))
+        self.limit.pack(fill='both',expand=True,padx=2,pady=2)
+        self.limit_all=tk.Label(self.limit_box,text='All',bd=0,font=(SANS,-14),cursor='xterm')
+        self.limit_all.bind('<Button-1>',lambda e:self.limit.focus_set())
+        self.limit.bind('<Escape>',lambda e:app.option.set(''))
+        self.limit.bind('<Return>',lambda e:c.focus_set())
+        self.limit_focus=False
+        def focus(on):
+            self.limit_focus=on
+            self.refresh()
+        self.limit.bind('<FocusIn>',lambda e:focus(True))
+        self.limit.bind('<FocusOut>',lambda e:focus(False))
         c.bind('<Configure>',lambda e:self.refresh(75))
         c.bind('<Button-1>',self.click)
         c.bind('<Motion>',self.hover)
         c.bind('<Leave>',lambda e:self.preview(None))
         c.bind('<MouseWheel>',lambda e:self.flip(-1 if e.delta>0 else 1))
-        for v in (app.status,app.meta,app.elapsed,app.remaining,app.mode):
+        for v in (app.status,app.meta,app.elapsed,app.remaining,app.mode,app.option):
             v.trace_add('write',self.refresh)
         self.resize=None
         self.modes=tk.Menu(c,tearoff=0,font=(SANS,-14))
@@ -106,6 +120,7 @@ class Layout:
 
     def show(self):
         a=self.a
+        if a.settings_view:a.settings_view.close(False)
         a.split.pack_forget()
         a.banner.pack_forget()
         self.visible=True
@@ -240,10 +255,23 @@ class Layout:
             self.button('stop',x+120,y,115,44,'Stop safely',a.cancel_run,self.line,self.fg,
                         str(a.cancel.cget('state'))!='disabled')
         else:
-            ready=a.mode.get()!=2 or self.checked>0
+            ready=self.checked>0 if a.mode.get()==2 else a.mode.get()!=0 or a.limit_valid()
             self.button('run',x,y,112,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
                         (ORANGE if pop else self.accent) if ready else self.line,BLACK if pop else self.bg,ready)
             self.button('stop',x+120,y,115,44,'Scan setup',a.show_setup)
+
+    def agent_limit(self,x,y,color=None):
+        """How many agents a new scan covers. Shares its value with scan setup."""
+        a=self.a
+        edge=self.muted if a.limit_valid() else RED
+        self.text(x+38,y+6,'Agent limit',12,color or self.muted,anchor='center')
+        self.limit_box.configure(bg=self.fg if self.limit_focus and edge!=RED else edge)
+        self.limit.configure(bg=self.bg,fg=self.fg,insertbackground=self.fg)
+        self.limit_all.configure(bg=self.bg,fg=self.muted)
+        if a.option.get() or self.limit_focus:self.limit_all.place_forget()
+        else:self.limit_all.place(relx=.5,rely=.5,anchor='center')
+        self.limit_box.place(x=x,y=y+16,width=76,height=28)
+        self.used.add('limit')
 
     def review(self,x,y,w,h,pop=False):
         a=self.a
@@ -379,7 +407,11 @@ class Layout:
         self.text(x+12,h-72,'Elapsed  '+self.a.elapsed.get(),16,self.fg,MONO)
         self.text(x+12,h-38,'Left     '+self.a.remaining.get(),16,self.fg,MONO)
         self.transport(w-258,h-71)
-        if w-x>580:self.text(x+232,h-54,self.status,14,self.muted,width=w-x-502)
+        extra=0
+        if self.limited:
+            extra=86
+            self.agent_limit(w-342,h-71)
+        if w-x>580+extra:self.text(x+232,h-54,self.status,14,self.muted,width=w-x-502-extra)
         else:self.text(20,h-21,self.status,12,self.muted,width=left)
 
     def cover(self):
@@ -408,7 +440,8 @@ class Layout:
         self.review(w-212,h-153,177,42)
         self.buttons['review'].configure(bg=BLACK,highlightbackground=BLACK,disabledforeground=WHITE)
         self.box(20,h-79,w-40,3,self.fg)
-        self.text(20,h-41,'ELAPSED '+self.a.elapsed.get()+'    /    LEFT '+self.a.remaining.get(),16,self.fg,MONO,w-301)
+        self.text(20,h-41,'ELAPSED '+self.a.elapsed.get()+'    /    LEFT '+self.a.remaining.get(),16,self.fg,MONO,w-301-(86 if self.limited else 0))
+        if self.limited:self.agent_limit(w-341,h-61)
         self.transport(w-255,h-61)
 
     def pop(self):
@@ -439,8 +472,15 @@ class Layout:
         self.player.rotate()
         self.player.run()
         self.meter(w-tape+26,y+59,tape-150,'#514948',ORANGE)
-        self.text(38,y+139,'Elapsed '+self.a.elapsed.get()+'   /   Left '+self.a.remaining.get(),14,CREAM,MONO,w-502)
-        self.text(38,y+167,self.status,14,CREAM,width=w-502)
+        room=w-502
+        times='Elapsed '+self.a.elapsed.get()
+        if self.limited:
+            room-=86
+            self.agent_limit(w-545,y+131,CREAM)
+        # Nothing is left to time between scans, so a narrow window can drop it.
+        if not self.limited or room>290:times+='   /   Left '+self.a.remaining.get()
+        self.text(38,y+139,times,14,CREAM,MONO,room)
+        self.text(38,y+167,self.status,14,CREAM,width=room)
         self.review(w-459,y+131,175,44,True)
         self.transport(w-274,y+131,True)
         xx=int(w*.62)
@@ -471,6 +511,9 @@ class Layout:
         self.status=a.status.get()
         self.checked=sum(v.get() for v in a.checks.values())
         if a.mode.get()==2 and a.checks and not self.checked and not a.running:self.status='Check the agents you want to update'
+        # Only a new scan has a limit, and it cannot change once the scan starts.
+        self.limited=a.mode.get()==0 and not a.running
+        if self.limited and not a.limit_valid():self.status='Enter a whole number above 0, or leave the limit blank'
         self.names=list(dict.fromkeys([*a.worktree.states,*(n for g,n in a.worktree.cache if g=='characters')]))
         queue=a.worktree.queue
         self.flags=len(queue)

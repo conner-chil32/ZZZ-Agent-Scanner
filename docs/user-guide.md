@@ -21,7 +21,7 @@ For installation, see the [README](../README.md). For the W-Engine catalog, see 
 
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
-Pick a mode from the button at the top of the dashboard, then press the start button. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
+Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
 
 **Scan setup** has the same modes, plus the agent limit, file or folder, and OCR threads. There, in **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
 
@@ -64,6 +64,8 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 | Red | Failed |
 
 ## Settings
+
+**Settings** opens in the main window. Changes apply and save straight away. Press Escape or the back button to return.
 
 - **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.

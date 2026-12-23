@@ -15,8 +15,9 @@ from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA,
 from agent_scanner.scanning import agent_workflow as w, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, clear_data, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, screens, theme, windowbar
 from agent_scanner.ui.review_editor import Editor
+from agent_scanner.ui.settings_view import SettingsView
 from agent_scanner.ui.timing_window import Breakdown
 from agent_scanner.ui.widgets import btn, label, open_path, set_icon
 from agent_scanner.ui.worktree import WorkTree
@@ -29,6 +30,7 @@ class App:
     def __init__(self,root):
         self.root=root
         self.editor=None
+        self.settings_view=None
         self.cover_index=0
         self.prefs=preferences.load()
         self.output=str(SCANS)
@@ -181,6 +183,7 @@ class App:
         root.after(100,self.poll)
         root.after(screens.INTERVAL,lambda:screens.cycle(self))
     def show_setup(self,name=None):
+        if self.settings_view:self.settings_view.close(False)
         self.layout.hide()
         self.details_open=False
         self.setup_actions()
@@ -231,102 +234,8 @@ class App:
             messagebox.showerror('W-Engine Catalog',str(exc))
 
     def settings(self):
-        win=tk.Toplevel(self.root)
-        win.title('Settings')
-        win.transient(self.root)
-        win.resizable(False,False)
-        panel=ttk.Frame(win,padding=20)
-        panel.pack(fill='both',expand=True)
-        choice=tk.StringVar(value=self.design)
-        dark=tk.BooleanVar(value=self.dark.get())
-        art=tk.BooleanVar(value=self.artwork)
-        tree=tk.BooleanVar(value=self.tree_visible)
-        hidden=tk.BooleanVar(value=self.hidden.get())
-        threads=tk.StringVar(value=self.threads.get())
-        label(panel,'Dashboard style','Title.TLabel').pack(anchor='w')
-        for name,(asset,_,_,_) in theme.DESIGNS.items():
-            row=ttk.Frame(panel)
-            row.pack(fill='x',pady=3)
-            ttk.Radiobutton(row,text=name,value=name,variable=choice).pack(side='left')
-            thumb=self.images.get(asset)
-            if thumb:
-                tile=ttk.Label(row,image=thumb,cursor='hand2')
-                tile.pack(side='right',padx=(18,0))
-                tile.bind('<Button-1>',lambda e,n=name:choice.set(n))
-        options=ttk.Frame(panel)
-        options.pack(fill='x',pady=10)
-        for j,(name,var) in enumerate([('Dark mode',dark),('Dashboard artwork',art),('Work tree in setup',tree)]):
-            ttk.Checkbutton(options,text=name,variable=var).grid(row=j//2,column=j%2,sticky='w',padx=(0,20),pady=3)
-        folder=tk.StringVar(value=str(self.worktree.assets.folder))
-        files=ttk.Frame(panel)
-        files.pack(fill='x',pady=4)
-        def choose():
-            new=filedialog.askdirectory(parent=win,initialdir=folder.get(),title='Character portrait folder')
-            if new:folder.set(new)
-        btn(files,'Portrait folder…',choose).pack(side='left')
-        btn(files,'Reset',lambda:folder.set(str(portraits.DEFAULT))).pack(side='right')
-        ttk.Entry(files,textvariable=folder,state='readonly',width=20).pack(side='left',fill='x',expand=True,padx=6)
-        ttk.Separator(panel).pack(fill='x',pady=5)
-        label(panel,'Scanner','Title.TLabel').pack(anchor='w')
-        line=ttk.Frame(panel)
-        line.pack(fill='x',pady=6)
-        state='disabled' if self.running else 'normal'
-        ttk.Checkbutton(line,text='Background browser',variable=hidden,state=state).pack(side='left')
-        ttk.Spinbox(line,from_=1,to=16,width=5,textvariable=threads,state=state).pack(side='right')
-        label(line,'OCR threads').pack(side='right',padx=8)
-        def account():
-            account_dialog.ask(self,win)
-            win.grab_set()
-        def report():
-            win.destroy()
-            problem_report.show(self)
-        more=ttk.Frame(panel)
-        more.pack(fill='x',pady=(0,6))
-        account_button=btn(more,'HoYoLAB account…',account)
-        account_button.pack(side='left')
-        def sign_out():
-            win.destroy()
-            clear_data.show(self)
-        sign_out_button=btn(more,'Sign out…',sign_out)
-        sign_out_button.pack(side='left',padx=8)
-        btn(more,'Report a problem…',report).pack(side='right')
-        if self.running:
-            account_button.configure(state='disabled')
-            sign_out_button.configure(state='disabled')
-            label(panel,'Scanner options unlock after the scan.','Small.TLabel').pack(anchor='w')
-        def save():
-            if state=='normal':
-                value=threads.get().strip()
-                if value not in map(str,range(1,17)):
-                    messagebox.showerror('OCR threads','Enter a whole number from 1 to 16.',parent=win)
-                    return
-                self.threads.set(value)
-                self.hidden.set(hidden.get())
-            if Path(folder.get())!=self.worktree.assets.folder:
-                self.worktree.assets.refresh(folder.get())
-                self.layout.zoom.clear()
-                for b in self.buttons:screens.icon(self,b.character_key,b)
-            self.design=choice.get()
-            self.dark.set(dark.get())
-            self.artwork=art.get()
-            if tree.get()!=self.tree_visible:self.toggle_tree()
-            win.destroy()
-            theme.apply(self)
-            if self.layout.visible:self.layout.refresh()
-            self.root.update_idletasks()
-            self.save_settings()
-        actions=ttk.Frame(panel)
-        actions.pack(fill='x',pady=(14,0))
-        btn(actions,'Save settings',save,True).pack(side='right')
-        btn(actions,'W-Engine Catalog',self.open_catalog).pack(side='left',padx=(0,8))
-        btn(actions,'Cancel',win.destroy).pack(side='right',padx=8)
-        win.bind('<Escape>',lambda e:win.destroy())
-        win.update_idletasks()
-        x=self.root.winfo_rootx()+(self.root.winfo_width()-win.winfo_reqwidth())//2
-        y=self.root.winfo_rooty()+(self.root.winfo_height()-win.winfo_reqheight())//2
-        win.geometry(f'+{max(0,x)}+{max(0,y)}')
-        win.grab_set()
-        win.focus_set()
+        if self.settings_view or self.editor:return
+        SettingsView(self)
 
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
@@ -418,10 +327,13 @@ class App:
             self.split.add(self.worktree.frame,before=self.body,width=self.tree_width,minsize=260,stretch='never')
         self.tree_visible=not self.tree_visible
         self.tree_button.configure(text='Hide tree' if self.tree_visible else 'Show tree')
+    def limit_valid(self):
+        raw=self.option.get().strip()
+        return not raw or (raw.isdecimal() and len(raw)<9 and int(raw)>0)
     def describe_limit(self,*args):
         if self.mode.get()!=0:return
         raw=self.option.get().strip()
-        valid=not raw or (raw.isdecimal() and len(raw)<9 and int(raw)>0)
+        valid=self.limit_valid()
         if not valid:
             msg='Enter a positive whole number or leave the limit blank.'
         else:
@@ -650,7 +562,9 @@ class App:
 
     def review(self):
         if self.running and not self.paused:return
-        if self.session and self.session.queue():Editor(self)
+        if self.session and self.session.queue():
+            if self.settings_view:self.settings_view.close()
+            Editor(self)
         else:messagebox.showinfo('Review','No pending flags. Use Manual review to load another JSON file.')
     def line(self,msg):
         self.log.configure(state='normal')
@@ -678,6 +592,7 @@ class App:
         self.details_open=False
         self.setup_actions()
         if not on:self.update_count()
+        if self.settings_view:self.settings_view.lock()
     def begin(self):
         if self.closing or self.running:return
         m=self.mode.get()

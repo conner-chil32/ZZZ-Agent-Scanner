@@ -46,7 +46,13 @@ def check():
         with Image.open(disc_catalog.icon(key)) as im:im.verify()
     if '--core-only' in sys.argv and not FROZEN:return
     lettering.register()
-    check_window(desktop.App)
+    def main_window(root):
+        app=desktop.App(root)
+        root.update()
+        app.settings()
+        root.update()
+        app.layout.show()
+    check_window(main_window)
     command=[sys.executable] if FROZEN else [sys.executable,str(ROOT/'launch.py')]
     subprocess.run(command+['--self-test','--catalog-test'],check=True,timeout=60)
     with sync_playwright() as p:

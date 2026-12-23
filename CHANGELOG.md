@@ -2,6 +2,12 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
+## Unreleased
+
+- Settings open in the main window instead of a second one, and each change saves straight away.
+- Edit your UID and region directly in Settings.
+- Set the agent limit for a new scan from the dashboard, in all three styles.
+
 ## 0.10.0
 
 - Save a build card as a PNG or JPEG picture from the build viewer, with every Drive Disc substat.
