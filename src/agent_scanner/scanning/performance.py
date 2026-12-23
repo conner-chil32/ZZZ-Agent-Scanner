@@ -21,6 +21,7 @@ class Meter:
         self.end=None
         self.category=OTHER
         self.workers=0
+        self.last_read=None
         self.retry=0
         self.rows=[]
         self.add_row('Roster detection')
@@ -65,9 +66,16 @@ class Meter:
         finally:
             with self.lock:
                 self.charge()
-                if label==OCR and task:self.workers-=1
+                if label==OCR and task:
+                    self.workers-=1
+                    self.last_read=time.monotonic()
                 if label=='Retry':self.retry-=1
                 elif foreground:self.category=prev
+
+    def reading(self,grace=.25):
+        """True during OCR. The grace period bridges the gaps between back-to-back reads."""
+        if self.end is not None:return False
+        return self.workers>0 or (self.last_read is not None and time.monotonic()-self.last_read<grace)
 
     def finish(self):
         with self.lock:

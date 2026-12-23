@@ -4,6 +4,9 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 0.10.1
 
+- Redesigned the dashboard in all three styles. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
+- Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
+- Random Play shows your agents as tapes on a shelf. Its cassette reels now turn only while text is being read.
 - Settings open in the main window instead of a second one, and each change saves straight away.
 - Edit your UID and region directly in Settings.
 - Set the agent limit for a new scan from the dashboard, in all three styles.

@@ -23,7 +23,7 @@ The first time you enter your UID and region, a browser opens your agent list. I
 
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
-Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh, or click **Select all**. While you are searching or filtering, the button becomes **Select shown** and leaves the other agents as they were. To refresh just one, open their build and click **Update**.
+Pick a mode in the bar along the bottom of the dashboard, then press the start button beside it. For a **New scan**, you can type an **Agent limit** in the same bar to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh, or click **Select all**. While you are searching or filtering, the button becomes **Select shown** and leaves the other agents as they were. To refresh just one, open their build and click **Update**.
 
 ### Pause, stop and close
 
@@ -55,7 +55,7 @@ The dashboard opens with your last scan. Click **Scans** at the top to:
 
 If any agents are flagged, click **Flagged** by the search box to list only those.
 
-Click an agent to open their build. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
+Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
 
@@ -63,13 +63,15 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 
 Click **Activity** to see the full log, the latest capture and scan timing. You can pause or stop a scan there too. Escape goes back.
 
-Each agent shows a status, as a word or a colored dot:
+While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn while text is being read and stop when it is not.
+
+Agent statuses are shown as words or colors. Random Play marks agents that need review in pink. Cover Story leaves out **Saved**.
 
 | Status | Meaning |
 | --- | --- |
 | Saved (green) | Complete |
 | Live | Scanning now |
-| Wait (gray) | Not scanned yet |
+| Waiting (gray) | Not scanned yet |
 | Review (red) | Something needs checking. Open the build and click **Review** to go to that agent's flags. |
 | Failed (red) | Could not be scanned |
 
