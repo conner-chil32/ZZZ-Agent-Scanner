@@ -26,7 +26,7 @@ class Meter:
         self.add_row('Roster detection')
 
     def add_row(self,name):
-        self.row={'name':name,'seconds':Counter(),'calls':Counter(),'overlap':Counter()}
+        self.row={'name':name,'seconds':Counter(),'calls':Counter(),'overlap':Counter(),'retried':Counter()}
         self.rows.append(self.row)
 
     def charge(self):
@@ -40,7 +40,10 @@ class Meter:
             aux['ocr_active_seconds']+=dt
             aux['ocr_summed_seconds']+=dt*self.workers
             if self.category not in (OCR,JOIN):aux['ocr_concurrent_with_other_work_seconds']+=dt
-        if self.retry:aux['retry_seconds']+=dt
+        if self.retry:
+            aux['retry_seconds']+=dt
+            # The part of each category's seconds that went on second attempts.
+            self.row['retried'][self.category]+=dt
 
     def phase(self,name,rename=False):
         with self.lock:
@@ -81,7 +84,7 @@ class Meter:
             records=[]
             for row in self.rows:
                 seconds.update(row['seconds']);calls.update(row['calls']);extra.update(row['overlap'])
-                records.append(dict(name=row['name'],elapsed=sum(row['seconds'].values()),seconds=dict(row['seconds']),calls=dict(row['calls']),overlap=dict(row['overlap'])))
+                records.append(dict(name=row['name'],elapsed=sum(row['seconds'].values()),seconds=dict(row['seconds']),calls=dict(row['calls']),overlap=dict(row['overlap']),retried=dict(row['retried'])))
             total=self.last-self.start
             return dict(mode=self.mode,elapsed=total,seconds=dict(seconds),calls=dict(calls),overlap=dict(extra),
                         percent={k:v*100/total if total else 0 for k,v in seconds.items()},phases=records)

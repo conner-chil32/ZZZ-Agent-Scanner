@@ -16,22 +16,25 @@ Save any build as a picture, in the style you choose:
 
 ![Miyabi build card in the Cover Story style, with stats, W-Engine and Drive Disc substats](docs/images/card-cover-story.jpg)
 
-| Random Play | Night Signal |
-| --- | --- |
-| ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) |
+| Random Play | Night Signal | Olive Drab |
+| --- | --- | --- |
+| ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) | ![Evelyn build card in the Olive Drab style](docs/images/card-olive-drab.jpg) |
 
 <details>
-<summary><b>Dashboard and build details</b></summary>
+<summary><b>Dashboard, build details and activity</b></summary>
 
 | | |
 | --- | --- |
 | ![Cover Story dashboard](docs/images/dashboard-cover-story.jpg) | ![Random Play dashboard](docs/images/dashboard-random-play.jpg) |
-| ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) |
-| ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | |
+| ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Olive Drab dashboard](docs/images/dashboard-olive-drab.jpg) |
+| ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) | ![Drive Discs tab of a build in the Olive Drab style](docs/images/drive-discs.jpg) |
+| ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | ![Activity page with a time bar for each agent and the event log](docs/images/activity.jpg) |
 
 </details>
 
-The builds shown are made-up examples.
+The builds and timings shown are examples.
+
+Like one of these styles? The [UI breakdowns](docs/ui-breakdowns/README.md) show how all four are built, with colors, rules and a stylesheet for each.
 
 ## What it captures
 
@@ -46,7 +49,7 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Four modes**: scan the whole roster, retry flagged readings, update selected agents, or review by hand
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
-- **Build viewer**: agent cards with stats, gear and Overclock previews in three styles (Cover Story, Random Play and Night Signal)
+- **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
 - **Shareable cards**: save any build as a picture
 - **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
@@ -77,9 +80,9 @@ Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the
 
 ### Your first scan
 
-1. Enter your UID and region when the app first opens. You can change them later in **Settings**.
+1. Enter your UID and region when the app first opens. A browser opens your agent list: sign in to your own HoYoLAB account if asked. It closes when you are ready to scan. You can change them later in **Settings**.
 2. Choose **New scan**. Enter a small agent limit for a quick test.
-3. Start the scan and sign in to your own HoYoLAB account when asked. Keep the site in English with the roster unfiltered.
+3. Start the scan. If your login has expired, sign in again when asked. Keep the site in English with the roster unfiltered.
 4. Review anything the scanner flagged. Your export is `characters.json` in a new folder inside `scans`.
 
 The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
@@ -132,7 +135,7 @@ Your browser profile, preferences and portrait cache are stored in `%LOCALAPPDAT
 ```text
 build.py                 Portable package builder
 installer/               Windows installer script
-docs/                    User guide and build instructions
+docs/                    User guide, build instructions and UI breakdowns
 tools/                   English OCR data for Windows builds
 src/
   launch.py              Entry point for the app, catalog and self-test

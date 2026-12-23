@@ -1,4 +1,4 @@
-"""Agent detail panels rendered from the current work tree record."""
+"""Agent detail panels rendered from the current saved record."""
 from PIL import Image, ImageDraw, ImageOps
 
 from agent_scanner.gamedata import character_keys as ck
@@ -78,7 +78,7 @@ def card(build):
         for x in range(0,640,22):box(x,44,1,166,'#123149')
         for y in range(44,210,22):box(0,y,640,1,'#123149')
     if cover:
-        icon=build.tree.assets.source(build.name) or fig
+        icon=build.records.assets.source(build.name) or fig
         box(L,44,604,170,paper)
         d.polygon(xy(L,44,168,44,257,214,L,214),red)
         pic(icon,50,44,163,170,True)

@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from agent_scanner import VERSION
 from agent_scanner.paths import FROZEN, STARTUP_LOG
-from agent_scanner.ui.layouts import MODES
+from agent_scanner.ui.scan_bar import MODES
 from agent_scanner.ui.widgets import btn, label
 
 ISSUES='https://github.com/conner-chil32/ZZZ-Agent-Scanner/issues/new'
@@ -43,7 +43,7 @@ def build(app):
     add('OCR threads',app.threads.get()+(f", fast OCR started on {ocr['persistent_started']}" if 'persistent_started' in ocr else ''))
     add('Status',app.status.get())
     if app.clock:add('Progress',f'{app.clock.done} of {app.clock.total}, {app.elapsed.get()} elapsed')
-    queue=app.worktree.queue
+    queue=app.records.queue
     add('Flagged items',len(queue))
     lines+=[f'  {name} / {key}' for name,key in queue[:40]]
     if len(queue)>40:lines.append(f'  and {len(queue)-40} more')

@@ -69,8 +69,7 @@ def portrait(image,position):
         (78,245,941,729),(image.width/1576,image.height/1846)*2))).convert('RGB')
 
 class Store:
-    def __init__(self,tree):
-        self.tree=tree
+    def __init__(self):
         self.folder=DEFAULT
         self.files={}
         self.figures={}
@@ -83,9 +82,6 @@ class Store:
         self.figure.cache_clear()
         self.sources.clear()
         self.custom.clear()
-        self.tree.photos.clear()
-        for group,name in self.tree.cache:
-            if group=='characters':self.tree.decorate(name)
 
     @lru_cache(maxsize=4)
     def figure(self,name):

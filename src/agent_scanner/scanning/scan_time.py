@@ -9,6 +9,14 @@ def duration(seconds):
     minutes,seconds=divmod(rest,60)
     return f'{hours:02}:{minutes:02}:{seconds:02}'
 
+def last_full(folder):
+    """Seconds the most recent full scan took, or None."""
+    try:
+        path=max(Path(folder).glob('last-full-*.seconds'),key=lambda p:p.stat().st_mtime)
+        value=float(path.read_text(encoding='ascii'))
+    except (OSError,ValueError):return None
+    return value if math.isfinite(value) and value>0 else None
+
 class ScanTime:
     def __init__(self,start,full=False):
         self.start=start

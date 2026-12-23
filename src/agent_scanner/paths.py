@@ -20,10 +20,10 @@ STARTUP_LOG = Path.home() / 'AgentScanner-startup.log'
 OCR = ROOT / 'runtime' / 'ocr'
 TESS = OCR / ('tesseract.exe' if os.name == 'nt' else 'tesseract')
 
-def latest_scan():
-    """Most recently saved export, or None. Includes scans made before SCANS existed."""
+def latest_scan(folder=SCANS):
+    """Most recently saved export, or None. Also looks in the default places, past and present."""
     found = []
-    for path in (*SCANS.glob('*/characters.json'), *ROOT.glob('scan-*/characters.json')):
+    for path in (*Path(folder).glob('*/characters.json'), *SCANS.glob('*/characters.json'), *ROOT.glob('scan-*/characters.json')):
         try:
             info = path.stat()
         except OSError:

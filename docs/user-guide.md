@@ -19,11 +19,11 @@ For installation, see the [README](../README.md). For the W-Engine catalog, see 
 | **Update by name** | Refreshes the agents you check. An incomplete result needs your approval before it replaces the saved build. |
 | **Manual review** | Corrects flagged values using saved screenshots, without a browser or OCR. |
 
+The first time you enter your UID and region, a browser opens your agent list. If HoYoLAB asks you to log in, do so there, then click **OK** in the app. The browser closes and the app tells you it is ready to scan. If your login expires later, the next scan asks you to sign in again.
+
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
-Pick a mode from the button at the top of the dashboard, then press the start button. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
-
-**Scan setup** has the same modes, plus the agent limit, file or folder, and OCR threads. There, in **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
+Pick a mode in the bar along the bottom of the dashboard, then press the start button beside it. For a **New scan**, you can type an **Agent limit** in the same bar to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh, or click **Select all**. While you are searching or filtering, the button becomes **Select shown** and leaves the other agents as they were. To refresh just one, open their build and click **Update**.
 
 ### Pause, stop and close
 
@@ -35,41 +35,61 @@ If you edit an agent that is still waiting for an update, the scanner skips its 
 
 ## Manual review
 
-Review opens after a scan if anything is flagged. Select an item on the left and compare it with its screenshot. **Save & next** saves only the tab you are viewing, and leaving the editor discards unsaved edits.
+Review opens after a scan if anything is flagged. Pick a flag from the list and compare the values with the screenshot. The values that need checking are highlighted and ready to edit.
 
-- **Edit fields**: enter one stat per line. For agents use `hp = 25682` or `crit_rate = 14.6`. For equipment use `DEF = 30` or `DEF = 4.8%`. For skins use `Full outfit name = owned` or `= locked`.
-- **Paste / edit JSON**: replace the displayed section, keeping its field names.
-- **Mark missing**: confirm that a slot is empty.
-- **Keep flagged**: skip the item for now. **Finish later** closes the editor and keeps pending items.
-- **Build preview**: resolve the agent's other flags first, then save the whole build. **Keep old build** discards the update.
+- **Correct a value**: type over it. Values that passed every check are locked until you click them. In Cover Story, click **Show the other values** first.
+- **Fix a stat's name**: open its menu to choose the right stat, or to remove the row. Use **Add a stat** or **Add a skin** for one the scan missed. Include the `%` on equipment stats that have one, so `ATK 3%` is not saved as `ATK 3`.
+- **Look closer**: click the screenshot to zoom in, drag to move around, and click again to zoom out. If there are several screenshots, the button beside **Open** lists them. **Open** shows the file in your image viewer.
+- **Save and next**: save this item and move on. Edits you have not saved are kept, and marked with a dot (or **Edited** in Olive Drab), while you look at other flags. Leaving review asks before discarding them.
+- **Skip**: leave the item flagged for now. **Finish later** closes review and keeps the remaining flags.
+- **Slot is empty**: confirm that nothing is equipped there.
+- **Edit as JSON**: edit the item as text, keeping its field names. Your edits carry over when you switch back.
+- **New build**: compares an incomplete refresh with the saved build, with changes highlighted. Resolve the agent's other flags first, then save to replace it, or click **Keep old build** to discard the update.
 
 A `card_N` name means the agent could not be identified. Enter the correct name when editing its details. Leave Potential Vision blank if the agent does not have it, and use 0 for `0/6`.
 
 ## Dashboard and build viewer
 
-Click an agent to open their build. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
+The dashboard opens with your last scan. Click **Scans** at the top to:
+
+- **Open scan**: choose the `characters.json` in a scan's folder.
+- **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
+- **Open scan folder**: see the current scan's files.
+
+If any agents are flagged, click **Flagged** by the search box to list only those.
+
+Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
+
+In Olive Drab, the dashboard is one list. Click a column heading to sort by it, or a group's heading, such as **Saved**, to hide or show its agents.
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
 
-Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
+Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. Olive Drab pictures are always dark. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
 
-**Scan setup** opens the full scan options, activity log and work tree. The work tree is a read-only view of saved data, with status colors:
+Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
-| Color | Status |
+While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn until the scan ends, and stop while it is paused.
+
+Agent statuses are shown as words or colors. Random Play marks agents that need review in pink. Cover Story leaves out **Saved**.
+
+| Status | Meaning |
 | --- | --- |
-| Green | Complete |
-| Blue | Scanning |
-| Gray | Pending |
-| Amber | Review |
-| Red | Failed |
+| Saved (green) | Complete |
+| Live | Scanning now |
+| Waiting (gray) | Not scanned yet |
+| Review (red, or orange in Olive Drab) | Something needs checking. Open the build and click **Review** to go to that agent's flags. |
+| Failed (red, or orange in Olive Drab) | Could not be scanned |
 
 ## Settings
 
-- **Dashboard style**: Cover Story, Random Play or Night Signal, each with light and dark modes and optional artwork.
+**Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
+
+- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
-- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages.
+- **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
-- **Background browser**: scan without a visible window. The app opens one if you need to sign in.
+- **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
+- **Save new scans in**: the folder for new scans. Scans you already have are not moved.
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.
@@ -78,7 +98,7 @@ To add equipment artwork when running from source, put square images named after
 
 ## Files
 
-Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. You can still browse to another file or folder.
+Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Scans** on the dashboard to open a different one, and Settings to save new scans elsewhere.
 
 | File | Purpose |
 | --- | --- |
@@ -103,7 +123,12 @@ With the ZIP or tarball, extract each new version to its own folder and copy you
 
 ## Speed and timing
 
-The estimate appears after the first agent and adjusts as the scan continues. **Timing** shows where the time went, by activity and by agent. Sign-in and manual pauses are excluded.
+The estimate appears after the first agent and adjusts as the scan continues. Sign-in and manual pauses are excluded.
+
+**Activity** shows where the time went. When no scan has run since the app opened, it shows the last timing report saved with the scan on screen.
+
+- **By agent**: a bar for each agent. Point at one to see its numbers. **Retries** is all the time spent on second attempts, and is only shown for scans made with 0.10.1 or later.
+- **By step**: a bar for each kind of work, with the number of times it ran.
 
 In the timing report, only `seconds` and `percent` add up to the total. The `overlap` values describe work that ran at the same time and are already included. To see whether more OCR threads might help, check **Waiting for equipment OCR**.
 

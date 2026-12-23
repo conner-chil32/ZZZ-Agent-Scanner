@@ -2,6 +2,8 @@
 import sys
 import tkinter as tk
 
+from agent_scanner.ui import theme
+
 HEIGHT = 34
 
 class WindowBar:
@@ -61,7 +63,8 @@ class WindowBar:
 
     def edge(self,e):
         r=self.root
-        if e.widget.winfo_toplevel()!=r:return ''
+        # A click can close what it landed on. Tk then gives only the widget's name.
+        if isinstance(e.widget,str) or e.widget.winfo_toplevel()!=r:return ''
         x=e.x_root-r.winfo_rootx()
         y=e.y_root-r.winfo_rooty()
         return ('n' if y<4 else 's' if y>=r.winfo_height()-4 else '')+(
@@ -92,6 +95,7 @@ class WindowBar:
     def theme(self, design, palette):
         self.design=design
         self.bg,_,self.fg,_,self.line,self.accent=palette
+        self.edges=theme.EDGES[bool(self.app.dark.get())]
         self.bar.config(bg=self.bg)
         self.title.config(bg=self.bg)
         self.paint()
@@ -122,6 +126,10 @@ class WindowBar:
         elif self.design=='Random Play':
             if not hot:fill,ink=('#fff1ce' if index else '#ffac49','#19151a')
             pen.rounded_rectangle((10,14,133,88),36,fill)
+        elif self.design=='Olive Drab':
+            if not hot:fill=self.bg
+            pen.rectangle((39,18,107,86),fill,self.edges[1],3)
+            pen.line((39,86,39,18,107,18),self.edges[0],3)
         else:
             if not hot:fill,ink=self.bg,self.accent
             pen.line([(14,38),(14,17),(36,17),(36,20)],ink,4)
@@ -169,6 +177,10 @@ class WindowBar:
             for k in range(9):
                 x=w-82+k*8
                 rect(x,12,x+4,23,(cream,orange,pink)[k//3])
+        elif self.design=='Olive Drab':
+            # A lens beside the name, the way old clients put a logo there.
+            pen.ellipse(coords(14,9,30,25),outline=self.fg,width=8)
+            pen.ellipse(coords(19,14,25,20),fill=self.accent)
         else:
             a=self.accent
             for x in (17,24,31,38,45):
@@ -185,6 +197,7 @@ class WindowBar:
 
         self.strip=ImageTk.PhotoImage(im.resize((w,HEIGHT),Image.Resampling.LANCZOS),master=c)
         c.create_image(0,0,image=self.strip,anchor='nw')
+        if self.design=='Olive Drab':c.create_text(38,17,text='Agent Scanner',anchor='w',fill=self.fg,font=('Tahoma',-13))
 
     def quit(self,event):
         if event.widget.winfo_toplevel()==self.root:

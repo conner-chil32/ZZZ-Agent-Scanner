@@ -33,8 +33,9 @@ class Player:
         return self.ui.visible and self.ui.a.design=='Random Play' and not self.ui.a.closing
 
     def spinning(self):
+        """The reels turn from the start of a scan until it ends, except while it is paused."""
         a=self.ui.a
-        return self.showing() and a.running and not a.paused and not a.stop.is_set()
+        return self.showing() and a.running and not a.signing_in and not a.paused
 
     def press(self,e):
         self.drag=e.x if self.showing() and self.ui.a.artwork and self.size and e.y<self.size[1]-35 else None
@@ -140,4 +141,5 @@ class Player:
             self.angle=(self.angle+min(.1,now-self.last)*2.2)%math.tau
             self.rotate()
         self.last=now
-        if self.transition or self.spinning():self.tick=self.canvas.after(30,self.frame)
+        # Keep checking through a pause, so the reels turn again when the scan resumes.
+        if self.transition or self.ui.a.running:self.tick=self.canvas.after(30,self.frame)

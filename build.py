@@ -84,7 +84,7 @@ def stage_ocr():
 def stage_files():
     # Explicit assets only. No account exports, edited configs, captures or browser profile.
     internal=APP/'_internal'
-    for name in ['agents','fonts','covers','slides','equipment','disc_drives','portraits']:
+    for name in ['agents','fonts','slides','equipment','disc_drives','portraits']:
         dest=internal/name
         dest.mkdir(exist_ok=True)
         for f in (SRC/name).rglob('*'):
@@ -92,7 +92,7 @@ def stage_files():
                 target=dest/f.relative_to(SRC/name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(f,target)
-    for name in ['disc_drive_lookup.json','icon.png','hanger.png','lock.png','str.png','night.jpg','night.png','pop.jpg','pop.png','soldier.jpg','soldier.png']:
+    for name in ['disc_drive_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:
         shutil.copy2(SRC/name,internal)
     for name in ['w_engine_lookup.json','Catalog-README.txt']:
         shutil.copy2(SRC/name,APP)

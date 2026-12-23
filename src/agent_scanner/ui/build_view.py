@@ -1,4 +1,4 @@
-"""Agent build overlay. Only consumes records already in the work tree."""
+"""Agent build overlay. Only consumes records already saved."""
 import colorsys
 import tkinter as tk
 
@@ -11,6 +11,7 @@ from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
 from agent_scanner.ui.formatting import SLOTS, label, describe, display
+from agent_scanner.ui.olive_build import OliveBuild, headline
 from agent_scanner.ui.typography import font, B, M, F
 
 WHITE='#fffaf4'
@@ -53,20 +54,22 @@ def open_build(layout,name):
     if getattr(layout,'build',None):layout.build.close()
     layout.build=Build(layout,name)
 
-class Build:
+class Build(OliveBuild):
     def __init__(self,layout,name):
         self.layout=layout
         self.name=name
         app=layout.a
-        self.tree=app.worktree
+        self.records=app.records
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
-        self.figure=self.tree.assets.figure(name) or self.tree.assets.source(name)
+        # Olive Drab draws its own window. See olive_build.
+        self.olive=app.design=='Olive Drab'
+        self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
         self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
-        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#ff364b'
-        self.bg='#242024' if self.pop else '#071423' if self.night else '#151516'
+        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#dccb5c' if self.olive else '#ff364b'
+        self.bg='#242024' if self.pop else '#071423' if self.night else '#4c5844' if self.olive else '#151516'
         self.panel='#393338' if self.pop else '#102539' if self.night else '#27272a'
         self.icons={}
         folder=ASSETS/'equipment'
@@ -88,16 +91,20 @@ class Build:
         c.bind('<Control-s>',lambda e:self.save_image())
         c.focus_set()
         c.bind('<Tab>',lambda e:'break')
+        if self.olive:self.prepare()
         self.poll()
 
     def poll(self):
-        data=self.tree.cache.get(('characters',self.name),({},(),False))
-        self.can_update=bool(data[0]) and self.tree.path is not None and not self.layout.a.running
-        signature=repr(data),self.can_update
+        data=self.records.cache.get(('characters',self.name),({},(),False))
+        self.can_update=bool(data[0]) and self.records.path is not None and not self.layout.a.running
+        app=self.layout.a
+        self.can_review=any(n==self.name for n,_ in self.records.queue) and (app.paused or not app.running)
+        signature=repr(data),self.can_update,self.can_review
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
-            self.card=self.paint()
+            if self.olive:self.renew()
+            else:self.card=self.paint()
             self.resize()
             if self.detail:self.show(self.detail)
         if self.c.winfo_exists():self.c.tk.call('raise',str(self.c))
@@ -110,7 +117,8 @@ class Build:
         if self.previous and self.previous.winfo_exists():self.previous.focus_set()
 
     def dismiss(self):
-        if self.detail:
+        if self.olive:self.go_back()
+        elif self.detail:
             self.detail=None
             self.sheet.destroy()
             self.c.focus_set()
@@ -125,16 +133,17 @@ class Build:
         if self.detail and hasattr(self.sheet,'fit'):self.sheet.fit()
         self.c.delete('all')
         self.blur=ImageTk.PhotoImage(self.back.resize((w,h),Image.Resampling.BILINEAR),master=self.c)
-        self.pic=ImageTk.PhotoImage(self.card.resize((round(880*self.scale),round(840*self.scale)),Image.Resampling.LANCZOS),master=self.c)
+        card=self.window() if self.olive else self.card.resize((round(880*self.scale),round(840*self.scale)),Image.Resampling.LANCZOS)
+        self.pic=ImageTk.PhotoImage(card,master=self.c)
         for image in (self.blur,self.pic):self.c.create_image(self.x,self.y,image=image)
 
     def hit(self,e):
         x=(e.x-self.x)/self.scale+440
         y=(e.y-self.y)/self.scale+420
-        if not(0<x<880 and 0<y<840) or (x>821 and y<65):return 'close'
-        if x>705 and y<55:return 'save'
-        if self.can_update and x>=750 and 194<y<238:return 'update'
-        if x<self.split and y>=(790 if self.pop else 753):return 'tree'
+        if not(0<x<880 and 0<y<840) or (not self.olive and x>821 and y<65):return 'close'
+        for a,b,w,h,k in self.actions:
+            if a<=x<a+w and b<=y<b+h:return k
+        if self.olive:return
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -147,9 +156,9 @@ class Build:
         elif k=='update':
             self.close()
             self.layout.a.update_agent(self.name)
-        elif k=='tree':
+        elif k=='review':
             self.close()
-            self.layout.a.show_setup(self.name)
+            self.layout.a.review_selected(self.name)
         elif k:self.show(k)
 
     def save_image(self):
@@ -158,7 +167,11 @@ class Build:
         if path and self.c.winfo_exists():self.toast('Saved '+path.name)
 
     def toast(self,message):
-        x,y=self.x,self.y+390*self.scale
+        if self.olive:
+            self.say(message)
+            return
+        # Centered on the right side, clear of the buttons under the portrait.
+        x,y=self.x+self.split/2*self.scale,self.y+390*self.scale
         text=self.c.create_text(x,y,text=message,fill=WHITE,font=('Montserrat',-15,'bold'),tags='toast')
         a,b,u,v=self.c.bbox(text)
         self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=BLACK,outline=self.ac,width=2,tags='toast')
@@ -166,6 +179,9 @@ class Build:
         self.c.after(4000,lambda:self.c.delete('toast'))
 
     def show(self,key):
+        if self.olive:
+            self.turn(key)
+            return
         if self.detail:self.sheet.destroy()
         self.detail=key
         if key=='stats':
@@ -184,26 +200,72 @@ class Build:
         view.pack(fill='both',expand=True)
         scroll.configure(command=view.yview)
         view.tag_configure('head',foreground=self.ac,font=('Barlow Condensed',-24,'bold'))
-        def write(k,v):
-            if isinstance(v,dict) and 'value' in v:
-                view.insert('end',str(v.get('name',label(k)))+'   '+describe(k,v)+'\n')
-            elif isinstance(v,(dict,list)):
-                if k:view.insert('end',label(k)+'\n','head')
-                if not v:view.insert('end','—\n')
-                for a,b in (v.items() if isinstance(v,dict) else [('',n) for n in v]):write(a,b)
-            else:view.insert('end',label(k)+'   '+display(k,v)+'\n')
         view.insert('end',ck.display(self.name)+'\n','head')
-        if key=='agent_details':
-            for k in ('level','mindscapes','potential_vision','skins','set_effects'):
-                if k in self.record:write(k,self.record[k])
-        else:write(key,self.record.get('equipment',{}) if key=='equipment' else (self.record.get('equipment') or {}).get(key) or 'No saved item')
+        if key=='agent_details':self.write_details(view)
+        else:self.write(view,key,self.record.get('equipment',{}) if key=='equipment' else (self.record.get('equipment') or {}).get(key) or 'No saved item')
         view.configure(state='disabled')
         for widget in (view,scroll,*s.winfo_children()):widget.bind('<Escape>',lambda e:self.dismiss())
         view.bind('<Tab>',lambda e:'break')
         view.focus_set()
 
+    def write(self,view,k,v):
+        """Add part of the record to a text box, with its nested values below it."""
+        if isinstance(v,dict) and 'value' in v:
+            view.insert('end',str(v.get('name',label(k)))+'   '+describe(k,v)+'\n')
+        elif isinstance(v,(dict,list)):
+            if k:view.insert('end',label(k)+'\n','head')
+            if not v:view.insert('end','—\n')
+            for a,b in (v.items() if isinstance(v,dict) else [('',n) for n in v]):self.write(view,a,b)
+        else:view.insert('end',label(k)+'   '+display(k,v)+'\n')
+
+    def write_details(self,view):
+        for k in ('level','mindscapes','potential_vision','skins','set_effects'):
+            if k in self.record:self.write(view,k,self.record[k])
+
+    def buttons(self,d,box,txt,xy):
+        """Draw Save image and Update under the portrait. Returns every spot on that side that can be clicked."""
+        split=self.split
+        ac=self.ac
+        keys=[('save','SAVE IMAGE')]+([('update','UPDATE')] if self.can_update else [])
+        spots=[(0,706,split,42,'review') if self.pop else (12,700,split-24,78,'review')] if self.can_review else []
+        if self.pop:box(0,790,split,50,'#2b272c')
+        gap=8
+        left=10 if self.pop else 12
+        room=split-2*left
+        # Save image has the longer name.
+        first=round((room-gap)*.56) if len(keys)>1 else room
+        x=left
+        for i,(key,title) in enumerate(keys):
+            w=room-first-gap if i else first
+            if self.pop:
+                # Two keys of a tape deck: record, and rewind to scan again.
+                y,h=796,38
+                color,edge=(('#fff1ce','#bfa877'),('#ffac49','#a8641c'))[i]
+                box(x,y,w,h,edge,9)
+                box(x,y,w,h-5,color,9)
+                a,b=x+18,y+17
+                if key=='save':d.ellipse(xy(a-6,b-6,a+6,b+6),'#d5223b')
+                else:
+                    for m in (a-7,a+1):d.polygon(xy(m,b,m+8,b-6,m+8,b+6),BLACK)
+                txt(x+32,y+17,title,16,BLACK,F+'_Italic',w-42)
+            elif self.night:
+                # Save image is lit and Update is an outline, like the labels in the banner.
+                y,h=788,40
+                box(x,y,w,h,'#061624' if i else ac,4,ac)
+                txt(x+w//2,y+h//2,title,15,WHITE if i else '#061624',M,w-20,'mm')
+            else:
+                # Slanted blocks, like the strips across the top of the window.
+                y,h=787,42
+                s=12
+                d.polygon(xy(x+s,y,x+w,y,x+w-s,y+h,x,y+h),BLACK if i else WHITE)
+                txt(x+w//2,y+h//2,title,23,WHITE if i else BLACK,B+'_Italic',w-34,'mm')
+            spots.append((x,y,w,h,key))
+            x+=w+gap
+        return spots
+
     def paint(self,share=False):
         """Draw the card. A shared picture leaves out the buttons and click hints."""
+        if self.olive:return self.window(share)
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)
@@ -247,15 +309,13 @@ class Build:
                 art=ImageOps.fit(banner,xy(880,164),method=Image.Resampling.LANCZOS,centering=(.5,.23))
                 im.paste(art,(0,0),art)
         if night:
-            for top,title,width in [(12,'// NIGHT SIGNAL',164),(116,'BUILD_02',102)]:
+            for top,title,width in [(12,'// '+self.layout.a.design.upper(),164),(116,'BUILD_02',102)]:
                 box(14,top,width,36,'#061624',4,ac)
                 txt(14+width//2,top+18,title,16,WHITE,M,width-12,'mm')
         elif not pop:
             txt(19,26,'COVER STORY',24,WHITE,B+'_Italic',stroke=2)
             txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
         if not share:
-            box(706,12,112,34,BLACK,17,WHITE)
-            txt(762,29,'SAVE IMAGE',14,WHITE,M,92,'mm')
             circle(850,29,19,BLACK,WHITE)
             for dy in (-5,5):
                 d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
@@ -273,23 +333,25 @@ class Build:
                 left=12+i*102
                 if i:box(left-6,759,2,23,self.panel)
                 txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
-            box(0,790,split,50,ac)
-            if share:txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
-            else:
-                txt(16,815,'WORK TREE',18,BLACK,F,166)
-                txt(split-16,815,'REVIEW  ›' if self.warn else 'OPEN  ›',15,BLACK,M,112,'rm')
+            if share:
+                box(0,790,split,50,ac)
+                txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
+            elif self.can_review:
+                box(0,706,split,42,ac)
+                txt(16,727,'NEEDS REVIEW',18,BLACK,F,190)
+                txt(split-16,727,'OPEN  ›',15,BLACK,M,90,'rm')
         else:
-            box(12,753,split-24,78,BLACK,10)
-            txt(24,775,'Lv. '+describe('level',rec.get('level')),18,width=106)
-            if not share:txt(split-25,775,'REVIEW  ›' if self.warn else 'WORK TREE  ›',15,ac,M,140,'rm')
-            txt(24,807,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
-            if 'potential_vision' in rec:txt(split-22,807,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
+            # The buttons take the space below, which a shared picture does not have.
+            top=753 if share else 700
+            box(12,top,split-24,78,BLACK,10)
+            txt(24,top+22,'Lv. '+describe('level',rec.get('level')),18,width=106)
+            if self.can_review and not share:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
+            txt(24,top+54,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
+            if 'potential_vision' in rec:txt(split-22,top+54,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
+        if not share:self.actions=self.buttons(d,box,txt,xy)
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
-        if self.can_update and not share:
-            box(754,199,92,34,BLACK,17,WHITE)
-            txt(800,216,'UPDATE',14,WHITE,M,80,'mm')
-        else:txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
+        txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
         gear=rec.get('equipment') or {}
         sets={}
         for k in SLOTS:
@@ -301,11 +363,9 @@ class Build:
             txt(x+6,y+15,('TRACK ' if pop else '')+('01 / ' if y==273 else '02 / ')+title,16,ac if pop or night else BLACK,B,150)
             txt(852,y+15,info,13,WHITE if pop or night else BLACK,M,w-160,'rm')
         stats=rec.get('stats') or {}
-        keys=['hp','atk' if 'atk' in stats else 'def','impact','crit_rate','crit_dmg','sheer_force' if 'sheer_force' in stats else 'pen_ratio']
-        keys=[k for k in dict.fromkeys(keys+list(stats)) if k in stats]+[k for k in keys if k not in stats]
         cols=3 if pop else 2
         u=(w+6)//cols
-        for j,k in enumerate(keys[:6]):
+        for j,k in enumerate(headline(stats)):
             a=x+j%cols*u;b=311+j//cols*(68 if pop else 45)
             box(a,b,u-6,62 if pop else 39,self.panel,11 if pop else 0)
             txt(a+9,b+20,label(k),14,'#cbd0d8',F,u-20 if pop else u*.57)

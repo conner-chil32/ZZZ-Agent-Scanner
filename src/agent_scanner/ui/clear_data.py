@@ -60,7 +60,9 @@ def show(app):
             else:done.append(name)
         win.configure(cursor='watch')
         win.update_idletasks()
-        if login.get():attempt('HoYoLAB login',remove_login)
+        if login.get():
+            attempt('HoYoLAB login',remove_login)
+            app.prefs['login_checked']=0
         if account.get():
             app.prefs.update(uid='',region='')
             done.append('UID and region')
@@ -69,6 +71,7 @@ def show(app):
             attempt('Settings and cached files',remove_cache)
         # Also overwrites the saved UID and region.
         app.save_settings()
+        if app.page:app.page.sync()
         win.destroy()
         app.line('Cleared: '+(', '.join(done) or 'nothing'))
         if failed:

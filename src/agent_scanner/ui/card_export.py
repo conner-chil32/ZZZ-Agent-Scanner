@@ -67,9 +67,14 @@ def picture(build):
     left=880*SCALE;h=840*SCALE;w=left+(PANEL+16)*SCALE
     out=Image.new('RGB',(w,h+FOOTER*SCALE),build.bg)
     out.paste(build.paint(share=True).resize((left,h),Image.Resampling.LANCZOS))
-    out.paste(disc_panel(build),(left+16*SCALE,0))
     d=ImageDraw.Draw(out)
-    d.rectangle((0,0,w-1,h-1),outline=build.ac,width=2*SCALE)
+    if build.olive:
+        # The strip is part of the same window, so there is no frame around it.
+        out.paste(build.disc_strip(PANEL+16),(left,0))
+        d.rectangle((0,h,w,h+FOOTER*SCALE),'#282e22')
+    else:
+        out.paste(disc_panel(build),(left+16*SCALE,0))
+        d.rectangle((0,0,w-1,h-1),outline=build.ac,width=2*SCALE)
     d.text((w//2,h+FOOTER*SCALE//2),CREDIT,build.ac,font(M,13*SCALE),anchor='mm')
     return out
 
