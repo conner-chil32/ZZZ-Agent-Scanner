@@ -34,7 +34,7 @@ Save any build as a picture, in the style you choose:
 
 The builds and timings shown are examples.
 
-Like one of these styles? The [UI breakdowns](docs/ui-breakdowns/README.md) show how all four are built, with colors, rules and a stylesheet for each.
+Like one of these styles? The [interactive UI breakdowns](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/) show how all four are built, with working controls, colors and a stylesheet to copy. There is also a [short version](docs/ui-breakdowns/README.md) to read on GitHub.
 
 ## What it captures
 

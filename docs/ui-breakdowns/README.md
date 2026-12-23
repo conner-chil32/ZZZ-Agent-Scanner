@@ -2,10 +2,9 @@
 
 How the four Agent Scanner styles are built, in case you want to use one for something of your own.
 
-Each style has an interactive page with a labeled screen, colors you can click to copy, working controls, a small demo and a stylesheet to take. GitHub shows those pages as code, so to use them:
+**[Open the interactive pages](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/)**
 
-1. On the [main page](https://github.com/conner-chil32/ZZZ-Agent-Scanner), choose **Code → Download ZIP** and unzip it.
-2. Open `docs/ui-breakdowns/index.html` in your browser.
+Each style has a page with a labeled screen, colors you can click to copy, working controls, a small demo and a stylesheet to take. To use them offline, download the project and open `docs/ui-breakdowns/index.html`.
 
 The short version of each style is below. The fonts are Barlow Condensed, Montserrat and DM Mono, all free on Google Fonts. Olive Drab uses Tahoma in place of Montserrat.
 
@@ -29,7 +28,7 @@ A magazine page. One diagonal slash, one strong red and very large italic headli
 - Make one thing on the page huge, such as the count.
 - Divide lists with lines, not boxes.
 
-More screens: [while scanning](images/cover-live.webp), [build](images/cover-build.webp), [review](images/cover-review.webp), [activity](images/cover-activity.webp), [settings](images/cover-settings.webp), [light mode](images/cover-light.webp). Interactive page: [`cover-story.html`](cover-story.html).
+More screens: [while scanning](images/cover-live.webp), [build](images/cover-build.webp), [review](images/cover-review.webp), [activity](images/cover-activity.webp), [settings](images/cover-settings.webp), [light mode](images/cover-light.webp). Interactive page: [Cover Story](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/cover-story.html).
 
 ## Random Play
 
@@ -52,7 +51,7 @@ A video rental shop. Tapes on wooden shelves, and a deck whose reels turn while 
 - Move things only while the app is working.
 - Keep one loud area and leave the rest calm.
 
-More screens: [while scanning](images/random-live.webp), [build](images/random-build.webp), [review](images/random-review.webp), [activity](images/random-activity.webp), [settings](images/random-settings.webp), [light mode](images/random-light.webp). Interactive page: [`random-play.html`](random-play.html).
+More screens: [while scanning](images/random-live.webp), [build](images/random-build.webp), [review](images/random-review.webp), [activity](images/random-activity.webp), [settings](images/random-settings.webp), [light mode](images/random-light.webp). Interactive page: [Random Play](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/random-play.html).
 
 ## Night Signal
 
@@ -74,7 +73,7 @@ A control room at night. Thin outlines, a faint grid and one bright cyan.
 - Give each state its own brightness, so it reads without color.
 - Use outlines for depth, never glow or shadow.
 
-More screens: [while scanning](images/night-live.webp), [build](images/night-build.webp), [review](images/night-review.webp), [activity](images/night-activity.webp), [settings](images/night-settings.webp), [light mode](images/night-light.webp). Interactive page: [`night-signal.html`](night-signal.html).
+More screens: [while scanning](images/night-live.webp), [build](images/night-build.webp), [review](images/night-review.webp), [activity](images/night-activity.webp), [settings](images/night-settings.webp), [light mode](images/night-light.webp). Interactive page: [Night Signal](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/night-signal.html).
 
 ## Olive Drab
 
@@ -96,7 +95,7 @@ An early 2000s PC game client. Flat olive, one-pixel edges and small plain text.
 - Yellow means on, open or chosen.
 - Prefer one dense list with details beside it.
 
-More screens: [while scanning](images/olive-live.webp), [build](images/olive-build.webp), [review](images/olive-review.webp), [activity](images/olive-activity.webp), [settings](images/olive-settings.webp), [light mode](images/olive-light.webp). Interactive page: [`olive-drab.html`](olive-drab.html).
+More screens: [while scanning](images/olive-live.webp), [build](images/olive-build.webp), [review](images/olive-review.webp), [activity](images/olive-activity.webp), [settings](images/olive-settings.webp), [light mode](images/olive-light.webp). Interactive page: [Olive Drab](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/olive-drab.html).
 
 ## Before you reuse one
 
