@@ -66,7 +66,7 @@ Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or J
 
 Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
-While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn while text is being read and stop when it is not.
+While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn until the scan ends, and stop while it is paused.
 
 Agent statuses are shown as words or colors. Random Play marks agents that need review in pink. Cover Story leaves out **Saved**.
 

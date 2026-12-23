@@ -6,7 +6,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 - Redesigned the dashboard in all three styles. The mode, agent limit and start button now sit together along the bottom, and the dashboard changes while a scan runs to follow the agent being read.
 - Click an agent on the dashboard to pick them, then click again or use **Open build** to see their build.
-- Random Play shows your agents as tapes on a shelf. Its cassette reels now turn only while text is being read.
+- Random Play shows your agents as tapes on a shelf. Its cassette reels turn for the whole scan and stop while it is paused.
 - Settings open in the main window instead of a second one, with a new layout for each style. Each change saves straight away.
 - Redesigned Manual review in all three styles. It says what went wrong in plain words, highlights the values to check and leaves the rest locked until you click them.
 - In Manual review, click a screenshot to zoom in, choose stats from a menu, and look at other flags without losing unsaved edits. A refreshed build is now shown beside the saved one.
