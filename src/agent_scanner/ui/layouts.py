@@ -1,5 +1,6 @@
 """Presentation only. Scanner state and callbacks stay in desktop.App."""
 import tkinter as tk
+from tkinter import ttk
 
 from PIL import Image, ImageTk, ImageOps
 
@@ -9,8 +10,9 @@ from agent_scanner.ui import build_view, lettering, playback, portraits
 from agent_scanner.ui.formatting import SLOTS, describe, when
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE
 from agent_scanner.ui.scan_bar import BAR, ScanBar
+from agent_scanner.ui.olive_drab import OliveDrab
 
-class Layout(ScanBar):
+class Layout(OliveDrab,ScanBar):
     def __init__(self,app):
         self.c=c=tk.Canvas(app.root,highlightthickness=0,bd=0)
         super().__init__(app,c)
@@ -28,6 +30,15 @@ class Layout(ScanBar):
         self.sticker=None
         self.pages=1
         self.areas=[]
+        self.choices=[]
+        # Olive Drab's list: lines, the first one on screen, how many fit, sort column and closed groups.
+        self.rows=[]
+        self.top=0
+        self.fits=1
+        self.sort=(None,False)
+        self.closed=set()
+        self.light=None
+        self.buttons['list_scroll']=self.list_scroll=ttk.Scrollbar(c,command=self.scroll_list)
         self.job=None
         self.visible=False
         self.search=tk.StringVar()
@@ -53,7 +64,7 @@ class Layout(ScanBar):
         self.player=playback.Player(self)
 
     def reset(self):
-        self.page=0
+        self.page=self.top=0
         self.focus=self.active=None
         self.search.set('')
         self.only_flagged=False
@@ -66,7 +77,7 @@ class Layout(ScanBar):
 
     def filter(self,*args):
         self.preview(None)
-        self.page=0
+        self.page=self.top=0
         self.refresh()
 
     def toggle_flagged(self):
@@ -74,6 +85,9 @@ class Layout(ScanBar):
         self.filter()
 
     def flip(self,n):
+        if self.a.design=='Olive Drab':
+            self.scroll_list('scroll',3*n)
+            return
         self.preview(None)
         self.page=max(0,min(self.pages-1,self.page+n))
         self.refresh()
@@ -100,7 +114,10 @@ class Layout(ScanBar):
 
     def click(self,e):
         n=self.hit(e)
-        if isinstance(n,tuple):self.a.toggle_agent(n[1])
+        if isinstance(n,tuple):
+            if n[0]=='check':self.a.toggle_agent(n[1])
+            elif n[0]=='press':self.buttons[n[1]].invoke()
+            else:self.browse(*n)
         elif n:
             # The first click picks an agent. Clicking the picked one opens their build.
             again=self.a.running or n==self.active
@@ -149,13 +166,20 @@ class Layout(ScanBar):
         self.box(x,y,22,22,self.accent if on else self.bg,self.accent if on else self.fg)
         if on:self.c.create_line(x+5,y+11,x+9,y+16,x+17,y+6,fill=self.bg,width=3)
 
-    def tools(self,x,y,w):
-        """Filters, search and paging above the agents. Returns the height used."""
+    def match(self):
+        """Find the agents to list. Returns the search text and every flagged agent."""
         a=self.a
         query=self.search.get().casefold().strip()
         flagged=[n for n in self.names if self.flag(n)]
         self.keys=[n for n in (flagged if self.only_flagged else self.names) if query in ck.display(n).casefold() or query in n.casefold()]
-        choices=[n for n in self.keys if n in a.checks] if a.mode.get()==2 and not a.running else []
+        self.choices=[n for n in self.keys if n in a.checks] if a.mode.get()==2 and not a.running else []
+        return query,flagged
+
+    def tools(self,x,y,w):
+        """Filters, search and paging above the agents. Returns the height used."""
+        a=self.a
+        query,flagged=self.match()
+        choices=self.choices
         if not self.names:return 0
         xx=x
         on=self.only_flagged
@@ -173,7 +197,7 @@ class Layout(ScanBar):
         split=x+w-xx<218
         if split:xx,y=x,y+38
         left=max(xx,x+w-300) if not split else x
-        self.entry.configure(bg=self.line,fg=self.fg,insertbackground=self.fg)
+        self.entry.configure(bg=self.line,fg=self.fg,insertbackground=self.fg,font=(SANS,-14))
         self.entry.place(x=left,y=y,width=x+w-left-106,height=30)
         self.used_entry=True
         self.hint.configure(bg=self.line,fg=self.muted)
@@ -596,11 +620,11 @@ class Layout(ScanBar):
         if self.path!=a.records.path:
             self.path=a.records.path
             if not a.running:self.active=None
-            self.page=0
+            self.page=self.top=0
             self.only_flagged=False
         self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
         self.shown=next((n for n in (self.peek,self.active,*self.names) if n in self.names),None)
         self.read_state()
-        {'Night Signal':self.night,'Random Play':self.pop,'Cover Story':self.cover}[a.design]()
+        {'Night Signal':self.night,'Random Play':self.pop,'Cover Story':self.cover,'Olive Drab':self.olive}[a.design]()
         self.finish()
         if not self.used_entry:self.entry.place_forget()

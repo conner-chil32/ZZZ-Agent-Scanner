@@ -4,7 +4,7 @@ import tkinter as tk
 from PIL import ImageTk
 
 from agent_scanner.ui import lettering
-from agent_scanner.ui.painter import BLACK, ORANGE, Painter
+from agent_scanner.ui.painter import BLACK, ORANGE, TABS, Painter
 
 class Header(Painter):
     def __init__(self,app):
@@ -33,6 +33,8 @@ class Header(Painter):
         self.job=None
         if not self.visible or self.c.winfo_width()<100:return
         self.start()
+        height=TABS if self.plain else 72
+        if int(self.c['height'])!=height:self.c.configure(height=height)
         if self.a.design=='Random Play':
             self.box(0,0,self.w,self.h,BLACK)
             if not self.sticker:self.sticker=ImageTk.PhotoImage(lettering.sticker(112),master=self.c)

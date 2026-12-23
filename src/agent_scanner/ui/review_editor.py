@@ -38,7 +38,7 @@ class Editor(controls.Kit):
         bg,card,fg,muted,line,accent=app.palette
         ink=bg if app.dark.get() else '#ffffff'
         self.pop=app.design=='Random Play'
-        self.night=app.design=='Night Signal'
+        self.night=app.design in ('Night Signal','Olive Drab')
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
         self.warm=accent
         if app.design=='Cover Story':accent,ink=RED,'#ffffff'
@@ -61,7 +61,7 @@ class Editor(controls.Kit):
         self.body=self.frame(self.win,self.base)
         self.body.pack(fill='both',expand=True,padx=20,pady=(12,12))
         self.body.rowconfigure(0,weight=1)
-        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare}[app.design]()
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.compare}[app.design]()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
 

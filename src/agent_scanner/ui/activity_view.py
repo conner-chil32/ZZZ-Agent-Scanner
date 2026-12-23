@@ -111,7 +111,7 @@ class Board(ScanBar):
         self.read_state()
         self.follow()
         self.read_timing()
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night}[a.design]()
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.night}[a.design]()
         self.scan_bar()
         self.finish()
 

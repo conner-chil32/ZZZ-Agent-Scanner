@@ -60,7 +60,7 @@ class Build:
         app=layout.a
         self.records=app.records
         self.pop=app.design=='Random Play'
-        self.night=app.design=='Night Signal'
+        self.night=app.design in ('Night Signal','Olive Drab')
         self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
@@ -290,7 +290,7 @@ class Build:
                 art=ImageOps.fit(banner,xy(880,164),method=Image.Resampling.LANCZOS,centering=(.5,.23))
                 im.paste(art,(0,0),art)
         if night:
-            for top,title,width in [(12,'// NIGHT SIGNAL',164),(116,'BUILD_02',102)]:
+            for top,title,width in [(12,'// '+self.layout.a.design.upper(),164),(116,'BUILD_02',102)]:
                 box(14,top,width,36,'#061624',4,ac)
                 txt(14+width//2,top+18,title,16,WHITE,M,width-12,'mm')
         elif not pop:

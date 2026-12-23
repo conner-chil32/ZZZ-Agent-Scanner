@@ -62,7 +62,7 @@ class Toggle(tk.Canvas):
         self.command=command
         self.tone=tone
         self.round=design=='Random Play'
-        self.hollow=design=='Night Signal'
+        self.hollow=design in ('Night Signal','Olive Drab')
         self.enabled=True
         for key in ('<Button-1>','<space>','<Return>'):self.bind(key,self.flip)
         self.trace=variable.trace_add('write',lambda *a:self.draw())
@@ -107,7 +107,7 @@ def cover(name,w,h,tape):
     """A small picture of a dashboard style. As a tape, it carries the style's name."""
     n=2
     w,h=w*n,h*n
-    colors={'Cover Story':(RED,'#ffffff'),'Random Play':(ORANGE,BLACK),'Night Signal':('#70f8eb','#091418')}
+    colors={'Cover Story':(RED,'#ffffff'),'Random Play':(ORANGE,BLACK),'Night Signal':('#70f8eb','#091418'),'Olive Drab':('#4c5844','#ffffff')}
     if tape:
         im=Image.new('RGB',(w,h),colors[name][0])
         pen=ImageDraw.Draw(im)
@@ -123,6 +123,13 @@ def cover(name,w,h,tape):
         pen=ImageDraw.Draw(im)
         pen.rectangle((0,0,w,h//3),fill=PINK)
         pen.rectangle((0,h//3,w,2*h//3),fill=ORANGE)
+    elif name=='Olive Drab':
+        im=Image.new('RGB',(w,h),'#4c5844')
+        pen=ImageDraw.Draw(im)
+        pen.rectangle((8*n,16*n,w-8*n,h),fill='#3e4637',outline='#8b957f',width=n)
+        for i,y in enumerate(range(24*n,h,11*n)):
+            if i==1:pen.rectangle((9*n,y-3*n,w-9*n,y+6*n),fill='#282e22')
+            pen.rectangle((14*n,y,14*n+w*(.3,.42,.26,.36)[i%4],y+3*n),fill='#dccb5c' if i%5==0 else '#c3cbb8')
     else:
         im=Image.new('RGB',(w,h),'#102329')
         pen=ImageDraw.Draw(im)

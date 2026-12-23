@@ -61,7 +61,7 @@ class SettingsView(Page,controls.Kit):
         ink=bg if app.dark.get() else '#ffffff'
         if app.design=='Cover Story':accent,ink=RED,'#ffffff'
         self.pop=app.design=='Random Play'
-        self.night=app.design=='Night Signal'
+        self.night=app.design in ('Night Signal','Olive Drab')
         self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
         self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
         self.scanner_controls=[]
@@ -72,7 +72,7 @@ class SettingsView(Page,controls.Kit):
         self.page=self.frame(self.canvas,self.base,padx=20,pady=7)
         self.item=self.canvas.create_window(self.canvas.winfo_width()//2,0,window=self.page,anchor='n',width=self.width or 740)
         self.page.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=(0,0,1,self.page.winfo_reqheight())))
-        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console}[app.design]()
+        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.console}[app.design]()
         self.bind_wheel(self.page)
         self.notes()
         self.lock()
@@ -209,7 +209,7 @@ class SettingsView(Page,controls.Kit):
             card.pack(fill='x',padx=3,pady=3)
             self.outline(card,edge,t)
             box.columnconfigure(i,weight=1,uniform='style')
-            edge.grid(row=0,column=i,sticky='sew',padx=(0 if i==0 else 5,0 if i==2 else 5))
+            edge.grid(row=0,column=i,sticky='sew',padx=(0 if i==0 else 5,0 if i==len(theme.DESIGNS)-1 else 5))
             def fit(event,name=name,card=card,on=on):
                 width=event.width-4
                 if width<30 or self.photos.get(name,(0,))[0]==width:return

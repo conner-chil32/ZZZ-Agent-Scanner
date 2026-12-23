@@ -14,6 +14,10 @@ CREAM='#fff1ce'
 BROWN='#624935'
 MONO='DM Mono'
 SANS='Montserrat'
+# The system font of Olive Drab. Only it has a regular weight here.
+PLAIN='Tahoma'
+# Height of Olive Drab's row of tabs.
+TABS=36
 
 class Painter:
     # The page link to highlight.
@@ -39,6 +43,10 @@ class Painter:
         _,_,night,day=theme.DESIGNS[a.design]
         self.bg,self.card,self.fg,self.muted,self.line,self.accent=night if a.dark.get() else day
         self.warn='#ff9090' if a.dark.get() else RED
+        self.plain=a.design=='Olive Drab'
+        if self.plain:self.warn='#ffb98c' if a.dark.get() else '#96121f'
+        # The lit and shaded edges of a raised box.
+        self.edges=theme.EDGES[bool(a.dark.get())]
         self.c.configure(bg=self.bg)
         self.c.delete('all')
         self.used=set()
@@ -53,16 +61,35 @@ class Painter:
             self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
         else:self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=edge)
 
-    def font(self,size,italic=False,face=SANS):
-        key=(face,-size,'normal' if face==MONO else 'bold italic' if italic else 'bold')
+    def bevel(self,x,y,w,h,up=True,color=None):
+        """A raised box, or a sunken one, with one pixel edges."""
+        x,y,w,h=map(int,(x,y,w,h))
+        light,dark=self.edges if up else self.edges[::-1]
+        self.c.create_rectangle(x,y,x+w,y+h,fill=color or (self.bg if up else self.card),outline='')
+        self.c.create_line(x,y+h-1,x,y,x+w,y,fill=light)
+        self.c.create_line(x,y+h-1,x+w-1,y+h-1,x+w-1,y-1,fill=dark)
+
+    def segments(self,x,y,w,h,part):
+        """A progress bar made of blocks."""
+        self.bevel(x,y,w,h,False)
+        gap=2 if h<18 else 3
+        for i in range(int((w-2*gap)*part/10+.5)):self.box(x+gap+1+i*10,y+gap,6,h-2*gap-1,self.accent)
+
+    def tick(self,x,y,on):
+        self.bevel(x,y,14,14,False)
+        if on:self.c.create_line(x+3,y+6,x+6,y+10,x+11,y+3,fill=self.accent,width=2)
+
+    def font(self,size,italic=False,face=None,bold=False):
+        face=face or (PLAIN if self.plain else SANS)
+        key=(face,-size,'normal' if face==MONO or face==PLAIN and not bold else 'bold italic' if italic else 'bold')
         if key not in self.fonts:self.fonts[key]=font.Font(root=self.c,font=key)
         return self.fonts[key]
 
-    def measure(self,value,size,italic=False,face=SANS):
-        return self.font(size,italic,face).measure(value)
+    def measure(self,value,size,italic=False,face=None,bold=False):
+        return self.font(size,italic,face,bold).measure(value)
 
-    def text(self,x,y,value,size=15,color=None,face=SANS,width=None,italic=False,anchor="w",angle=0):
-        f=self.font(size,italic,face)
+    def text(self,x,y,value,size=15,color=None,face=None,width=None,italic=False,anchor="w",angle=0,bold=False):
+        f=self.font(size,italic,face,bold)
         value=str(value).replace('\n',' ')
         if width and f.measure(value)>width:
             low,high=0,len(value)
@@ -79,13 +106,35 @@ class Painter:
         b=self.buttons[key]
         color=bg or self.line
         self.commands[key]=fn
-        b.configure(text=text,bg=color,fg=fg or self.fg,
+        if self.plain:
+            self.plain_button(b,x,y,w,h,text,bg,fg,enabled,size or 13)
+            self.used.add(key)
+            return
+        b.configure(anchor='center',padx=0,text=text,bg=color,fg=fg or self.fg,
                     disabledforeground=self.muted,highlightbackground=color,highlightcolor=self.fg,
                     activebackground=self.accent,activeforeground=self.bg,
                     font=(SANS,-size if size else -14 if w>=100 else -13,'bold italic' if self.a.design=='Random Play' else 'bold'),cursor='hand2' if enabled else '',
                     state='normal' if enabled else 'disabled')
         b.place(x=x,y=y,width=w,height=h)
         self.used.add(key)
+
+    def plain_button(self,b,x,y,w,h,text,bg,fg,enabled,size):
+        """Olive Drab's buttons: raised, with the words on the left when there is room."""
+        color=bg or self.bg
+        self.bevel(x,y,w,h,color=color)
+        wide=w>=self.measure(text,size)+34
+        b.configure(anchor='w' if wide else 'center',padx=8 if wide else 0,text=text,bg=color,fg=fg or self.fg,disabledforeground=self.muted,
+                    highlightbackground=color,highlightcolor=self.accent,activebackground=self.line,activeforeground=self.fg,
+                    font=self.font(size),cursor='hand2' if enabled else '',state='normal' if enabled else 'disabled')
+        b.place(x=x+1,y=y+1,width=w-2,height=h-2)
+
+    def check_button(self,key,x,y,w,text,on,fn):
+        """A checkbox and its words, as one button."""
+        self.button(key,x+16,y,w-16,28,text,fn,fg=self.accent if on else self.fg)
+        # Only the words and the box show, so cover the raised edge.
+        self.c.create_rectangle(x,y,x+w,y+28,fill=self.bg,outline='')
+        self.tick(x,y+7,on)
+        self.areas.append((x,y,16,28,('press',key)))
 
     def choose_scan(self):
         for i in range(2):self.scans.entryconfigure(i,state='disabled' if self.a.running else 'normal')
@@ -98,11 +147,9 @@ class Painter:
         try:menu.tk_popup(b.winfo_rootx(),b.winfo_rooty()+(-menu.winfo_reqheight() if above else b.winfo_height()))
         finally:menu.grab_release()
 
-    def nav(self,y):
-        """Page links, right aligned. Returns the left edge."""
+    def links(self):
+        """The page links, as (key, title, command, enabled)."""
         a=self.a
-        pop=a.design=='Random Play'
-        night=a.design=='Night Signal'
         flags=len(a.records.queue)
         # Manual review can hold unsaved edits, so it is left with its own buttons.
         free=a.editor is None
@@ -111,9 +158,33 @@ class Painter:
         ready=not locked or (flags>0 and a.can_pause)
         title='Pause to review' if locked and ready else 'Review'
         if flags:title+=f' ({flags})'
-        items=[('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free),
+        return [('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free),
                ('review',title,a.toggle_pause if locked else a.review_selected,ready and free),
                ('settings','Settings',a.settings,free),('scans','Scans ▾',self.choose_scan,free)]
+
+    def tabs(self):
+        """Page links as a row of tabs. The open one joins the page below it."""
+        x=14
+        self.box(12,TABS-1,self.w-24,0,'',self.edges[0])
+        for key,text,fn,enabled in self.links():
+            here=key==self.here
+            width=max(84 if self.w>=1000 else 74,self.measure(text,13)+24)
+            flags=key=='review' and self.a.records.queue and enabled
+            y=5 if here else 8
+            self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if here else self.warn if flags else self.fg,enabled,13)
+            if here:
+                # Covers the line under it.
+                self.buttons[key].configure(disabledforeground=self.accent,activeforeground=self.accent)
+                self.buttons[key].place(height=TABS-y+1)
+            x+=width+2
+
+    def nav(self,y):
+        """Page links, right aligned. Returns the left edge."""
+        a=self.a
+        pop=a.design=='Random Play'
+        night=a.design=='Night Signal'
+        flags=len(a.records.queue)
+        items=self.links()
         widths=[self.measure(t,13,pop)+(24 if self.w>=1000 else 18) for _,t,_,_ in items]
         gap=6 if pop else 2
         x=left=self.w-20-sum(widths)-gap*(len(items)-1)
@@ -137,6 +208,7 @@ class Painter:
             left=self.nav(20)
             self.text(20,39,'AGENT SCANNER',min(50,int((left-34)/5.6)),self.fg,'Barlow Condensed',left-30,True)
             self.box(20,66,w-40,4,self.fg)
+        elif self.plain:self.tabs()
         else:
             left=self.nav(17)
             self.text(20,36,'///',28,self.accent,MONO)

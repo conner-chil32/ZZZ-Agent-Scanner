@@ -3,6 +3,7 @@ import tkinter as tk
 
 from PIL import ImageOps, Image, ImageTk
 
+from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import USER_DATA
 from agent_scanner.scanning.scan_time import last_full
@@ -102,6 +103,9 @@ class ScanBar(Painter):
         self.drop(self.modes,'mode',True)
 
     def meter(self,x,y,w,bg=None,fill=None):
+        if self.plain:
+            self.segments(x,y,w,28,self.fraction)
+            return
         self.box(x,y,w,13,bg or self.line)
         filled=int(w*self.fraction)
         self.box(x,y,filled,13,fill or self.accent)
@@ -112,6 +116,9 @@ class ScanBar(Painter):
     def scan_bar(self):
         """Everything needed to start a scan, or to follow and stop one."""
         a=self.a
+        if self.plain:
+            self.plain_bar()
+            return
         color,ink,muted,accent,face={'Cover Story':('',self.fg,self.muted,RED,WHITE),'Random Play':(BLACK,CREAM,'#dbcaba',ORANGE,BLACK),
                                      'Night Signal':(self.card,self.fg,self.muted,self.accent,self.bg)}[a.design]
         w,y=self.w,self.h-BAR
@@ -144,10 +151,59 @@ class ScanBar(Painter):
         past=self.last_scan() if a.mode.get()==0 else ''
         self.text(x,y+(27 if past else 38),self.status,14,ink,width=right-14-x)
         if past:self.text(x,y+49,past,13,muted,width=right-14-x)
+        title,ready=self.action()
+        self.button('run',right,y+16,235,44,title,a.begin,accent if ready else self.line,face,ready)
+
+    def action(self):
+        """What the start button says, and whether it can be used."""
+        a=self.a
         ready=self.checked>0 if a.mode.get()==2 else a.mode.get()!=0 or a.limit_valid()
-        if self.needs_scan:ready=False
-        self.button('run',right,y+16,235,44,('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],a.begin,
-                    accent if ready else self.line,face,ready)
+        return ('Start scan','Retry flags',f'Update ({self.checked})','Review')[a.mode.get()],ready and not self.needs_scan
+
+    def plain_bar(self):
+        """Olive Drab: a row of form fields, over a status line."""
+        a=self.a
+        w,y=self.w,self.h-BAR
+        for i,color in enumerate(self.edges[::-1]):self.box(24,y+i,w-48,0,'',color)
+        self.status_line()
+        y+=9
+        if a.running:
+            self.button('stop',w-124,y,100,28,'Stop safely',a.cancel_run)
+            self.button('run',w-214,y,82,28,'Resume' if a.paused else 'Pause',a.toggle_pause,enabled=a.can_pause)
+            share='' if a.signing_in or not self.count else self.count+'    '+self.percent
+            taken=self.measure(share,13)+14 if share else 0
+            self.meter(24,y,w-214-16-taken-24)
+            if share:self.text(w-228,y+14,share,13,anchor='e')
+            return
+        self.text(24,y+14,'Mode',13,self.muted)
+        x=32+self.measure('Mode',13)
+        self.button('mode',x,y,128,28,self.mode,self.choose_mode,self.card)
+        self.button('mode arrow',x+126,y,24,28,'▾',self.choose_mode,self.card,self.muted)
+        self.buttons['mode arrow'].configure(takefocus=0)
+        self.bevel(x,y,150,28,False)
+        x+=168
+        if self.limited:
+            self.text(x,y+14,'Agent limit',13,self.muted)
+            self.limit_field(x+8+self.measure('Agent limit',13),y,28)
+        title,ready=self.action()
+        # A black outline marks the button that Enter would press in an old dialog.
+        if ready:self.box(w-24-171,y-1,171,29,'','#000000')
+        self.button('run',w-24-170,y,170,28,title,a.begin,enabled=ready)
+        self.buttons['run'].configure(font=self.font(13,bold=True))
+
+    def status_line(self):
+        """The last line of Olive Drab's window."""
+        a=self.a
+        y=self.h-14
+        if a.running and not a.signing_in:note=f'Elapsed {a.elapsed.get()}    Left {a.remaining.get()}'
+        else:note=self.last_scan() if a.mode.get()==0 else ''
+        right=self.w-16
+        for value in (VERSION,note):
+            if value:
+                self.text(right,y,value,12,self.muted,anchor='e')
+                right-=self.measure(value,12)+20
+        working=self.live and not a.paused and self.step and '•' in self.status
+        self.text(16,y,f'{self.agent}: {self.step}' if working else self.status,12,width=right-16)
 
     def last_scan(self):
         """How long the last full scan took. Read again after each scan."""
@@ -160,13 +216,24 @@ class ScanBar(Painter):
 
     def agent_limit(self,x,y,color):
         """How many agents a new scan covers."""
-        a=self.a
-        edge=self.muted if a.limit_valid() else RED
         self.text(x,y+6,'Agent limit',12,color)
-        self.limit_box.configure(bg=self.fg if self.limit_focus and edge!=RED else edge)
-        self.limit.configure(bg=self.bg,fg=self.fg,insertbackground=self.fg)
-        self.limit_all.configure(bg=self.bg,fg=self.muted)
+        self.limit_field(x,y+18)
+
+    def limit_field(self,x,y,h=32):
+        a=self.a
+        valid=a.limit_valid()
+        # Olive Drab sinks the field into the page, so its border only shows when it has something to say.
+        back=self.card if self.plain else self.bg
+        rest=back if self.plain else self.muted
+        self.limit_box.configure(bg=(self.warn if self.plain else RED) if not valid else (self.accent if self.plain else self.fg) if self.limit_focus else rest)
+        face=self.font(13) if self.plain else (SANS,-14)
+        self.limit.configure(bg=back,fg=self.fg,insertbackground=self.fg,font=face)
+        self.limit_all.configure(bg=back,fg=self.fg if self.plain else self.muted,font=face)
+        self.limit.pack_configure(padx=1 if self.plain else 2,pady=1 if self.plain else 2)
+        if self.plain:
+            self.bevel(x,y,76,h,False)
+            x+=1;y+=1
         if a.option.get() or self.limit_focus:self.limit_all.place_forget()
         else:self.limit_all.place(relx=.5,rely=.5,anchor='center')
-        self.limit_box.place(x=x,y=y+18,width=76,height=32)
+        self.limit_box.place(x=x,y=y,width=74 if self.plain else 76,height=h-2 if self.plain else h)
         self.used.add('limit')

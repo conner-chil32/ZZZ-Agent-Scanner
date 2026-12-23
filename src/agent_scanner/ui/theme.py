@@ -11,8 +11,14 @@ DESIGNS={
         ('#fff0d2','#fffbf2','#211f22','#624935','#ebd1ac','#933c00')),
     'Night Signal':('night',('Consolas',17,'bold'),
         ('#091418','#102329','#edfffd','#a6c4ca','#25464e','#70f8eb'),
-        ('#e3f2f2','#f8ffff','#112830','#375b64','#bdd9db','#00665e'))
+        ('#e3f2f2','#f8ffff','#112830','#375b64','#bdd9db','#00665e')),
+    'Olive Drab':('list',('Tahoma',15),
+        ('#4c5844','#3e4637','#f4f7ef','#c3cbb8','#62705a','#dccb5c'),
+        ('#c9d1bf','#e2e8da','#1f251a','#465040','#a9b59c','#5f5300'))
 }
+
+# Olive Drab's raised boxes, as lit and shaded edges, for dark mode on and off.
+EDGES={True:('#8b957f','#282e22'),False:('#f6f8f2','#78846c')}
 
 def apply(app):
     dark=app.dark.get()
@@ -41,6 +47,8 @@ def apply(app):
     style.configure('Horizontal.TProgressbar',background=accent,troughcolor=line)
     style.configure('Treeview',fieldbackground=card,background=card,foreground=fg)
     style.map('Treeview',background=[('selected',accent)],foreground=[('selected',ink)])
+    # Clam gives scrollbars the page color, which hides them on Olive Drab's flat green.
+    style.configure('TScrollbar',background=line if app.design=='Olive Drab' else bg)
     root.option_add('*Text.background',card)
     root.option_add('*Text.foreground',fg)
     root.option_add('*Text.insertBackground',fg)

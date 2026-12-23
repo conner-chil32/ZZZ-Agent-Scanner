@@ -18,8 +18,10 @@ def style(app,palette):
     title=('DM Mono',-18) if night else ('Montserrat',-20,'bold italic') if pop else ('Barlow Condensed',-27,'bold italic')
     section=('DM Mono',-13) if night else ('Montserrat',-14,'bold italic') if pop else ('Barlow Condensed',-18,'bold')
     normal=('Montserrat',-13,'bold italic' if pop else 'bold')
+    if app.design=='Olive Drab':
+        title,section,normal=('Barlow Condensed',-27,'bold'),('Tahoma',-13,'bold'),('Tahoma',-13)
     s.configure('Title.TLabel',font=title)
-    s.configure('Primary.TButton',padding=(15,10),font=('Montserrat',-14,'bold italic' if pop else 'bold'))
+    s.configure('Primary.TButton',padding=(15,10),font=normal if app.design=='Olive Drab' else ('Montserrat',-14,'bold italic' if pop else 'bold'))
     s.configure('Band.TLabel',font=section,background=accent,foreground=ink,padding=(10,6))
     s.configure('Detail.TLabel',font=section,foreground=accent)
     s.configure('TButton',font=normal,padding=(7,7))
