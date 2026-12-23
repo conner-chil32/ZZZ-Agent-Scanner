@@ -23,7 +23,7 @@ The first time you enter your UID and region, a browser opens your agent list. I
 
 Use the unfiltered English roster in the default desktop layout, and sign in directly in the browser when prompted. If the app is behind the browser, use Alt+Tab.
 
-Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh. To refresh just one, open their build and click **Update**.
+Pick a mode from the button at the top of the dashboard, then press the start button. For a **New scan**, you can type an **Agent limit** next to the start button to scan only the first few agents. Leave it blank for all of them. In **Update by name**, check the box on each agent you want to refresh, or click **Select all**. While you are searching or filtering, the button becomes **Select shown** and leaves the other agents as they were. To refresh just one, open their build and click **Update**.
 
 **Scan setup** has the same modes, plus the agent limit, file or folder, and OCR threads. There, in **Update by name**, searching does not change your selection. **Select shown** and **Clear shown** apply only to the visible names. Choosing a different file clears the selection.
 
@@ -54,6 +54,8 @@ The dashboard opens with your last scan. Click **Scans** at the top to:
 - **Open scan**: choose the `characters.json` in a scan's folder.
 - **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
 - **Open scan folder**: see the current scan's files.
+
+If any agents are flagged, click **Flagged** by the search box to list only those.
 
 Click an agent to open their build. Click the stats area for full stats and skills, or any W-Engine or disc for its details. Escape goes back.
 

@@ -10,6 +10,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - Signing in is now its own step. After you enter your UID, the app opens your agent list, waits for you to log in if needed, then closes the browser and tells you it is ready to scan.
 - The dashboard shows your last scan when the app opens.
 - Open a saved scan, or its folder, from **Scans** on the dashboard. You can also import a JSON from elsewhere, including older exports, as a new scan.
+- Filter the dashboard to flagged agents, and select or clear every agent at once in Update by name.
 - Choose where new scans are saved in Settings. The app now remembers it.
 - Fixed **Review flags** saying nothing was flagged after switching back to New scan.
 - Sign in again at any time from Settings.

@@ -32,6 +32,7 @@ class Layout:
         self.focus=None
         self.frames={}
         self.zoom={}
+        self.only_flagged=False
         self.sticker=None
         self.pages=1
         self.images={}
@@ -81,6 +82,7 @@ class Layout:
         self.page=0
         self.focus=self.active=None
         self.search.set('')
+        self.only_flagged=False
         self.preview(None)
         self.images.clear()
         self.zoom.clear()
@@ -90,6 +92,10 @@ class Layout:
         self.preview(None)
         self.page=0
         self.refresh()
+
+    def toggle_flagged(self):
+        self.only_flagged=not self.only_flagged
+        self.filter()
 
     def flip(self,n):
         self.preview(None)
@@ -302,15 +308,31 @@ class Layout:
             title='No flags'
         self.button('review',x,y,w,h,title,fn,(PINK if pop else RED) if enabled else self.line,BLACK if pop else WHITE,enabled)
 
+    def tools(self,x,y,flagged,choices,filtered):
+        """Flag filter, and one button that checks or clears every agent listed on any page."""
+        on=self.only_flagged
+        if flagged or on:
+            self.button('flagged',x,y,98,30,f'Flagged ({len(flagged)})',self.toggle_flagged,self.accent if on else self.line,self.bg if on else self.fg)
+            x+=106
+        if choices:
+            clear=all(self.a.checks[n].get() for n in choices)
+            self.button('check',x,y,116,30,('Clear ' if clear else 'Select ')+('shown' if filtered else 'all'),lambda:self.a.select_all(not clear,choices))
+
     def index(self,x,y,w,h,kind):
         a=self.a
         night=kind=='night'
         cover=kind=='cover'
+        query=self.search.get().casefold().strip()
+        flagged=[n for n in self.names if a.worktree.cache.get(('characters',n),({},(),False))[2]]
+        keys=[n for n in (flagged if self.only_flagged else self.names) if query in ck.display(n).casefold() or query in n.casefold()]
+        choices=[n for n in keys if n in a.checks] if a.mode.get()==2 and not a.running else []
+        # A second row of tools, only while there is something for it to do.
+        tools=34 if flagged or self.only_flagged or choices else 0
+        if tools:self.tools(x,y+38,flagged,choices,bool(query) or self.only_flagged)
+        h-=tools
         cols=1 if night else 2 if cover else 4 if w>=600 else 3 if w>=444 else 2
         rows=max(1,min(10,int((h-55)/(56 if night else 61 if cover else 132))))
         count=rows*cols
-        query=self.search.get().casefold().strip()
-        keys=[n for n in self.names if query in ck.display(n).casefold() or query in n.casefold()]
         self.pages=max(1,(len(keys)+count-1)//count)
         self.page=min(self.page,self.pages-1)
         if self.focus in keys:
@@ -325,11 +347,11 @@ class Layout:
         self.button('back',x+w-97,y+2,26,30,'‹',lambda:self.flip(-1),enabled=self.page>0)
         self.text(x+w-48.5,y+17,f'{self.page+1}/{self.pages}',12,self.fg,MONO,width=43,anchor='center')
         self.button('next',x+w-26,y+2,26,30,'›',lambda:self.flip(1),enabled=self.page+1<self.pages)
-        y+=45
+        y+=45+tools
         cw=int((w+10)/cols);rh=int((h-45)/rows)
         if not keys:
-            self.text(x,y+24,'No matches' if query else 'No agents yet',17,self.muted)
-            if not query and not a.running:
+            self.text(x,y+24,'No matches' if query else 'No flagged agents' if self.only_flagged else 'No agents yet',17,self.muted)
+            if not query and not self.only_flagged and not a.running:
                 self.text(x,y+53,'Start a scan, or use one you have.',13,self.muted,width=w)
                 self.button('open',x,y+74,112,38,'Open scan…',a.open_scan)
                 # The narrowest list has no room for both side by side.
@@ -532,6 +554,7 @@ class Layout:
             self.path=a.worktree.path
             if not a.running:self.active=None
             self.page=0
+            self.only_flagged=False
         self.mode=MODES[a.mode.get()]
         self.status=a.status.get()
         self.checked=sum(v.get() for v in a.checks.values())

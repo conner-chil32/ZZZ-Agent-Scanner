@@ -441,8 +441,8 @@ class App:
         if self.mode.get()==2:
             self.startbtn.configure(text=f'Update selected ({count})',state='normal' if count and not self.running else 'disabled')
         if hasattr(self,'layout'):self.layout.refresh()
-    def select_all(self,state):
-        for k in self.shown:self.checks[k].set(state)
+    def select_all(self,state,names=None):
+        for k in self.shown if names is None else names:self.checks[k].set(state)
         self.update_count()
     def switch(self):
         m=self.mode.get()
