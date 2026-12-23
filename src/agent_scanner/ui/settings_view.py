@@ -10,15 +10,16 @@ from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
 from agent_scanner.ui import clear_data, controls, portraits, problem_report, theme
 from agent_scanner.ui.formatting import when
+from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, RED, SANS
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PLAIN, RED, SANS
 from agent_scanner.ui.widgets import label
 
 WIDTH=1120
 THREADS=tuple(map(str,range(1,17)))
 SECTIONS=('Appearance','Scanning','Account','Folders','Help and data')
 
-class SettingsView(Page,controls.Kit):
+class SettingsView(OliveSettings,Page,controls.Kit):
     title='Settings'
     key='settings'
 
@@ -44,6 +45,8 @@ class SettingsView(Page,controls.Kit):
         c.configure(yscrollcommand=self.scrolled)
         c.pack(fill='both',expand=True)
         self.page=None
+        # Lines Olive Drab draws around the page.
+        self.edges=[]
         self.width=0
         c.bind('<Configure>',self.resize)
         c.bind('<MouseWheel>',self.wheel)
@@ -57,11 +60,13 @@ class SettingsView(Page,controls.Kit):
         focus=self.win.focus_get()
         kept=next((k for k,w in self.focusable.items() if w is focus),None) if self.page else None
         if self.page:self.page.destroy()
+        while self.edges:self.edges.pop().destroy()
         bg,card,fg,muted,line,accent=app.palette
         ink=bg if app.dark.get() else '#ffffff'
         if app.design=='Cover Story':accent,ink=RED,'#ffffff'
         self.pop=app.design=='Random Play'
-        self.night=app.design in ('Night Signal','Olive Drab')
+        self.night=app.design=='Night Signal'
+        self.plain=app.design=='Olive Drab'
         self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
         self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
         self.scanner_controls=[]
@@ -72,7 +77,7 @@ class SettingsView(Page,controls.Kit):
         self.page=self.frame(self.canvas,self.base,padx=20,pady=7)
         self.item=self.canvas.create_window(self.canvas.winfo_width()//2,0,window=self.page,anchor='n',width=self.width or 740)
         self.page.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=(0,0,1,self.page.winfo_reqheight())))
-        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.console}[app.design]()
+        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog}[app.design]()
         self.bind_wheel(self.page)
         self.notes()
         self.lock()
@@ -234,11 +239,15 @@ class SettingsView(Page,controls.Kit):
         t=parent.tone
         box=self.frame(line,t)
         box.grid(row=0,column=1,padx=(12,0))
+        self.scanner_controls+=self.thread_field(box)
+
+    def thread_field(self,box):
         less=self.push(box,'less','−',lambda:self.step(-1))
-        entry=self.focusable['threads']=tk.Entry(box,textvariable=self.threads,width=3,justify='center',**self.field(t))
+        entry=self.focusable['threads']=tk.Entry(box,textvariable=self.threads,width=3,justify='center',**self.field(box.tone))
         more=self.push(box,'more','+',lambda:self.step(1))
+        if self.plain:self.edge(entry,box.tone,False)
         for widget in (less,entry,more):widget.pack(side='left',padx=2,ipady=3 if widget is entry else 0)
-        self.scanner_controls+=[less,entry,more]
+        return [less,entry,more]
 
     def thread_text(self):
         """Holds the thread count's note, which outlives a redraw."""
@@ -293,27 +302,35 @@ class SettingsView(Page,controls.Kit):
         entry.pack(fill='x',padx=9,ipady=5)
         self.outline(entry,edge,t)
         titled('Region')
-        choice=self.focusable['region']=tk.Menubutton(parent,relief='flat',bd=0,anchor='w',padx=8,pady=6,cursor='hand2',bg=t.field,fg=t.fg,activebackground=t.line,
-            activeforeground=t.fg,disabledforeground=t.muted,highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,takefocus=1,
-            font=(SANS,-14,'bold'),width=22)
+        choice=self.region_choice(parent)
         choice.pack(anchor='w',fill='none' if cover else 'x')
-        menu=tk.Menu(choice,tearoff=0,font=(SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink,selectcolor=t.fg)
-        for name in REGIONS:menu.add_radiobutton(label=name,value=name,variable=self.region)
-        choice.configure(menu=menu)
-        self.region_button=choice
         if self.pop:
             strip=tk.Label(parent,bg=t.bg,bd=0)
             strip.photo=ImageTk.PhotoImage(controls.barcode(264,24,t.bg),master=strip)
             strip.configure(image=strip.photo)
             strip.pack(anchor='w',pady=(12,2))
-        if not hasattr(self,'account_note'):self.account_note=Note(self.win)
-        self.text(parent,'',True,textvariable=self.account_note.text,wraplength=264).pack(anchor='w',pady=(6,6))
+        self.text(parent,'',True,textvariable=self.account_text(),wraplength=264).pack(anchor='w',pady=(6,6))
         row=self.frame(parent,t)
         row.pack(anchor='w')
         self.sign_in=self.push(row,'sign in','Sign in',self.app.sign_in)
         self.sign_out=self.push(row,'sign out','Sign out…',lambda:clear_data.show(self.app))
         for button in (self.sign_in,self.sign_out):button.pack(side='left',padx=(0,6))
         self.scanner_controls+=[entry,choice,self.sign_out]
+
+    def region_choice(self,parent,**look):
+        t=parent.tone
+        look={'relief':'flat','bd':0,'font':(SANS,-14,'bold'),'pady':6,**look}
+        choice=self.focusable['region']=self.region_button=tk.Menubutton(parent,anchor='w',padx=8,cursor='hand2',bg=t.field,fg=t.fg,activebackground=t.line,
+            activeforeground=t.fg,disabledforeground=t.muted,highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,takefocus=1,width=22,**look)
+        menu=tk.Menu(choice,tearoff=0,font=(PLAIN if self.plain else SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink,selectcolor=t.fg)
+        for name in REGIONS:menu.add_radiobutton(label=name,value=name,variable=self.region)
+        choice.configure(menu=menu)
+        return choice
+
+    def account_text(self):
+        """Holds the note about the account, which outlives a redraw."""
+        if not hasattr(self,'account_note'):self.account_note=Note(self.win)
+        return self.account_note.text
 
     def tools(self,parent):
         app=self.app

@@ -4,14 +4,17 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
+from agent_scanner.ui import theme
 from agent_scanner.ui.lettering import FONT_DIR
-from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, RED, SANS
+from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
 
 # Colors of the surface a control sits on. field is behind text you can edit.
 Tone=namedtuple('Tone','bg fg muted line field accent ink')
 
 class Kit:
     """Shared pieces for pages built from widgets. Needs self.focusable, self.pop, self.night and self.wheel."""
+    # Olive Drab: raised buttons and sunken fields, in its own font.
+    plain=False
 
     def frame(self,parent,tone,**options):
         frame=tk.Frame(parent,bg=tone.bg,**options)
@@ -35,7 +38,23 @@ class Kit:
         b=self.focusable[key]=tk.Button(parent,text=text,command=command,relief='flat',bd=0,padx=12,pady=4,cursor='hand2',bg=t.line,fg=t.fg,
             activebackground=t.accent,activeforeground=t.ink,disabledforeground=t.muted,highlightthickness=2,highlightbackground=t.bg,highlightcolor=t.fg,
             font=(SANS,-13,'bold italic' if self.pop else 'bold'))
+        if self.plain:
+            b.configure(highlightthickness=1,bg=t.bg,activebackground=t.line,activeforeground=t.fg,anchor='w',padx=9,pady=4,font=(PLAIN,-13))
+            self.edge(b,t)
         return b
+
+    def edge(self,widget,t,up=True,focus=None):
+        """One pixel edges for a raised or sunken widget. They turn yellow with keyboard focus. Tk's own are black on Windows."""
+        light,dark=theme.EDGES[bool(self.app.dark.get())][::1 if up else -1]
+        # Beside the widget, not in it: Windows paints a button over its children.
+        sides=[(tk.Frame(widget.master,bg=color),color) for color in (light,light,dark,dark)]
+        for (side,_),place in zip(sides,(dict(relwidth=1,height=1),dict(relheight=1,width=1),dict(rely=1,y=-1,relwidth=1,height=1),dict(relx=1,x=-1,relheight=1,width=1))):
+            side.place(in_=widget,bordermode='outside',**place)
+        def color(on):
+            for side,rest in sides:side.configure(bg=t.accent if on else rest)
+        focus=focus or widget
+        focus.bind('<FocusIn>',lambda e:color(True),add='+')
+        focus.bind('<FocusOut>',lambda e:color(False),add='+')
 
     def outline(self,widget,edge,tone):
         """Show keyboard focus on the frame around a widget that cannot show its own."""
@@ -45,7 +64,7 @@ class Kit:
 
     def field(self,t):
         return dict(relief='flat',bd=0,bg=t.field,fg=t.fg,insertbackground=t.fg,disabledbackground=t.bg,disabledforeground=t.muted,
-                    highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,font=(MONO,-15))
+                    highlightthickness=1,highlightbackground=t.field if self.plain else t.line,highlightcolor=t.accent,font=(PLAIN,-13) if self.plain else (MONO,-15))
 
     def bind_wheel(self,widget):
         widget.bind('<MouseWheel>',self.wheel)
@@ -56,13 +75,17 @@ class Toggle(tk.Canvas):
     W,H=44,24
 
     def __init__(self,parent,variable,command,tone,design):
+        # Olive Drab has checkboxes instead.
+        self.box=design=='Olive Drab'
+        if self.box:self.W=self.H=15
+        self.words=None
         super().__init__(parent,width=self.W,height=self.H,bg=tone.bg,highlightthickness=2,highlightbackground=tone.bg,
                          highlightcolor=tone.fg,bd=0,takefocus=1,cursor='hand2')
         self.variable=variable
         self.command=command
         self.tone=tone
         self.round=design=='Random Play'
-        self.hollow=design in ('Night Signal','Olive Drab')
+        self.hollow=design=='Night Signal'
         self.enabled=True
         for key in ('<Button-1>','<space>','<Return>'):self.bind(key,self.flip)
         self.trace=variable.trace_add('write',lambda *a:self.draw())
@@ -83,6 +106,9 @@ class Toggle(tk.Canvas):
 
     def draw(self):
         t,on=self.tone,self.variable.get()
+        if self.box:
+            self.tick(t,on)
+            return
         n=4
         w,h=self.W*n,self.H*n
         im=Image.new('RGB',(w,h),t.bg)
@@ -100,6 +126,16 @@ class Toggle(tk.Canvas):
         self.delete('all')
         self.create_image(2,2,image=self.photo,anchor='nw')
 
+    def tick(self,t,on):
+        self.delete('all')
+        self.create_rectangle(2,2,17,17,fill=t.field,outline='')
+        dark=self.enabled and t.muted or t.line
+        self.create_line(2,16,2,2,17,2,fill=t.line)
+        self.create_line(2,16,16,16,16,1,fill=dark)
+        color=t.accent if self.enabled else t.muted
+        if on:self.create_line(5,8,8,12,14,5,fill=color,width=2)
+        if self.words:self.words.configure(fg=t.muted if not self.enabled else t.accent if on else t.fg)
+
 def lettering(size):
     return ImageFont.truetype(str(FONT_DIR/'BarlowCondensed_700Bold_Italic.ttf'),size)
 
@@ -112,7 +148,10 @@ def cover(name,w,h,tape):
         im=Image.new('RGB',(w,h),colors[name][0])
         pen=ImageDraw.Draw(im)
         pen.rectangle((0,0,10*n,h),fill=BLACK)
-        pen.multiline_text((20*n,8*n),name.upper().replace(' ','\n'),fill=colors[name][1],font=lettering(28*n),spacing=0)
+        words=name.upper().split()
+        # A narrow shelf needs smaller lettering.
+        size=next((s for s in range(28,12,-1) if max(lettering(s*n).getlength(word) for word in words)<=w-24*n),12)
+        pen.multiline_text(((20 if size==28 else 15)*n,(8+28-size)*n),'\n'.join(words),fill=colors[name][1],font=lettering(size*n),spacing=0)
     elif name=='Cover Story':
         im=Image.new('RGB',(w,h),'#e7dfcf')
         pen=ImageDraw.Draw(im)

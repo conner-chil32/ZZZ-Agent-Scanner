@@ -29,7 +29,7 @@ def style(app,palette):
     s.configure('Treeview.Heading',font=normal)
     s.configure('Clock.TLabel',font=('DM Mono',-14))
     s.map('TNotebook.Tab',background=[('selected',accent),('active',line)],foreground=[('selected',ink),('disabled',muted),('active',fg)])
-    s.configure('Small.TLabel',font=('Segoe UI',-13))
+    s.configure('Small.TLabel',font=('Tahoma',-12) if app.design=='Olive Drab' else ('Segoe UI',-13))
     app.log.configure(font=('DM Mono',-13))
 
 def icon(app,name,widget):
