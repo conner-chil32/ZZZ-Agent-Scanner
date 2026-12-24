@@ -11,5 +11,7 @@ installer/output/
 scans/
 captures/
 characters*.json
+data.json*
+data-timing-*.json
 *review*.json
 *.backup.json

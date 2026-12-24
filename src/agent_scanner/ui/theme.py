@@ -17,6 +17,8 @@ DESIGNS={
         ('#c9d1bf','#e2e8da','#1f251a','#465040','#a9b59c','#5f5300'))
 }
 
+DEFAULT='Cover Story'
+
 # Olive Drab's raised boxes, as lit and shaded edges, for dark mode on and off.
 EDGES={True:('#8b957f','#282e22'),False:('#f6f8f2','#78846c')}
 

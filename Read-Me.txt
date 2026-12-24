@@ -2,7 +2,7 @@ AgentScanner | Portable x64
 Extract the whole archive into a new folder you can write to. Keep all files together.
 Windows 10/11 x64 — Open AgentScanner.exe. The build is unsigned.
 Linux x64 — Target Ubuntu 24.04 desktop with X11 or XWayland. Extract with tar -xzf and run ./AgentScanner from the extracted folder. Use chmod +x AgentScanner if necessary. Chromium needs system libraries on minimal desktops.
-No separate Python, Tesseract or browser installation is needed. Scanning online pages needs internet access.
+No separate Python, Tesseract or browser installation is needed. Scanning online pages needs internet access. The app checks GitHub for new versions when it opens, and sends nothing about you or your scans. You can turn this off from Settings.
 Use the dashboard to open the catalog or launch with --catalog.
 Each scan is saved in the scans folder beside the application. Keep your exports and browser data private. Back up edits to w_engine_lookup.json and w_engines before upgrading. Extract each version separately.
 If startup fails, check AgentScanner-startup.log in your home folder.

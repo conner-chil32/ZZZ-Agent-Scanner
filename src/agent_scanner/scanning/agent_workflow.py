@@ -12,7 +12,7 @@ from playwright.sync_api import Error
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
 from agent_scanner.scanning import collection, performance as perf, review as r, scanner as s
 from agent_scanner.scanning.cleanup import Captures
-from agent_scanner.scanning.export_json import compact
+from agent_scanner.scanning.export_json import compact, unpack
 
 SLOTS=list(s.slots)
 def atomic(path,obj):
@@ -177,7 +177,7 @@ class Session:
                 for name,c in self.data['characters'].items():
                     for slot,e in c['equipment'].items():
                         if e.get('name')==n and name in self.dirs:keep.add(self.dirs[name]/(slot+'.png'))
-        if json.loads(self.path.read_text(encoding='utf-8-sig'))!=self.data:return
+        if unpack(json.loads(self.path.read_text(encoding='utf-8-sig')))!=self.data:return
         for p in self.captures.paths-keep:
             try:p.unlink(missing_ok=True)
             except OSError:pass

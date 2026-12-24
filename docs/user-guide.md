@@ -4,6 +4,7 @@
 - [Manual review](#manual-review)
 - [Dashboard and build viewer](#dashboard-and-build-viewer)
 - [Settings](#settings)
+- [Updating](#updating)
 - [Files](#files)
 - [Speed and timing](#speed-and-timing)
 - [Troubleshooting](#troubleshooting)
@@ -52,9 +53,12 @@ A `card_N` name means the agent could not be identified. Enter the correct name 
 
 The dashboard opens with your last scan. Click **Scans** at the top to:
 
-- **Open scan**: choose the `characters.json` in a scan's folder.
+- **Open scan**: choose the `data.json` in a scan's folder, or the `characters.json` in one from before 0.10.2.
 - **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
+- **Export scan**: the same as **Export** below.
 - **Open scan folder**: see the current scan's files.
+
+Click **Export** at the top of any page to save a copy of the scan on screen as `data.json`, wherever you like. Scans from older versions are saved in the current layout. Flagged values are included as they are, so review them first. Export is locked during a scan.
 
 If any agents are flagged, click **Flagged** by the search box to list only those.
 
@@ -84,17 +88,28 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 
 **Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
-- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork.
+- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story.
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
 - **Save new scans in**: the folder for new scans. Scans you already have are not moved.
+- **Updates**: see [Updating](#updating).
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
+
+## Updating
+
+When the app opens, it checks GitHub for a new version. If there is one, **Update** appears beside the page links (**Update app** in Olive Drab). You can also check from **Settings**. Nothing is downloaded until you click **Download**, and each download is checked against GitHub's checksum before you can use it.
+
+- **Windows installer**: click **Install**. The app closes and Setup opens. Your scans and settings are kept.
+- **ZIP or tarball**: the file is saved in your Downloads folder. Extract it to a new folder and copy your `scans` folder across.
+- **From source**: the app opens the download page. Update your copy of the code instead.
+
+The check only receives. It never sends your account, scans, settings or app version, though GitHub can see your IP address, as any website can. Clear **Check when the app opens** in the Updates window to check only when you ask.
 
 ## Files
 
@@ -102,11 +117,13 @@ Each new scan gets its own folder in `scans`, beside the application (or in `src
 
 | File | Purpose |
 | --- | --- |
-| `characters.json` | Your export |
-| `characters.json.<number>.bak` | Copy of an existing export from before its first change |
-| `characters.json.review.json` | Pending flags and builds. Keep it beside the export. |
-| `characters-timing-*.json` | Timing report for one run |
+| `data.json` | Your export |
+| `data.json.<number>.bak` | Copy of an existing export from before its first change |
+| `data.json.review.json` | Pending flags and builds. Keep it beside the export. |
+| `data-timing-*.json` | Timing report for one run |
 | Numbered and `review-*` folders | Screenshots kept for review |
+
+In scans from before 0.10.2, these names start with `characters` instead of `data`. They keep their names. The first change you save moves the agents under `account`, after making the `.bak` copy.
 
 Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentScanner` on Linux:
 
@@ -115,6 +132,7 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `BrowserProfile` | HoYoLAB login. Never share it. |
 | `dashboard.json` | Preferences, including your UID and region. Delete it while the app is closed to reset them. |
 | `Portraits` | Cached portraits |
+| `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 
 With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. An update replaces the W-Engine catalog and saves your previous `w_engine_lookup.json` in `backups`.

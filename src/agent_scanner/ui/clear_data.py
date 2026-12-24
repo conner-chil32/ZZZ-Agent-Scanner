@@ -5,6 +5,7 @@ import tkinter as tk
 import uuid
 from tkinter import messagebox, ttk
 
+from agent_scanner import updates
 from agent_scanner.paths import BROWSER_PROFILE, STARTUP_LOG, USER_DATA
 from agent_scanner.ui.widgets import btn, label
 
@@ -22,11 +23,12 @@ def remove_login():
         if re.fullmatch('signout-[0-9a-f]{4}',folder.name):shutil.rmtree(folder)
 
 def remove_cache():
-    """Delete cached portraits, scan times and the last startup error."""
+    """Delete cached portraits, scan times, downloaded installers and the last startup error."""
     portraits=USER_DATA/'Portraits'
     files=[p for p in portraits.glob('*.png') if re.fullmatch('[0-9a-f]{64}',p.stem)]
     files+=[p for p in USER_DATA.glob('last-full-*.seconds') if re.fullmatch(r'last-full-\d+',p.stem)]
     for path in files+[STARTUP_LOG]:path.unlink(missing_ok=True)
+    updates.tidy(True)
     if portraits.is_dir() and not any(portraits.iterdir()):portraits.rmdir()
 
 def show(app):
@@ -43,7 +45,7 @@ def show(app):
     for title,detail,on in (
         ('HoYoLAB login','Signs out the browser this app uses. Your other browsers and devices stay signed in.',True),
         ('UID and region','The app asks for them again before your next scan.',True),
-        ('Settings and cached files','Resets the app settings and removes cached portraits, scan times and the last startup error.',False)):
+        ('Settings and cached files','Resets the app settings and removes cached portraits, scan times, downloaded updates and the last startup error.',False)):
         var=tk.BooleanVar(win,value=on)
         ttk.Checkbutton(panel,text=title,variable=var).pack(anchor='w',pady=(8,0))
         label(panel,detail,'Small.TLabel',wraplength=400).pack(anchor='w',padx=(24,0))

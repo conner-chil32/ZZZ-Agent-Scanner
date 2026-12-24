@@ -13,10 +13,10 @@ from PIL import Image, ImageOps, ImageChops, ImageStat
 from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout, Error as BrowserError
 
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
-from agent_scanner.paths import BROWSER_PROFILE, ROOT, TESS as bundled_tess
+from agent_scanner.paths import BROWSER_PROFILE, EXPORT, ROOT, TESS as bundled_tess
 from agent_scanner.scanning import performance as perf, statpanel
 from agent_scanner.scanning.cleanup import Captures
-from agent_scanner.scanning.export_json import compact
+from agent_scanner.scanning.export_json import compact, pack
 from agent_scanner.scanning.fields import issues, sections, relabel
 from agent_scanner.scanning.vision import cards, layout, popup, vacant_slots
 
@@ -589,8 +589,8 @@ def scan(page,out):
     data={'characters':{}}
     def save():
         tmp=out/'temp.json'
-        tmp.write_text(json.dumps(compact(data),indent=2,ensure_ascii=False),encoding='utf8')
-        tmp.replace(out/'characters.json')
+        tmp.write_text(json.dumps(pack(compact(data)),indent=2,ensure_ascii=False),encoding='utf8')
+        tmp.replace(out/EXPORT)
     position=0
     with perf.span('Browser interaction'):page.mouse.click(*points[0])
     for i in range(limit):
@@ -647,7 +647,7 @@ def scan(page,out):
         if i+1<limit:
             position=advance(page,area,agent,position)
     captures.finish(out,compact(data),limit)
-    print('Saved',out/'characters.json')
+    print('Saved',out/EXPORT)
 
 if __name__=='__main__':
     import sys

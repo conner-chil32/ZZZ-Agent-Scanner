@@ -6,7 +6,7 @@ from pathlib import Path
 from agent_scanner.gamedata import character_keys as ck, engine_catalog
 from agent_scanner.scanning import performance as perf
 from agent_scanner.scanning.cleanup import Captures
-from agent_scanner.scanning.export_json import compact
+from agent_scanner.scanning.export_json import compact, pack, unpack
 from agent_scanner.scanning.fields import issues
 
 def flagged(item):
@@ -25,9 +25,10 @@ class File:
     def __init__(self,path):
         self.path=Path(path).resolve(strict=True)
         self.raw=self.path.read_bytes()
-        self.data=ck.convert(json.loads(self.raw.decode('utf-8-sig')))
-        if not isinstance(self.data.get('disc_sets'),dict) or not isinstance(self.data.get('characters'),dict):
+        data=unpack(json.loads(self.raw.decode('utf-8-sig')))
+        if not isinstance(data,dict) or not isinstance(data.get('disc_sets'),dict) or not isinstance(data.get('characters'),dict):
             raise ValueError('Select a compact scanner export from v2.8 or later.')
+        self.data=ck.convert(data)
         # Exports from earlier versions have the effect text but no Overclock level.
         for c in self.data['characters'].values():
             engine=(c.get('equipment') or {}).get('engine')
@@ -36,8 +37,9 @@ class File:
 
     @perf.timed('Save JSON')
     def save(self):
-        b=json.dumps(self.data,indent=2,ensure_ascii=False,allow_nan=False).encode()
-        if json.loads(self.raw.decode('utf-8-sig'))==self.data:return
+        # A file in the older layout is only rewritten once there is something to save.
+        if unpack(json.loads(self.raw.decode('utf-8-sig')))==self.data:return
+        b=json.dumps(pack(self.data),indent=2,ensure_ascii=False,allow_nan=False).encode()
         if self.path.read_bytes()!=self.raw:
             raise RuntimeError('File changed outside the scanner. Stopping without overwriting external edits.')
         if self.backup is None:

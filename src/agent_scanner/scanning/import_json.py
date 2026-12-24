@@ -6,8 +6,9 @@ import time
 from pathlib import Path
 
 from agent_scanner.gamedata import character_keys as ck
+from agent_scanner.paths import EXPORT
 from agent_scanner.scanning import agent_workflow as w
-from agent_scanner.scanning.export_json import compact
+from agent_scanner.scanning.export_json import compact, pack, unpack
 
 NOT_SCAN='This file does not contain agents in the Agent Scanner format.'
 
@@ -16,6 +17,7 @@ def is_agent(record):
 
 def convert(data):
     """Return current-format data from a current, older or bare agent list export."""
+    data=unpack(data)
     if isinstance(data,dict) and 'characters' not in data and data and all(map(is_agent,data.values())):
         data={'characters':data}
     if not isinstance(data,dict) or not isinstance(data.get('characters'),dict):raise ValueError(NOT_SCAN)
@@ -48,8 +50,8 @@ def create(source,folder):
     json.dumps(data,allow_nan=False)
     folder=Path(folder)
     folder.mkdir(parents=True,exist_ok=True)
-    path=Path(tempfile.mkdtemp(prefix=time.strftime('import-%Y%m%d-%H%M%S-'),dir=folder))/'characters.json'
-    w.atomic(path,data)
+    path=Path(tempfile.mkdtemp(prefix=time.strftime('import-%Y%m%d-%H%M%S-'),dir=folder))/EXPORT
+    w.atomic(path,pack(data))
     # Flags still waiting for review are kept beside an export.
     notes=source.with_name(source.name+'.review.json')
     if notes.is_file():shutil.copyfile(notes,path.with_name(path.name+'.review.json'))
