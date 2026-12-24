@@ -336,6 +336,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         app=self.app
         for last,key,title,note,text,command in (
                 (False,'catalog','W-Engine catalog','','Open',app.open_catalog),
+                (False,'updates','Updates','You have version '+VERSION+'.','Check',app.updates.show),
                 (True,'report','Report a problem','','Open',lambda:problem_report.show(app))):
             line,_=self.row(parent,title,note,last)
             self.push(line,key,text,command).grid(row=0,column=1,padx=(12,0))

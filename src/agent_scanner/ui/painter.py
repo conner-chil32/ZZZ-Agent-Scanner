@@ -33,6 +33,7 @@ class Painter:
         self.scans=tk.Menu(c,tearoff=0,font=(SANS,-14))
         self.scans.add_command(label='Open scan…',command=app.open_scan)
         self.scans.add_command(label='Import JSON as a new scan…',command=app.import_scan)
+        self.scans.add_command(label='Export scan…',command=app.export_scan)
         self.scans.add_separator()
         self.scans.add_command(label='Open scan folder',command=app.open_scan_folder)
 
@@ -137,6 +138,7 @@ class Painter:
         self.areas.append((x,y,16,28,('press',key)))
 
     def choose_scan(self):
+        self.scans.entryconfigure(2,state='normal' if self.a.records.path and not self.a.running else 'disabled')
         for i in range(2):self.scans.entryconfigure(i,state='disabled' if self.a.running else 'normal')
         self.drop(self.scans,'scans')
 
@@ -158,9 +160,13 @@ class Painter:
         ready=not locked or (flags>0 and a.can_pause)
         title='Pause to review' if locked and ready else 'Review'
         if flags:title+=f' ({flags})'
-        return [('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free),
+        links=[('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free),
                ('review',title,a.toggle_pause if locked else a.review_selected,ready and free),
-               ('settings','Settings',a.settings,free),('scans','Scans ▾',self.choose_scan,free)]
+               ('settings','Settings',a.settings,free),('scans','Scans ▾',self.choose_scan,free),
+               ('export','Export',a.export_scan,free and not a.running and bool(a.records.path))]
+        # Only there once a new version has been found.
+        if a.updates.release:links.append(('new_version','Update app' if self.plain else 'Update',a.updates.show,free))
+        return links
 
     def tabs(self):
         """Page links as a row of tabs. The open one joins the page below it."""
@@ -171,7 +177,7 @@ class Painter:
             width=max(84 if self.w>=1000 else 74,self.measure(text,13)+24)
             flags=key=='review' and self.a.records.queue and enabled
             y=5 if here else 8
-            self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if here else self.warn if flags else self.fg,enabled,13)
+            self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if here or key=='new_version' else self.warn if flags else self.fg,enabled,13)
             if here:
                 # Covers the line under it.
                 self.buttons[key].configure(disabledforeground=self.accent,activeforeground=self.accent)
@@ -193,6 +199,7 @@ class Painter:
             bg=(ORANGE if here else BLACK) if pop else self.fg if here and not night else self.bg
             fg=(BLACK if here else WHITE) if pop else self.accent if here and night else self.bg if here else self.fg
             if key=='review' and flags and enabled and not here:fg=PINK if pop else self.warn
+            if key=='new_version':fg=ORANGE if pop else self.accent
             self.button(key,x,y,width,34,text,fn,bg,fg,enabled,13)
             if pop and not enabled:self.buttons[key].configure(disabledforeground='#a89c8c')
             if here and not enabled:self.buttons[key].configure(disabledforeground=fg)

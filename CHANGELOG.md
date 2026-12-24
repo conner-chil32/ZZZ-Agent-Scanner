@@ -2,6 +2,24 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
+## 0.10.2
+
+- **Updates in the app.** When there is a new version, **Update** appears at the top. Click it to download, and to install if you used the Windows Setup file. You can also check from Settings.
+- **The update check only receives.** It reads the public release list on GitHub and never sends your account, scans, settings or app version. GitHub can see your IP address, as any website can. You can turn off the check at startup.
+- **Easy export.** Click **Export** at the top of any page to save your roster wherever you like.
+- **New installs start in Cover Story.** If you already use the app, your style stays as it is.
+
+### If you use the JSON in other tools
+
+- The export is now called `data.json` instead of `characters.json`.
+- Agents have moved from `characters` to `account` → `characters`. `disc_sets` stays at the top level, and nothing inside an agent has changed. Tools that read the old layout need updating.
+- Older scans still open and import. To convert one, open it and click **Export**.
+
+### Updating from 0.10.1
+
+- **Installer:** run the new Setup file. Your scans are kept.
+- **ZIP or tarball:** extract to a new folder, then copy your `scans` folder across.
+
 ## 0.10.1
 
 This is the biggest visual update so far: a fourth style, a redesign of every page in the other three, and a simpler path from opening the app to finishing a scan.

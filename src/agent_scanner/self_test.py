@@ -13,6 +13,9 @@ def check():
     from agent_scanner.scanning import scanner, persistent_ocr
     from agent_scanner.gamedata import engine_catalog, disc_catalog
     from agent_scanner.paths import ROOT, TESS, FROZEN
+    from agent_scanner import updates
+    # Secure connections must work in the packaged app. Nothing is requested here.
+    updates.context()
     def check_window(factory):
         root=tk.Tk()
         errors=[]

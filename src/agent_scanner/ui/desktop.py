@@ -7,11 +7,12 @@ from queue import Queue, Empty
 from threading import Thread, Event, Lock
 from tkinter import ttk, messagebox, filedialog, simpledialog
 
-from agent_scanner import VERSION
+from agent_scanner import VERSION, updates
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.paths import ASSETS, BROWSER_PROFILE, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
+from agent_scanner.paths import ASSETS, BROWSER_PROFILE, EXPORT, OLD_EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
 from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scanner as s
 from agent_scanner.scanning.browser_session import open_page
+from agent_scanner.scanning.export_json import pack, unpack
 from agent_scanner.scanning.scan_time import ScanTime
 from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, theme, windowbar
 from agent_scanner.ui.activity_view import ActivityView
@@ -19,6 +20,7 @@ from agent_scanner.ui.header import Header
 from agent_scanner.ui.records import Records
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.settings_view import SettingsView
+from agent_scanner.ui.update_dialog import Updates
 from agent_scanner.ui.widgets import open_path, set_icon
 
 BG='#eff3f7'
@@ -51,7 +53,7 @@ class App:
         style.map('Primary.TButton',background=[('active','#00564e'),('disabled','#738990')])
         style.configure('Horizontal.TProgressbar',background=TEAL,troughcolor='#d5e0e7')
         self.design=self.prefs.get('design')
-        if self.design not in tuple(theme.DESIGNS):self.design='Night Signal'
+        if self.design not in tuple(theme.DESIGNS):self.design=theme.DEFAULT
         self.artwork=self.prefs.get('artwork',True)
         self.windowbar=windowbar.WindowBar(self)
         self.records=Records()
@@ -82,6 +84,9 @@ class App:
         self.checks_path=None
         # Never shown itself. The dashboard and the Activity page read from it.
         self.log=tk.Text(root,state='disabled')
+        self.updates=Updates(self)
+        # A downloaded installer to open once the app has closed.
+        self.installer=None
         self.header=Header(self)
         theme.apply(self)
         self.layout=layouts.Layout(self)
@@ -113,7 +118,7 @@ class App:
 
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
-        self.design='Night Signal'
+        self.design=theme.DEFAULT
         self.artwork=True
         self.dark.set(True)
         self.hidden.set(True)
@@ -123,6 +128,7 @@ class App:
         self.layout.zoom.clear()
         self.mode.set(0)
         self.json_path=''
+        self.prefs['updates']=True
         theme.apply(self)
         self.layout.refresh()
 
@@ -135,6 +141,7 @@ class App:
                 design=self.design,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.records.assets.folder) if self.records.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
+                updates=bool(self.prefs.get('updates',True)),
                 output=self.output if self.output!=str(SCANS) else '',
                 uid=self.prefs.get('uid',''),region=self.prefs.get('region',''),login_checked=self.prefs.get('login_checked',0)))
         except (OSError,ValueError,tk.TclError) as exc:self.line('Settings unavailable '+str(exc))
@@ -193,7 +200,7 @@ class App:
     def open_scan(self):
         """Pick a saved scan and show it on the dashboard."""
         if self.running or self.closing:return
-        path=self.pick_scan('Open a saved scan',[('Scan file','characters.json'),('JSON','*.json')])
+        path=self.pick_scan('Open a saved scan',[('Scan file',f'{EXPORT} {OLD_EXPORT}'),('JSON','*.json')])
         if not path:return
         try:self.show_scan(path,'Opened')
         except Exception as exc:
@@ -206,6 +213,31 @@ class App:
         try:self.show_scan(import_json.create(source,self.output),'Imported')
         except Exception as exc:
             messagebox.showerror('Import JSON','This file could not be imported.\n\n'+str(exc),parent=self.root)
+    def export_scan(self):
+        """Save a copy of the scan on screen wherever the user likes."""
+        if self.running or self.closing or not self.records.path:return
+        source=self.records.path
+        documents=Path.home()/'Documents'
+        folder=getattr(self,'export_folder',None) or (documents if documents.is_dir() else Path.home())
+        try:data=review.File(source).data
+        except Exception as exc:
+            messagebox.showerror('Export','This scan could not be read.\n\n'+str(exc),parent=self.root)
+            return
+        path=filedialog.asksaveasfilename(parent=self.root,title='Export scan',initialdir=str(folder),initialfile=EXPORT,
+            defaultextension='.json',filetypes=[('JSON','*.json')])
+        if not path:return
+        path=Path(path)
+        try:
+            if path.exists() and path.samefile(source):raise ValueError('That is the scan itself. Choose another folder or name.')
+            w.atomic(path,pack(data))
+        except (OSError,ValueError) as exc:
+            messagebox.showerror('Export','The file could not be saved.\n\n'+str(exc),parent=self.root)
+            return
+        self.export_folder=path.parent
+        count,flags=len(data['characters']),len(self.records.queue)
+        note=f" {flags} item{' still needs' if flags==1 else 's still need'} review." if flags else ''
+        self.status.set(f"Exported {count} agent{'' if count==1 else 's'} to {path.name}.{note}")
+        self.line(f'Exported to {path}')
     def load_last_scan(self):
         """Show the last scan at startup."""
         path=self.export_path()
@@ -316,8 +348,8 @@ class App:
                 limit=int(self.option.get().strip() or 0)
                 if self.option.get().strip() and limit<=0:raise ValueError('Enter a positive agent limit or leave it blank.')
                 out=Path(tempfile.mkdtemp(prefix=time.strftime('scan-%Y%m%d-%H%M%S-'),dir=path))
-                path=out/'characters.json'
-                w.atomic(path,dict(characters={},disc_sets={}))
+                path=out/EXPORT
+                w.atomic(path,pack(dict(characters={},disc_sets={})))
             session=self.bind_session(path)
             events=self.events
             if m==0:
@@ -498,6 +530,11 @@ class App:
         if self.worker and self.worker.is_alive():
             self.root.after(100,self.finish_close)
             return
+        self.updates.stop.set()
+        if self.installer:
+            try:updates.install(self.installer)
+            except OSError as exc:
+                messagebox.showerror('Install update',f'Setup could not be opened.\n\n{exc}\n\nThe file is here:\n{self.installer}',parent=self.root)
         self.root.destroy()
     def tick(self):
         if self.clock is None:return
@@ -539,7 +576,7 @@ class App:
                         raw,notes=session.pending_display
                         session.pending_display=None
                     if self.session is session:
-                        self.records.update(session.path,json.loads(raw),notes)
+                        self.records.update(session.path,unpack(json.loads(raw)),notes)
                 elif typ=='error':
                     if messagebox.askyesno('Scanner',a[0]+'\n\nDo you want to create a problem report? You can check it before sharing it.',
                                            icon='error',default='no'):problem_report.show(self)
@@ -577,6 +614,7 @@ class App:
                     self.progress=100*frac
                     if not self.gate.request.is_set():self.status.set(msg)
                     self.line(msg);self.meta.set(f'{frac:.0%}   ·   {n} flags')
+                elif typ=='update':self.updates.receive(*a)
                 elif typ=='signed_in':self.signed_in(*a)
                 elif typ=='done':
                     for name,state in list(self.records.states.items()):
@@ -605,6 +643,8 @@ def main():
     app=App(root)
     root.report_callback_exception=app.callback_error
     if not account_dialog.saved_url(app.prefs):root.after(400,app.sign_in)
+    # Not part of App, so the self-test stays offline.
+    root.after(1200,app.updates.start)
     try:
         root.mainloop()
     except KeyboardInterrupt:

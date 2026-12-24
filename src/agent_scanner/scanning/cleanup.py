@@ -1,7 +1,9 @@
 """Track screenshots taken during a scan and keep only those needed for review."""
 import json
 
+from agent_scanner.paths import EXPORT
 from agent_scanner.scanning import performance as perf
+from agent_scanner.scanning.export_json import unpack
 
 class Captures:
     def __init__(self):
@@ -18,7 +20,7 @@ class Captures:
             self.preview(path.stem,small)
 
     def finish(self,out,expected,count,source=None):
-        saved=json.loads((source or out/'characters.json').read_text(encoding='utf-8-sig'))
+        saved=unpack(json.loads((source or out/EXPORT).read_text(encoding='utf-8-sig')))
         if saved!=expected or len(saved['characters'])!=count:
             raise RuntimeError('Export verification failed. Screenshots retained.')
         def flagged(item):

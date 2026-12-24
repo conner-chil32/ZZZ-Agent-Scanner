@@ -141,6 +141,7 @@ class OliveSettings:
         """Buttons with what they do beside them, like the client's main menu."""
         t=form.tone
         for i,(key,title,note,command) in enumerate((('catalog','W-Engines','Update or edit the W-Engine catalog',self.app.open_catalog),
+                ('updates','Updates','Check for a new version',self.app.updates.show),
                 ('report','Report','Gather details about a problem',lambda:problem_report.show(self.app)))):
             self.push(form,key,title,command).grid(row=i,column=0,sticky='ew',pady=4)
             tk.Label(form,text=note,bg=t.bg,fg=t.muted,font=(PLAIN,-12),justify='left',anchor='w',wraplength=190).grid(row=i,column=1,sticky='w',padx=(12,0))

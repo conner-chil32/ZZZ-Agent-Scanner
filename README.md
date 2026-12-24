@@ -6,7 +6,7 @@
 
 > This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
 
-Agent Scanner opens your HoYoLAB Battle Records page in a real browser, visits each agent, and reads the page using its text and local OCR. The result is one structured `characters.json` file, plus a desktop dashboard for browsing your builds. You sign in to HoYoLAB yourself in the browser window. OCR and exports stay on your computer.
+Agent Scanner opens your HoYoLAB Battle Records page in a real browser, visits each agent, and reads the page using its text and local OCR. The result is one structured `data.json` file, plus a desktop dashboard for browsing your builds. You sign in to HoYoLAB yourself in the browser window. OCR and exports stay on your computer.
 
 This is an unofficial fan project. It is not affiliated with or endorsed by HoYoverse.
 
@@ -51,6 +51,8 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
 - **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
 - **Shareable cards**: save any build as a picture
+- **Easy export**: save your whole roster as `data.json` from any page
+- **Built-in updates**: the app tells you when there is a new version, and downloads it if you want it
 - **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
 ## Getting started
@@ -83,7 +85,7 @@ Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the
 1. Enter your UID and region when the app first opens. A browser opens your agent list: sign in to your own HoYoLAB account if asked. It closes when you are ready to scan. You can change them later in **Settings**.
 2. Choose **New scan**. Enter a small agent limit for a quick test.
 3. Start the scan. If your login has expired, sign in again when asked. Keep the site in English with the roster unfiltered.
-4. Review anything the scanner flagged. Your export is `characters.json` in a new folder inside `scans`.
+4. Review anything the scanner flagged. Click **Export** on the dashboard to save your `data.json` anywhere. The original stays in a new folder inside `scans`.
 
 The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
 
@@ -93,21 +95,23 @@ Exports are plain JSON, ready for use in showcase sites, build calculators and s
 
 ```json
 {
-  "characters": {
-    "ellen": {
-      "level": 60,
-      "stats": { "hp": 11000, "atk": 2900, "crit_rate": 60.2 },
-      "skills": { "basic_attack": 11, "core_skill": 6 },
-      "mindscapes": 0,
-      "skins": {},
-      "set_effects": { "Woodpecker Electro": { "pieces": 4, "active": [2, 4] } },
-      "equipment": {
-        "engine": { "name": "Deep Sea Visitor", "level": 60, "overclock": 1 },
-        "upper_left": {
-          "name": "Woodpecker Electro",
-          "slot": 1,
-          "level": 15,
-          "base_stats": [{ "name": "HP", "value": 2200, "percent": false }]
+  "account": {
+    "characters": {
+      "ellen": {
+        "level": 60,
+        "stats": { "hp": 11000, "atk": 2900, "crit_rate": 60.2 },
+        "skills": { "basic_attack": 11, "core_skill": 6 },
+        "mindscapes": 0,
+        "skins": {},
+        "set_effects": { "Woodpecker Electro": { "pieces": 4, "active": [2, 4] } },
+        "equipment": {
+          "engine": { "name": "Deep Sea Visitor", "level": 60, "overclock": 1 },
+          "upper_left": {
+            "name": "Woodpecker Electro",
+            "slot": 1,
+            "level": 15,
+            "base_stats": [{ "name": "HP", "value": 2200, "percent": false }]
+          }
         }
       }
     }
@@ -117,6 +121,8 @@ Exports are plain JSON, ready for use in showcase sites, build calculators and s
   }
 }
 ```
+
+Agents are under `account`, then `characters`. The set descriptions in `disc_sets` are game text, so they sit outside your account. Before 0.10.2, `characters` was at the top level and the file was called `characters.json`. The app still opens those files, and exporting one saves it in the new layout.
 
 An empty slot is `{"status": "missing"}`. Entries with `unread_fields` or a `status` of `review` still need checking.
 
@@ -130,6 +136,8 @@ An empty slot is `{"status": "missing"}`. Entries with `unread_fields` or a `sta
 
 Your browser profile, preferences and portrait cache are stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentScanner` on Linux. The browser profile contains your HoYoLAB login. **Never share or commit it.** Exports can contain account details, so check them before posting.
 
+The update check only receives. When the app opens, it asks GitHub for the public list of releases, and it downloads a file only when you click **Download**. The request is the same on every PC and leaves out your account, scans, settings and app version. As with any website, GitHub can see your IP address. To turn it off, open **Settings**, click **Check** beside Updates (**Updates** in Olive Drab), and clear **Check when the app opens**.
+
 ## Project layout
 
 ```text
@@ -141,6 +149,7 @@ src/
   launch.py              Entry point for the app, catalog and self-test
   agent_scanner/
     paths.py             Every file and folder location
+    updates.py           Update check and download
     self_test.py         Offline check run on each packaged build
     gamedata/            Agent, W-Engine and Drive Disc lookups
     scanning/            Browser control, OCR, parsing, review and export

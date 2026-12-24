@@ -6,6 +6,20 @@ from pathlib import Path
 
 from agent_scanner.gamedata import engine_catalog
 
+def pack(data):
+    """Lay out an export as saved in a file, with the agents under account."""
+    account=dict(data.get('account') or {},characters=data['characters'])
+    return {'account':account,**{k:v for k,v in data.items() if k not in ('account','characters')}}
+
+def unpack(data):
+    """The layout used inside the app, with the agents at the top. Also takes files from before 0.10.2."""
+    account=data.get('account') if isinstance(data,dict) else None
+    if not isinstance(account,dict) or 'characters' not in account:return data
+    result=dict(data,characters=account['characters'])
+    result['account']={k:v for k,v in account.items() if k!='characters'}
+    if not result['account']:del result['account']
+    return result
+
 def split_effect(value):
     value=(value or '').replace('’',chr(39))
     text=' '.join((value or '').split())
@@ -59,5 +73,5 @@ if __name__=='__main__':
     src=Path(sys.argv[1])
     dest=src.with_name(src.stem+'-clean.json')
     with dest.open('x',encoding='utf8') as out:
-        json.dump(character_keys.convert(compact(json.loads(src.read_text(encoding='utf-8-sig')))),out,indent=2,ensure_ascii=False)
+        json.dump(pack(character_keys.convert(compact(unpack(json.loads(src.read_text(encoding='utf-8-sig')))))),out,indent=2,ensure_ascii=False)
     print(dest)

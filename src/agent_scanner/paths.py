@@ -9,11 +9,16 @@ FROZEN = getattr(sys, 'frozen', False)
 ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parents[1]
 # Each new scan gets its own folder in here.
 SCANS = ROOT / 'scans'
+# The export in each scan folder, and its name in scans from before 0.10.2.
+EXPORT = 'data.json'
+OLD_EXPORT = 'characters.json'
 # Read-only artwork, fonts and templates. PyInstaller keeps these in _internal.
 ASSETS = Path(sys._MEIPASS).resolve() if FROZEN else ROOT
 # Private per-user state. Never placed beside the exports.
 USER_DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'AgentScanner'
 BROWSER_PROFILE = USER_DATA / 'BrowserProfile'
+# A downloaded installer waits here until it is run.
+UPDATES = USER_DATA / 'Updates'
 # Written by launch.py when a packaged build cannot start.
 STARTUP_LOG = Path.home() / 'AgentScanner-startup.log'
 
@@ -23,7 +28,8 @@ TESS = OCR / ('tesseract.exe' if os.name == 'nt' else 'tesseract')
 def latest_scan(folder=SCANS):
     """Most recently saved export, or None. Also looks in the default places, past and present."""
     found = []
-    for path in (*Path(folder).glob('*/characters.json'), *SCANS.glob('*/characters.json'), *ROOT.glob('scan-*/characters.json')):
+    places = [(Path(folder), '*/'), (SCANS, '*/'), (ROOT, 'scan-*/')]
+    for path in (p for place, inside in places for name in (EXPORT, OLD_EXPORT) for p in place.glob(inside + name)):
         try:
             info = path.stat()
         except OSError:
