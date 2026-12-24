@@ -144,7 +144,8 @@ The update check only receives. When the app opens, it asks GitHub for the publi
 build.py                 Portable package builder
 installer/               Windows installer script
 docs/                    User guide, build instructions and UI breakdowns
-tools/                   English OCR data for Windows builds
+Add-Game-Data.bat        Adds agents, W-Engines and Drive Discs
+tools/                   Game data tool, release notes and OCR data for Windows builds
 src/
   launch.py              Entry point for the app, catalog and self-test
   agent_scanner/
@@ -166,7 +167,7 @@ Bug reports and pull requests are welcome, especially for new agents, W-Engines 
 
 - `gamedata` and `scanning` must not import from `ui` or `catalog`.
 - Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
-- To add an agent, add its key to `gamedata/character_keys.py` and its artwork to `src/agents/<key>/`.
+- To add an agent, W-Engine or Drive Disc set, run `Add-Game-Data.bat`. See [Adding game data](docs/building.md#adding-game-data).
 - When releasing, update `VERSION` in `src/agent_scanner/__init__.py` and add the changes to `CHANGELOG.md`.
 
 Run the self-test from `src/` before opening a pull request. It needs Tesseract, and does not sign in or scan an account:

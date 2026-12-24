@@ -1,15 +1,9 @@
 """Agent keys used in exports, and their display names."""
 
-KNOWN = {
-    'alice', 'anby', 'anton', 'aria', 'astra_yao', 'banyue', 'ben_bigger', 'billy', 'burnice',
-    'caesar', 'cissia', 'claret', 'corin', 'dialyn', 'ellen', 'evelyn', 'grace', 'harumasa',
-    'hugo', 'jane_doe', 'ju_fufu', 'kafka', 'koleda', 'lighter', 'lucia', 'lucy', 'lycaon',
-    'manato', 'miyabi', 'nangong_yu', 'nekomata', 'nicole', 'norma', 'orphie_&_magus',
-    'pan_yinhu', 'phoenix', 'piper', 'promeia', 'pulchra', 'pyrois', 'qingyi', 'remielle',
-    'rina', 'robin', 'roxy', 'seed', 'seth', 'severian', 'sigrid', 'soldier_0_-_anby',
-    'soldier_11', 'soukaku', 'starlight_-_billy', 'sunbringer', 'sunna', 'trigger', 'velina',
-    'vivian', 'yanagi', 'ye_shunguang', 'yidhari', 'yixuan', 'yuzuha', 'zhao', 'zhu_yuan',
-}
+from agent_scanner.paths import ASSETS
+
+# Each agent has a folder of artwork, named with its key. Adding the folder adds the agent.
+KNOWN = {folder.name for folder in (ASSETS/'agents').glob('*') if folder.is_dir()}
 ALIASES = {'jane':'jane_doe','ben':'ben_bigger'}
 DISPLAY = {'jane_doe':'Jane','ben_bigger':'Ben'}
 

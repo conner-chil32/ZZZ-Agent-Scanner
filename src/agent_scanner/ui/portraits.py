@@ -19,7 +19,7 @@ def catalog(folder):
         for p in sorted(folder.rglob('*'),key=lambda p:(len(p.stem),str(p))):
             if p.suffix.lower() not in ('.jpg','.jpeg','.webp','.png','.bmp'):continue
             stem=p.stem.casefold()
-            if stem.startswith(('mindscape_', 'signal_search_')):continue
+            if stem.startswith(('mindscape_', 'signal_search_', 'skin_')):continue
             if stem.startswith('agent_') and stem.endswith(('_icon','_portrait')):
                 # The parent uses the scanner key, even for agents with longer official names.
                 key=slug(ck.key(p.parent.name))

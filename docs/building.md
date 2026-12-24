@@ -6,16 +6,28 @@ Packages include Python, Chromium and Tesseract, which makes them large. Recipie
 
 1. Open **Actions → Build AgentScanner → Run workflow** and select your branch.
 2. The two jobs build on Windows Server 2022 and Ubuntu 24.04 x64. Check that both passed.
-3. Under **Artifacts**, download `AgentScanner-0.10.2-Windows-x64-Setup.exe` (installer), `AgentScanner-0.10.2-Windows-x64.zip` (portable) and `AgentScanner-0.10.2-Linux-x64.tar.gz`. Share them as they are. The tarball preserves Linux file permissions.
+3. Under **Artifacts**, download `AgentScanner-<version>-Windows-x64-Setup.exe` (installer), `AgentScanner-<version>-Windows-x64.zip` (portable) and `AgentScanner-<version>-Linux-x64.tar.gz`. Share them as they are. The tarball preserves Linux file permissions.
 
 This workflow only builds. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
+
+## Adding game data
+
+Double-click `Add-Game-Data.bat` when the game gets new agents, W-Engines or Drive Discs. On Linux, run `PYTHONPATH=tools python3 -m game_data` with Pillow and Tk installed.
+
+1. Pick an item under **New on the wiki**. Its details and pictures fill in from the Zenless Zone Zero wiki. For anything the wiki lacks, use **Add by hand**. To correct an item, open it from the lists below.
+2. Check it, then click **Save to app**. An agent's first name must match HoYoLAB exactly, or its artwork will not show.
+   Skins released later are under **New skins on the wiki**. Picking one opens its agent with the skin already added. You can also open any agent and use **Get skins from the wiki**, **Add a skin…** or **Remove**. The app does not show these pictures yet.
+3. Click **Publish…** and confirm. This commits the game data and pushes it to GitHub, then opens the page to create a pull request. If the current version is already released, it also raises `VERSION`. New items are listed in `CHANGELOG.md` for you.
+4. Merge the pull request, then publish a release as described below.
+
+Only the artwork folders, the three lookup files, `VERSION` and `CHANGELOG.md` are committed. If your branch was already merged, a new one is started from `main`. Upcoming items can be saved, but the wiki may not have all their details yet.
 
 ## Publishing a release
 
 1. Set `VERSION` in `src/agent_scanner/__init__.py`, and add a section with the same number to `CHANGELOG.md`. Merge both to `main`.
 2. Open **Actions → Publish release → Run workflow** on `main`.
 
-It builds and tests both systems, tags the commit (such as `v0.10.2`), and publishes the three files with the notes from `CHANGELOG.md`. If a build or test fails, or the version is already released, nothing is published.
+It builds and tests both systems, tags the commit (such as `v0.10.3`), and publishes the three files with the notes from `CHANGELOG.md`. If a build or test fails, or the version is already released, nothing is published.
 
 To try the exact files first, tick **Save as a draft**. When you are happy with it, open the draft under **Releases** and click **Publish release**. To start over instead, delete the draft and run the workflow again.
 
@@ -25,7 +37,7 @@ You need x64 Python 3.12 with Tk, internet access and a short, writable path. A 
 
 **Windows**: install Python with the `py` launcher and Tesseract 5 x64 with its DLLs, then double-click `Build-Windows.bat`. For a custom Tesseract location, set `TESSERACT_CMD` to the full path of `tesseract.exe` first. English OCR data is included as a fallback.
 
-To make the installer as well, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and run `ISCC.exe /DAppVersion=0.10.2 installer\AgentScanner.iss` after the build. It is saved in `installer\output`.
+To make the installer as well, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or later and run `ISCC.exe /DAppVersion=<version> installer\AgentScanner.iss` after the build. It is saved in `installer\output`.
 
 **Ubuntu 24.04 desktop**:
 
@@ -48,7 +60,7 @@ Before creating the archive, the builder runs the packaged app with `--self-test
 - `src/launch.py`, the entry point
 - `src/icon.ico` for the program and installer, and `src/icon.png` for its windows
 - the asset folders and images directly under `src/`
-- `src/w_engine_lookup.json`, `src/disc_drive_lookup.json` and `src/Catalog-README.txt`
+- `src/w_engine_lookup.json`, `src/disc_drive_lookup.json`, `src/skin_lookup.json` and `src/Catalog-README.txt`
 - `Read-Me.txt`, `Notices.txt` and `tools/`
 
 PyInstaller finds the `agent_scanner` package through the imports in `launch.py`.
