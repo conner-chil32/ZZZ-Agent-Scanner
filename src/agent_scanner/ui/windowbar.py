@@ -2,9 +2,11 @@
 import sys
 import tkinter as tk
 
-from agent_scanner.ui import theme
+from agent_scanner.ui import lettering, problem_report, theme
 
 HEIGHT = 34
+# Width of the button for reporting a bug.
+REPORT = 112
 
 class WindowBar:
     def __init__(self, app):
@@ -26,6 +28,9 @@ class WindowBar:
                                width=48, height=34, padx=0, cursor='hand2', pady=0)
             button.pack(side='right', fill='y')
             self.controls.append(button)
+        self.report = tk.Button(self.bar, text='Report bug', command=lambda:problem_report.show(app), relief='flat',
+                                bd=0, highlightthickness=0, width=REPORT, height=34, padx=0, cursor='hand2', pady=0)
+        self.report.pack(side='right', fill='y')
         root.bind('<Alt-F4>', self.quit, add='+')
         root.bind('<B1-Motion>', self.move, add='+')
         root.bind('<ButtonRelease-1>', self.end, add='+')
@@ -100,14 +105,23 @@ class WindowBar:
         self.title.config(bg=self.bg)
         self.paint()
         self.icons={}
+        plain=design=='Olive Drab'
+        # Old title bars keep their buttons together, in line with the window below.
+        self.controls[0].pack_configure(padx=(0,10 if plain else 0))
         for i,b in enumerate(self.controls):
             for hot in (False,True):
                 self.icons[i,hot]=self.icon(i,hot)
-            b.config(bg=self.bg,activebackground=self.bg,image=self.icons[i,False])
+            b.config(bg=self.bg,activebackground=self.bg,image=self.icons[i,False],width=25 if plain else 48)
             b.bind('<Enter>',lambda e,j=i:self.highlight(j,True))
             b.bind('<Leave>',lambda e,j=i:self.highlight(j,False))
             b.bind('<FocusIn>',lambda e,j=i:self.highlight(j,True))
             b.bind('<FocusOut>',lambda e,j=i:self.highlight(j,False))
+
+        plain,hot=self.report_icon(False),self.report_icon(True)
+        self.icons['report']=plain,hot
+        self.report.config(bg=self.bg,activebackground=self.bg,image=plain)
+        for event,image in (('<Enter>',hot),('<Leave>',plain),('<FocusIn>',hot),('<FocusOut>',plain)):
+            self.report.bind(event,lambda e,im=image:self.report.config(image=im))
 
     def highlight(self,index,hot):
         self.controls[index].config(image=self.icons[index,hot])
@@ -138,7 +152,41 @@ class WindowBar:
         if index:pen.line((53,59,91,59),ink,7)
         else:
             for y in (35,67):pen.line((56,y,88,102-y),ink,7)
+        if self.design=='Olive Drab':return ImageTk.PhotoImage(im.crop((36,0,111,102)).resize((25,34),Image.Resampling.LANCZOS),master=self.root)
         return ImageTk.PhotoImage(im.resize((48,34),Image.Resampling.LANCZOS),master=self.root)
+
+    def report_icon(self,hot):
+        """A bug and the words beside it, in the shape of the other buttons."""
+        from PIL import Image,ImageDraw,ImageFont,ImageTk
+        w=REPORT*3
+        im=Image.new('RGB',(w,102),self.bg)
+        pen=ImageDraw.Draw(im)
+        fill,ink=(self.accent,self.bg) if hot else (self.line,self.fg)
+        face='Montserrat_700Bold.ttf'
+        if self.design=='Cover Story':
+            pen.polygon([(21,15),(w-1,15),(w-22,87),(0,87)],fill)
+        elif self.design=='Random Play':
+            face='Montserrat_700Bold_Italic.ttf'
+            pen.rounded_rectangle((4,14,w-5,88),36,fill)
+        elif self.design=='Olive Drab':
+            if not hot:fill=self.bg
+            pen.rectangle((4,18,w-10,86),fill,self.edges[1],3)
+            pen.line((4,86,4,18,w-10,18),self.edges[0],3)
+        else:
+            if not hot:fill,ink=self.bg,self.accent
+            pen.rectangle((4,15,w-10,87),fill,None if hot else self.line,3)
+        # Legs first, so the body covers where they meet.
+        x,y=50,53
+        for side in (-1,1):
+            pen.line((x+side*5,y-14,x+side*12,y-25),ink,4)
+            for reach,start,end in ((21,-6,-14),(23,4,4),(21,13,21)):pen.line((x,y+start,x+side*reach,y+end),ink,4)
+        pen.ellipse((x-9,y-20,x+9,y-4),ink)
+        pen.ellipse((x-14,y-12,x+14,y+24),ink)
+        pen.line((x,y-7,x,y+22),fill,3)
+        try:font=ImageFont.truetype('tahoma.ttf',39) if self.design=='Olive Drab' else None
+        except OSError:font=None
+        pen.text((84,51),'Report bug',ink,font or ImageFont.truetype(str(lettering.FONT_DIR/face),35),anchor='lm')
+        return ImageTk.PhotoImage(im.resize((REPORT,34),Image.Resampling.LANCZOS),master=self.root)
 
     def paint(self,event=None):
         if not hasattr(self,'design'):return

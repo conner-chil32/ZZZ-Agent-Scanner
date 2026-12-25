@@ -164,7 +164,7 @@ class Painter:
         self.box(12,TABS-1,self.w-24,0,'',self.edges[0])
         for key,text,fn,enabled in self.links():
             here=key==self.here
-            width=max(84 if self.w>=1000 else 74,self.measure(text,13)+24)
+            width=self.measure(text,13)+24
             flags=key=='review' and self.a.records.queue and enabled
             y=5 if here else 8
             self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if here or key=='new_version' else self.warn if flags else self.fg,enabled,13)
@@ -172,7 +172,7 @@ class Painter:
                 # Covers the line under it.
                 self.buttons[key].configure(disabledforeground=self.accent,activeforeground=self.accent)
                 self.buttons[key].place(height=TABS-y+1)
-            x+=width+2
+            x+=width+1
 
     def nav(self,y):
         """Page links, right aligned. Returns the left edge."""

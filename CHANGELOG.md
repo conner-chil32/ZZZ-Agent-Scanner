@@ -9,6 +9,8 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 - **Import has its own page.** It replaces the **Scans** menu. Pick any scan on this PC from a list with its date, agents and flags, or choose a file. The app works out whether to open it or copy it in as a new scan.
 - **Readable scan names.** New scan folders are named by date and time, such as `scan_2026-12-24_15-59`. Your older folders keep their names, and the app shows them the same way.
 - **A shorter top bar.** **Review** only appears when the scan on screen has something to review.
+- **Report bug is always in reach.** The button is in the title bar on every page, including during a scan. It gathers the details for you, and nothing is sent until you share it.
+- **Tidier Olive Drab.** The tabs and title bar buttons sit closer together, like the old game clients it is based on.
 - **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
 - **Your export stays the same.** The art you choose is never written to your scan or `data.json`.
 

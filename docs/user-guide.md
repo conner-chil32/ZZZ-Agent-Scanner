@@ -156,7 +156,7 @@ In the timing report, only `seconds` and `percent` add up to the total. The `ove
 
 ## Troubleshooting
 
-To report a problem, open **Settings** and click **Report a problem**. The app also offers this when a scan fails. It gathers the app version, system details, flagged items and activity log. Your UID, login, user name, screenshots and builds are left out. Nothing is sent: check the text, then copy or save it and share it yourself.
+To report a problem, click **Report bug** in the title bar. It is there on every page, and during a scan. **Report a problem** in Settings opens the same window. The app also offers this when a scan fails. It gathers the app version, system details, flagged items and activity log. Your UID, login, user name, screenshots and builds are left out. Nothing is sent: check the text, then copy or save it and share it yourself.
 
 - **The app does not start**: check `AgentScanner-startup.log` in your home folder (packaged builds only).
 - **Tesseract is not found when running from source**: install Tesseract 5 with English data. The app can offer to install it through winget or let you locate it.
