@@ -4,9 +4,10 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 0.10.3
 
-- **See an agent's skins on their build.** Pictures of their outfits sit beside the portrait. Click one to see it full size, with its name and whether you own it. Locked skins are dimmed.
+- **Choose the art for each agent.** Open an agent's build and click **Change** under their portrait to see every skin on large cards. Your pick is remembered and used on the dashboard, on their build and in **Save image**.
+- **Use your own picture.** Add any image as an agent's art. Change or remove it whenever you like.
 - **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
-- **Save image** uses the skin you are looking at.
+- **Your export stays the same.** The art you choose is never written to your scan or `data.json`.
 
 ## 0.10.2
 

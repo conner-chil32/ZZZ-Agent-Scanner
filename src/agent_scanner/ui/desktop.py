@@ -59,6 +59,7 @@ class App:
         self.records=Records()
         folder=Path(self.prefs.get('portrait_folder') or portraits.DEFAULT)
         self.records.assets.refresh(folder if folder.is_dir() else portraits.DEFAULT)
+        self.records.assets.set_looks(self.prefs.get('looks'))
         width=min(root.winfo_screenwidth()-24,self.prefs.get('width',1310))
         height=min(root.winfo_screenheight()-80,self.prefs.get('height',820))
         root.geometry(f'{width}x{height}')
@@ -125,6 +126,7 @@ class App:
         self.threads.set(str(s.WORKERS))
         self.output=str(SCANS)
         self.records.assets.refresh(portraits.DEFAULT)
+        self.records.assets.set_looks({})
         self.layout.zoom.clear()
         self.mode.set(0)
         self.json_path=''
@@ -141,6 +143,7 @@ class App:
                 design=self.design,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.records.assets.folder) if self.records.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
+                looks=self.records.assets.looks,
                 updates=bool(self.prefs.get('updates',True)),
                 output=self.output if self.output!=str(SCANS) else '',
                 uid=self.prefs.get('uid',''),region=self.prefs.get('region',''),login_checked=self.prefs.get('login_checked',0)))
