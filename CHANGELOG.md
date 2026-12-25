@@ -6,6 +6,9 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 - **Choose the art for each agent.** Open an agent's build and click **Change** under their portrait to see every skin on large cards. Your pick is remembered and used on the dashboard, on their build and in **Save image**.
 - **Use your own picture.** Add any image as an agent's art. Change or remove it whenever you like.
+- **Import has its own page.** It replaces the **Scans** menu. Pick any scan on this PC from a list with its date, agents and flags, or choose a file. The app works out whether to open it or copy it in as a new scan.
+- **Readable scan names.** New scan folders are named by date and time, such as `scan_2026-12-24_15-59`. Your older folders keep their names, and the app shows them the same way.
+- **A shorter top bar.** **Review** only appears when the scan on screen has something to review.
 - **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
 - **Your export stays the same.** The art you choose is never written to your scan or `data.json`.
 

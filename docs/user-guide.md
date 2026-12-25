@@ -51,12 +51,11 @@ A `card_N` name means the agent could not be identified. Enter the correct name 
 
 ## Dashboard and build viewer
 
-The dashboard opens with your last scan. Click **Scans** at the top to:
+The dashboard opens with your last scan. To see another one, click **Import** at the top:
 
-- **Open scan**: choose the `data.json` in a scan's folder, or the `characters.json` in one from before 0.10.2.
-- **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
-- **Export scan**: the same as **Export** below.
-- **Open scan folder**: see the current scan's files.
+- **Your scans** lists every scan on this PC, newest first, with its agents and how many items need review. Click **Open** to show one. In Olive Drab, you can also double-click it.
+- **Choose file** brings in an Agent Scanner JSON from anywhere, such as a backup or an older export. It is copied into a new scan folder and the original file is not changed. Anything missing is flagged for review. If you pick a file from one of your own scan folders, that scan is opened instead of copied. Files made by other scanners are not supported.
+- **Open scan folder** shows the current scan's files.
 
 Click **Export** at the top of any page to save a copy of the scan on screen as `data.json`, wherever you like. Scans from older versions are saved in the current layout. Flagged values are included as they are, so review them first. Export is locked during a scan.
 
@@ -117,7 +116,7 @@ The check only receives. It never sends your account, scans, settings or app ver
 
 ## Files
 
-Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Scans** on the dashboard to open a different one, and Settings to save new scans elsewhere.
+Each new scan gets its own folder in `scans`, named by date and time, such as `scan_2026-12-24_15-59`. Imported files start with `import` instead. The folder is beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Import** to open a different one, and Settings to save new scans elsewhere.
 
 | File | Purpose |
 | --- | --- |

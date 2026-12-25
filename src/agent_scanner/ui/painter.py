@@ -30,12 +30,6 @@ class Painter:
         self.commands={}
         self.fonts={}
         self.used=set()
-        self.scans=tk.Menu(c,tearoff=0,font=(SANS,-14))
-        self.scans.add_command(label='Open scan…',command=app.open_scan)
-        self.scans.add_command(label='Import JSON as a new scan…',command=app.import_scan)
-        self.scans.add_command(label='Export scan…',command=app.export_scan)
-        self.scans.add_separator()
-        self.scans.add_command(label='Open scan folder',command=app.open_scan_folder)
 
     def start(self):
         """Clear the canvas and take the current size and colors."""
@@ -137,11 +131,6 @@ class Painter:
         self.tick(x,y+7,on)
         self.areas.append((x,y,16,28,('press',key)))
 
-    def choose_scan(self):
-        self.scans.entryconfigure(2,state='normal' if self.a.records.path and not self.a.running else 'disabled')
-        for i in range(2):self.scans.entryconfigure(i,state='disabled' if self.a.running else 'normal')
-        self.drop(self.scans,'scans')
-
     def drop(self,menu,key,above=False):
         """Open a menu under or above one of the buttons."""
         b=self.buttons[key]
@@ -160,9 +149,10 @@ class Painter:
         ready=not locked or (flags>0 and a.can_pause)
         title='Pause to review' if locked and ready else 'Review'
         if flags:title+=f' ({flags})'
-        links=[('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free),
-               ('review',title,a.toggle_pause if locked else a.review_selected,ready and free),
-               ('settings','Settings',a.settings,free),('scans','Scans ▾',self.choose_scan,free),
+        links=[('home','Dashboard',a.layout.show if self.here!='home' else self.c.focus_set,free),('activity','Activity',a.show_activity,free)]
+        # Only there while something needs review, or while reviewing the last of it.
+        if flags or self.here=='review':links.append(('review',title,a.toggle_pause if locked else a.review_selected,ready and free))
+        links+=[('settings','Settings',a.settings,free),('import','Import',a.show_import,free),
                ('export','Export',a.export_scan,free and not a.running and bool(a.records.path))]
         # Only there once a new version has been found.
         if a.updates.release:links.append(('new_version','Update app' if self.plain else 'Update',a.updates.show,free))

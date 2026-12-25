@@ -1,13 +1,11 @@
 """Turn a scanner JSON from anywhere into a scan folder of its own."""
 import json
 import shutil
-import tempfile
-import time
 from pathlib import Path
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import EXPORT
-from agent_scanner.scanning import agent_workflow as w
+from agent_scanner.scanning import agent_workflow as w, scan_library
 from agent_scanner.scanning.export_json import compact, pack, unpack
 
 NOT_SCAN='This file does not contain agents in the Agent Scanner format.'
@@ -50,7 +48,7 @@ def create(source,folder):
     json.dumps(data,allow_nan=False)
     folder=Path(folder)
     folder.mkdir(parents=True,exist_ok=True)
-    path=Path(tempfile.mkdtemp(prefix=time.strftime('import-%Y%m%d-%H%M%S-'),dir=folder))/EXPORT
+    path=scan_library.new_folder(folder,'import')/EXPORT
     w.atomic(path,pack(data))
     # Flags still waiting for review are kept beside an export.
     notes=source.with_name(source.name+'.review.json')

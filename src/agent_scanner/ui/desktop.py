@@ -1,5 +1,5 @@
 """Main window: the scan state, its settings and the worker thread that runs a scan."""
-import json, sys, time, traceback, subprocess, tempfile
+import json, sys, time, traceback, subprocess
 import tkinter as tk
 from copy import deepcopy
 from pathlib import Path
@@ -9,13 +9,14 @@ from tkinter import ttk, messagebox, filedialog, simpledialog
 
 from agent_scanner import VERSION, updates
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.paths import ASSETS, BROWSER_PROFILE, EXPORT, OLD_EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
-from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scanner as s
+from agent_scanner.paths import ASSETS, BROWSER_PROFILE, EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
+from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scan_library, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack
 from agent_scanner.scanning.scan_time import ScanTime
 from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, theme, windowbar
 from agent_scanner.ui.activity_view import ActivityView
+from agent_scanner.ui.import_view import ImportView
 from agent_scanner.ui.header import Header
 from agent_scanner.ui.records import Records
 from agent_scanner.ui.review_editor import Editor
@@ -184,10 +185,6 @@ class App:
         self.output=str(Path(folder))
         self.save_settings()
 
-    def pick_scan(self,title,types):
-        current=self.records.path
-        start=next((str(p) for p in (current and current.parent.parent,Path(self.output),SCANS) if p and p.is_dir()),str(ROOT))
-        return filedialog.askopenfilename(parent=self.root,title=title,initialdir=start,filetypes=types)
     def show_scan(self,path,verb):
         """Put a saved scan on the dashboard and remember it."""
         session=self.bind_session(path)
@@ -196,26 +193,28 @@ class App:
         self.meter=None
         self.speed.set('')
         count=len(session.data['characters'])
-        self.status.set(f"{verb} {session.path.parent.name}: {count} agent{'' if count==1 else 's'}")
+        self.status.set(f"{verb} {scan_library.title(session.path)}: {count} agent{'' if count==1 else 's'}")
         self.meta.set(f'{len(session.queue())} items for review')
         self.save_settings()
         if self.page:self.layout.show()
-    def open_scan(self):
-        """Pick a saved scan and show it on the dashboard."""
+    def open_scan(self,path):
+        """Show one of the saved scans on the dashboard."""
         if self.running or self.closing:return
-        path=self.pick_scan('Open a saved scan',[('Scan file',f'{EXPORT} {OLD_EXPORT}'),('JSON','*.json')])
-        if not path:return
         try:self.show_scan(path,'Opened')
         except Exception as exc:
-            messagebox.showerror('Open scan','This is not a scan file Agent Scanner can open. If it came from an older version, try Import JSON.\n\n'+str(exc),parent=self.root)
-    def import_scan(self):
-        """Copy a JSON from anywhere into a new scan folder and show it."""
+            messagebox.showerror('Open scan','This scan could not be opened.\n\n'+str(exc),parent=self.root)
+    def import_file(self):
+        """Pick a JSON from anywhere. One of the app's own scans is opened, and anything else is copied into a new one."""
         if self.running or self.closing:return
-        source=self.pick_scan('Import a JSON as a new scan',[('JSON','*.json')])
+        folder=getattr(self,'import_folder',None) or Path.home()/'Downloads'
+        source=filedialog.askopenfilename(parent=self.root,title='Import a scan',initialdir=str(folder if folder.is_dir() else Path.home()),filetypes=[('JSON','*.json')])
         if not source:return
-        try:self.show_scan(import_json.create(source,self.output),'Imported')
+        self.import_folder=Path(source).parent
+        try:
+            if scan_library.is_saved(source,self.output):self.show_scan(source,'Opened')
+            else:self.show_scan(import_json.create(source,self.output),'Imported')
         except Exception as exc:
-            messagebox.showerror('Import JSON','This file could not be imported.\n\n'+str(exc),parent=self.root)
+            messagebox.showerror('Import','This file could not be imported.\n\n'+str(exc),parent=self.root)
     def export_scan(self):
         """Save a copy of the scan on screen wherever the user likes."""
         if self.running or self.closing or not self.records.path:return
@@ -255,6 +254,8 @@ class App:
         else:messagebox.showinfo('Scan folder',f'This folder does not exist yet:\n{folder}',parent=self.root)
     def show_activity(self):
         self.open_page(ActivityView)
+    def show_import(self):
+        self.open_page(ImportView)
     def pause_status(self):
         count=len(self.session.queue())
         self.status.set('Paused • Review flags or resume scanning')
@@ -271,7 +272,7 @@ class App:
             self.gate.request.set()
             self.status.set('Pausing after the current character is saved…')
     def bind_session(self,path):
-        if not Path(path).is_file():raise ValueError(f'This scan was moved or deleted:\n{path}\n\nOpen another one from Scans.')
+        if not Path(path).is_file():raise ValueError(f'This scan was moved or deleted:\n{path}\n\nOpen another one from Import.')
         session=w.Session(path)
         self.records.update(session.path,deepcopy(session.data),{n:tuple(d) for n,d in session.notes.items()})
         events=self.events
@@ -350,7 +351,7 @@ class App:
                 if not path.is_dir():raise ValueError(f'The folder for new scans was not found:\n{path}\n\nChoose another one in Settings.')
                 limit=int(self.option.get().strip() or 0)
                 if self.option.get().strip() and limit<=0:raise ValueError('Enter a positive agent limit or leave it blank.')
-                out=Path(tempfile.mkdtemp(prefix=time.strftime('scan-%Y%m%d-%H%M%S-'),dir=path))
+                out=scan_library.new_folder(path)
                 path=out/EXPORT
                 w.atomic(path,pack(dict(characters={},disc_sets={})))
             session=self.bind_session(path)

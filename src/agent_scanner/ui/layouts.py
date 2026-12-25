@@ -226,9 +226,8 @@ class Layout(OliveDrab,ScanBar):
             self.text(x,y+18,'No matches' if self.search.get().strip() else 'No flagged agents',17,self.muted)
             return
         self.text(x,y+18,'No agents yet',19,self.fg,width=w)
-        self.text(x,y+46,'Start a scan, or use one you have.',14,self.muted,width=w)
-        self.button('open',x,y+68,118,38,'Open scan…',self.a.open_scan)
-        self.button('import',x+126,y+68,124,38,'Import JSON…',self.a.import_scan)
+        self.text(x,y+46,'Start a scan, or import one you have.',14,self.muted,width=w)
+        self.button('empty import',x,y+68,118,38,'Import…',self.a.show_import)
 
     def flag(self,n):
         return self.a.records.cache.get(('characters',n),({},(),False))[2]
@@ -281,7 +280,7 @@ class Layout(OliveDrab,ScanBar):
         return 'Just saved',[n for n in reversed(states) if states[n] not in ('pending','scanning')]
 
     def headline(self):
-        """Agent count, and when this scan last changed."""
+        """When this scan last changed."""
         path=self.a.records.path
         if path!=self.dated[0] or self.a.records.queue is not self.dated[1]:
             try:text='Saved '+when(path.stat().st_mtime)
