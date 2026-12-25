@@ -28,6 +28,7 @@ Save any build as a picture, in the style you choose:
 | ![Cover Story dashboard](docs/images/dashboard-cover-story.jpg) | ![Random Play dashboard](docs/images/dashboard-random-play.jpg) |
 | ![Night Signal dashboard](docs/images/dashboard-night-signal.jpg) | ![Olive Drab dashboard](docs/images/dashboard-olive-drab.jpg) |
 | ![Stats and skill levels for Jane](docs/images/stats-and-skills.jpg) | ![Drive Discs tab of a build in the Olive Drab style](docs/images/drive-discs.jpg) |
+| ![Choosing one of Remielle's skins, or your own picture](docs/images/choose-art.jpg) | ![Import page with a list of saved scans](docs/images/import.jpg) |
 | ![W-Engine details with an Overclock preview](docs/images/w-engine.jpg) | ![Activity page with a time bar for each agent and the event log](docs/images/activity.jpg) |
 
 </details>
@@ -42,7 +43,7 @@ Like one of these styles? The [interactive UI breakdowns](https://conner-chil32.
 - **W-Engines**: name, level, stats, effect and Overclock level
 - **Drive Discs**: set, slot, level, main stat, substats and active set bonuses
 
-The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes artwork for them.
+The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes artwork for them, along with 29 agent skins.
 
 ## Features
 
@@ -50,8 +51,10 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
 - **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
+- **Your choice of art**: show each agent in one of their skins, or in a picture of your own
 - **Shareable cards**: save any build as a picture
 - **Easy export**: save your whole roster as `data.json` from any page
+- **Saved scans**: every scan is kept and listed by date, so you can go back to an older one
 - **Built-in updates**: the app tells you when there is a new version, and downloads it if you want it
 - **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
@@ -144,7 +147,8 @@ The update check only receives. When the app opens, it asks GitHub for the publi
 build.py                 Portable package builder
 installer/               Windows installer script
 docs/                    User guide, build instructions and UI breakdowns
-tools/                   English OCR data for Windows builds
+Add-Game-Data.bat        Adds agents, W-Engines and Drive Discs
+tools/                   Game data tool, release notes and OCR data for Windows builds
 src/
   launch.py              Entry point for the app, catalog and self-test
   agent_scanner/
@@ -166,7 +170,7 @@ Bug reports and pull requests are welcome, especially for new agents, W-Engines 
 
 - `gamedata` and `scanning` must not import from `ui` or `catalog`.
 - Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
-- To add an agent, add its key to `gamedata/character_keys.py` and its artwork to `src/agents/<key>/`.
+- To add an agent, W-Engine or Drive Disc set, run `Add-Game-Data.bat`. See [Adding game data](docs/building.md#adding-game-data).
 - When releasing, update `VERSION` in `src/agent_scanner/__init__.py` and add the changes to `CHANGELOG.md`.
 
 Run the self-test from `src/` before opening a pull request. It needs Tesseract, and does not sign in or scan an account:

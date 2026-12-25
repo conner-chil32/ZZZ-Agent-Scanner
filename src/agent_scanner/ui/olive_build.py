@@ -14,7 +14,7 @@ from agent_scanner.ui.formatting import SLOTS, describe, display, label
 from agent_scanner.ui.painter import PLAIN
 from agent_scanner.ui.typography import font, B, M, F
 
-TABS=[('build','Build'),('stats','Stats + Skills'),('engine','W-Engine'),('discs','Drive Discs')]
+TABS=[('build','Build'),('stats','Stats + Skills'),('engine','W-Engine'),('discs','Drive Discs'),('art','Art')]
 # Width of the portrait, the W-Engine's picture and the list of discs.
 SIDE=266
 
@@ -253,6 +253,7 @@ class OliveBuild:
         if self.tab=='engine' and engine.options:
             self.turn(('level',engine.options[(engine.options.index(engine.selected)+step)%len(engine.options)]))
         elif self.tab=='discs':self.turn(SLOTS[(self.slot+step)%6])
+        elif self.tab=='art':self.step_art(step)
 
     def number(self,n):
         if self.tab=='engine' and n in self.items['engine'].options:self.turn(('level',n))
@@ -318,6 +319,7 @@ class OliveBuild:
 
     def window(self,share=False):
         """Draw the open tab. A shared picture shows the build without its tabs and buttons, always in dark mode."""
+        self.sharing=share
         pen=Pen((880,840),2 if share else self.scale,True if share else bool(self.layout.a.dark.get()))
         if share:
             self.banner_strip(pen,14)
@@ -345,7 +347,7 @@ class OliveBuild:
             pen.text(x+11,top+16,title,14,pen.accent if here else pen.fg)
             spots.append((x,186,w,36,key))
             x+=w+2
-        draw={'build':self.build_tab,'stats':self.stats_tab,'engine':self.engine_tab,'discs':self.discs_tab,'details':self.details_tab}[self.tab]
+        draw={'build':self.build_tab,'stats':self.stats_tab,'engine':self.engine_tab,'discs':self.discs_tab,'art':self.art_tab,'details':self.details_tab}[self.tab]
         draw(pen,spots,28,235,824,539)
         self.footer(pen,spots)
         self.actions=spots
@@ -427,9 +429,31 @@ class OliveBuild:
 
     def gear(self,k):return (self.record.get('equipment') or {}).get(k) or {}
 
-    def build_tab(self,pen,spots,x,y,w,h):
+    def portrait_side(self,pen,spots,x,y,h):
+        """The agent, with what the portrait shows and the button that changes it."""
         pen.stage(x,y,SIDE,h)
-        if self.figure:pen.paste(self.figure,x+1,y+1,SIDE-2,h-2,(.6,.2))
+        if self.figure:pen.paste(self.figure,x+1,y+1,SIDE-2,h-2,self.pick_center((.6,.2)))
+        if self.sharing:return
+        name,state=self.caption()
+        top=y+h-54
+        pen.bevel(x+10,top,SIDE-20,44)
+        pen.text(x+20,top+14,name,14,width=SIDE-128)
+        pen.text(x+20,top+32,state,12,pen.muted,width=SIDE-128)
+        opened=self.tab=='art'
+        pen.bevel(x+SIDE-102,top+7,84,30)
+        pen.text(x+SIDE-60,top+22,'Done' if opened else 'Change',14,anchor='mm')
+        spots.append((x+10,top,SIDE-20,44,('art','close' if opened else 'open')))
+
+    def art_tab(self,pen,spots,x,y,w,h):
+        self.portrait_side(pen,spots,x,y,h)
+        x+=SIDE+14
+        w-=SIDE+14
+        pen.heading(x,y,w,'CHOOSE ART','Shown in the app and in saved images')
+        spots+=self.draw_cards(pen.im,pen.z,x,y+34,w,h-34,dict(back=pen.card,strip=pen.bg,fg=pen.fg,muted=pen.muted,edge=pen.accent,on=pen.bg,line=pen.mark,
+            radius=0,name=lambda size:plain(round(size,1)),note=lambda size:plain(round(size,1))))
+
+    def build_tab(self,pen,spots,x,y,w,h):
+        self.portrait_side(pen,spots,x,y,h)
         x+=SIDE+14
         w-=SIDE+14
         stats=self.record.get('stats') or {}

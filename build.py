@@ -92,7 +92,7 @@ def stage_files():
                 target=dest/f.relative_to(SRC/name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(f,target)
-    for name in ['disc_drive_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:
+    for name in ['disc_drive_lookup.json','skin_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:
         shutil.copy2(SRC/name,internal)
     for name in ['w_engine_lookup.json','Catalog-README.txt']:
         shutil.copy2(SRC/name,APP)

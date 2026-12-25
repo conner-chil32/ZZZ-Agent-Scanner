@@ -25,9 +25,9 @@ STARTUP_LOG = Path.home() / 'AgentScanner-startup.log'
 OCR = ROOT / 'runtime' / 'ocr'
 TESS = OCR / ('tesseract.exe' if os.name == 'nt' else 'tesseract')
 
-def latest_scan(folder=SCANS):
-    """Most recently saved export, or None. Also looks in the default places, past and present."""
-    found = []
+def saved_scans(folder=SCANS):
+    """Every saved export as (time, path), newest first. Also looks in the default places, past and present."""
+    found = {}
     places = [(Path(folder), '*/'), (SCANS, '*/'), (ROOT, 'scan-*/')]
     for path in (p for place, inside in places for name in (EXPORT, OLD_EXPORT) for p in place.glob(inside + name)):
         try:
@@ -36,8 +36,14 @@ def latest_scan(folder=SCANS):
             continue
         # A scan stopped before its first agent leaves an empty export.
         if info.st_size > 100:
-            found.append((info.st_mtime, path))
-    return max(found)[1] if found else None
+            # One for each folder, even if it holds both names or was found twice.
+            home = path.parent.resolve()
+            found[home] = max(found.get(home, (0, path)), (info.st_mtime, path))
+    return sorted(found.values(), reverse=True)
+
+def latest_scan(folder=SCANS):
+    """Most recently saved export, or None."""
+    return next((path for _, path in saved_scans(folder)), None)
 
 def configure():
     if not FROZEN:

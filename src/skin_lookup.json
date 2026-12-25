@@ -1,0 +1,77 @@
+{
+  "alice": {
+    "Sea of Thyme": "agents/alice/Skin_Sea_of_Thyme.webp"
+  },
+  "aria": {
+    "Cuteness Loading": "agents/aria/Skin_Cuteness_Loading.webp",
+    "Discordant Note": "agents/aria/Skin_Discordant_Note.webp"
+  },
+  "astra_yao": {
+    "Chandelier": "agents/astra_yao/Skin_Chandelier.webp"
+  },
+  "ellen": {
+    "On Campus": "agents/ellen/Skin_On_Campus.webp"
+  },
+  "jane_doe": {
+    "Nocturne of Light": "agents/jane_doe/Skin_Nocturne_of_Light.webp"
+  },
+  "lucy": {
+    "Princess on Holiday": "agents/lucy/Skin_Princess_on_Holiday.webp"
+  },
+  "manato": {
+    "White Heart Silhouette": "agents/manato/Skin_White_Heart_Silhouette.webp"
+  },
+  "miyabi": {
+    "Dignified Blossom": "agents/miyabi/Skin_Dignified_Blossom.webp"
+  },
+  "nangong_yu": {
+    "Heartfelt Support": "agents/nangong_yu/Skin_Heartfelt_Support.webp",
+    "Rhapsody's Muse": "agents/nangong_yu/Skin_Rhapsody's_Muse.webp"
+  },
+  "nicole": {
+    "Cunning Cutie": "agents/nicole/Skin_Cunning_Cutie.webp"
+  },
+  "pan_yinhu": {
+    "Culinary Jewel": "agents/pan_yinhu/Skin_Culinary_Jewel.webp"
+  },
+  "phoenix": {
+    "Daydream Complex": "agents/phoenix/Skin_Daydream_Complex.webp",
+    "The Illness Called Life": "agents/phoenix/Skin_The_Illness_Called_Life.webp"
+  },
+  "remielle": {
+    "Moonlight Whispers": "agents/remielle/Skin_Moonlight_Whispers.webp",
+    "Moonlight Whispers (Veil)": "agents/remielle/Skin_Moonlight_Whispers_(Veil).webp",
+    "Seashade Pas Seul": "agents/remielle/Skin_Seashade_Pas_Seul.webp"
+  },
+  "robin": {
+    "Cosmic Beat": "agents/robin/Skin_Cosmic_Beat.webp"
+  },
+  "severian": {
+    "Solemnly Impeccable": "agents/severian/Skin_Solemnly_Impeccable.webp"
+  },
+  "sigrid": {
+    "Majestic Wavechaser": "agents/sigrid/Skin_Majestic_Wavechaser.webp"
+  },
+  "sunbringer": {
+    "Moonlit Promenade": "agents/sunbringer/Skin_Moonlit_Promenade.webp"
+  },
+  "sunna": {
+    "Afternoon Tea Break": "agents/sunna/Skin_Afternoon_Tea_Break.webp",
+    "Delusions in Business": "agents/sunna/Skin_Delusions_in_Business.webp"
+  },
+  "velina": {
+    "Shade of Leisure": "agents/velina/Skin_Shade_of_Leisure.webp"
+  },
+  "vivian": {
+    "Iris of the Shore": "agents/vivian/Skin_Iris_of_the_Shore.webp"
+  },
+  "ye_shunguang": {
+    "Touch of Dawnlight": "agents/ye_shunguang/Skin_Touch_of_Dawnlight.webp"
+  },
+  "yixuan": {
+    "Trails of Ink": "agents/yixuan/Skin_Trails_of_Ink.webp"
+  },
+  "yuzuha": {
+    "Tanuki in Broad Daylight": "agents/yuzuha/Skin_Tanuki_in_Broad_Daylight.webp"
+  }
+}

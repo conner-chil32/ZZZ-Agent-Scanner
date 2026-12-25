@@ -8,6 +8,7 @@ from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_ca
 from agent_scanner.paths import ASSETS, ROOT
 from agent_scanner.ui import card_export, portraits
 from agent_scanner.ui.agent_sheet import AgentSheet
+from agent_scanner.ui.art_picker import ArtPicker
 from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
 from agent_scanner.ui.formatting import SLOTS, label, describe, display
@@ -54,7 +55,7 @@ def open_build(layout,name):
     if getattr(layout,'build',None):layout.build.close()
     layout.build=Build(layout,name)
 
-class Build(OliveBuild):
+class Build(OliveBuild,ArtPicker):
     def __init__(self,layout,name):
         self.layout=layout
         self.name=name
@@ -64,7 +65,11 @@ class Build(OliveBuild):
         self.night=app.design=='Night Signal'
         # Olive Drab draws its own window. See olive_build.
         self.olive=app.design=='Olive Drab'
-        self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
+        # The portrait is the usual artwork. The figure is what the build shows, which can be a skin.
+        self.figure=self.portrait=self.records.assets.usual_figure(name) or self.records.assets.usual_source(name)
+        # Choose art takes over the right side of the card.
+        self.picking=False
+        self.art_page=0
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
         self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
@@ -91,6 +96,8 @@ class Build(OliveBuild):
         c.bind('<Control-s>',lambda e:self.save_image())
         c.focus_set()
         c.bind('<Tab>',lambda e:'break')
+        if not self.olive:
+            for key,step in (('Left',-1),('Up',-1),('Right',1),('Down',1)):c.bind(f'<{key}>',lambda e,v=step:self.picking and self.step_art(v))
         if self.olive:self.prepare()
         self.poll()
 
@@ -103,6 +110,7 @@ class Build(OliveBuild):
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
+            self.outfits_changed()
             if self.olive:self.renew()
             else:self.card=self.paint()
             self.resize()
@@ -114,6 +122,8 @@ class Build(OliveBuild):
         if self.job:self.c.after_cancel(self.job)
         self.c.destroy()
         self.layout.build=None
+        # The dashboard may still show the art from before.
+        self.layout.refresh()
         if self.previous and self.previous.winfo_exists():self.previous.focus_set()
 
     def dismiss(self):
@@ -122,6 +132,7 @@ class Build(OliveBuild):
             self.detail=None
             self.sheet.destroy()
             self.c.focus_set()
+        elif self.picking:self.open_art(False)
         else:self.close()
         return 'break'
 
@@ -143,7 +154,7 @@ class Build(OliveBuild):
         if not(0<x<880 and 0<y<840) or (not self.olive and x>821 and y<65):return 'close'
         for a,b,w,h,k in self.actions:
             if a<=x<a+w and b<=y<b+h:return k
-        if self.olive:return
+        if self.olive or self.picking:return
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -153,6 +164,7 @@ class Build(OliveBuild):
         k=self.hit(e)
         if k=='close':self.close()
         elif k=='save':self.save_image()
+        elif k and k[0]=='art':self.art_action(*k[1:])
         elif k=='update':
             self.close()
             self.layout.a.update_agent(self.name)
@@ -323,7 +335,7 @@ class Build(OliveBuild):
         if night or pop:
             for r in (range(106,160,9) if pop else (109,128,141)):circle(split//2,444,r,None,ac)
         if self.figure:
-            pic=ImageOps.fit(self.figure,xy(split,676),method=Image.Resampling.LANCZOS,centering=(.62,.22))
+            pic=ImageOps.fit(self.figure,xy(split,676),method=Image.Resampling.LANCZOS,centering=self.pick_center((.62,.22)))
             im.paste(pic,xy(0,164),pic)
         rec=self.record
         if pop:
@@ -348,7 +360,30 @@ class Build(OliveBuild):
             if self.can_review and not share:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
             txt(24,top+54,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
             if 'potential_vision' in rec:txt(split-22,top+54,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
-        if not share:self.actions=self.buttons(d,box,txt,xy)
+        if not share:
+            self.actions=self.buttons(d,box,txt,xy)
+            top=748 if pop else 700
+            if pop and self.can_review:top=706
+            # What the portrait shows, and the button that changes it.
+            name,state=self.caption()
+            r=9 if pop else 4 if night else 0
+            lit=ac if pop or night else WHITE
+            box(12,top-54,split-24,48,BLACK,r)
+            txt(22,top-39,name,15,WHITE,F,split-24-116)
+            txt(22,top-20,state,12,'#cbd0d8',M,split-24-116)
+            box(split-110,top-47,91,34,BLACK if self.picking else lit,r,lit)
+            txt(split-64.5,top-30,'DONE' if self.picking else 'CHANGE',14,lit if self.picking else BLACK,M,82,'mm')
+            self.actions.append((12,top-54,split-24,48,('art','close' if self.picking else 'open')))
+            if self.picking:
+                self.targets=[]
+                box(x,178,w,44,'#fff1ce' if pop else '#133655' if night else WHITE,14 if pop else 0)
+                txt(x+14,200,'CHOOSE ART',29,WHITE if night else BLACK,B+'_Italic',200)
+                txt(846,201,'SHOWN IN THE APP AND SAVED IMAGES',11,WHITE if night else BLACK,M,w-190,'rm')
+                self.actions+=self.draw_cards(im,scale,x,234,w,592,dict(back=self.panel,strip=BLACK if not night else '#061624',fg=WHITE,muted='#cbd0d8',
+                    edge=ac,on=BLACK,line='#62626a' if not night else '#2b5878',radius=12 if pop else 4 if night else 0,
+                    name=lambda size:font(F,size),note=lambda size:font(M,size)))
+                d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+                return im
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
         txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')

@@ -51,18 +51,21 @@ A `card_N` name means the agent could not be identified. Enter the correct name 
 
 ## Dashboard and build viewer
 
-The dashboard opens with your last scan. Click **Scans** at the top to:
+The dashboard opens with your last scan. To see another one, click **Import** at the top:
 
-- **Open scan**: choose the `data.json` in a scan's folder, or the `characters.json` in one from before 0.10.2.
-- **Import JSON as a new scan**: copy an Agent Scanner JSON from anywhere, such as a backup or an older export, into a new scan folder. The original file is not changed. Anything missing is flagged for review. Files made by other scanners are not supported.
-- **Export scan**: the same as **Export** below.
-- **Open scan folder**: see the current scan's files.
+- **Your scans** lists every scan on this PC, newest first, with its agents and how many items need review. Click **Open** to show one. In Olive Drab, you can also double-click it.
+- **Choose file** brings in an Agent Scanner JSON from anywhere, such as a backup or an older export. It is copied into a new scan folder and the original file is not changed. Anything missing is flagged for review. If you pick a file from one of your own scan folders, that scan is opened instead of copied. Files made by other scanners are not supported.
+- **Open scan folder** shows the current scan's files.
 
 Click **Export** at the top of any page to save a copy of the scan on screen as `data.json`, wherever you like. Scans from older versions are saved in the current layout. Flagged values are included as they are, so review them first. Export is locked during a scan.
 
 If any agents are flagged, click **Flagged** by the search box to list only those.
 
 Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
+
+To change an agent's art, open their build and click **Change** under the portrait. In Olive Drab, this is also the **Art** tab. Pick a skin, or click **Your own picture** to use an image from your computer. The left and right arrow keys go through the choices, and **Done** goes back to the build.
+
+Your pick is remembered and used on the dashboard, on the build and in **Save image**. It is never written to your scan or export. Locked skins have a padlock, and skins that came out after your scan are marked **Not in this scan**. You can still pick either. Your picture is copied into the app's private folder, so you can move or delete the original.
 
 In Olive Drab, the dashboard is one list. Click a column heading to sort by it, or a group's heading, such as **Saved**, to hide or show its agents.
 
@@ -113,7 +116,7 @@ The check only receives. It never sends your account, scans, settings or app ver
 
 ## Files
 
-Each new scan gets its own folder in `scans`, beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Scans** on the dashboard to open a different one, and Settings to save new scans elsewhere.
+Each new scan gets its own folder in `scans`, named by date and time, such as `scan_2026-12-24_15-59`. Imported files start with `import` instead. The folder is beside the application (or in `src/scans` when running from source). The other modes open the last export you used, or your newest scan if there isn't one. Use **Import** to open a different one, and Settings to save new scans elsewhere.
 
 | File | Purpose |
 | --- | --- |
@@ -130,8 +133,9 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | Item | Purpose |
 | --- | --- |
 | `BrowserProfile` | HoYoLAB login. Never share it. |
-| `dashboard.json` | Preferences, including your UID and region. Delete it while the app is closed to reset them. |
+| `dashboard.json` | Preferences, including your UID, region and chosen art. Delete it while the app is closed to reset them. |
 | `Portraits` | Cached portraits |
+| `Art` | Copies of the pictures you chose for your agents |
 | `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 
@@ -152,7 +156,7 @@ In the timing report, only `seconds` and `percent` add up to the total. The `ove
 
 ## Troubleshooting
 
-To report a problem, open **Settings** and click **Report a problem**. The app also offers this when a scan fails. It gathers the app version, system details, flagged items and activity log. Your UID, login, user name, screenshots and builds are left out. Nothing is sent: check the text, then copy or save it and share it yourself.
+To report a problem, click **Report bug** in the title bar. It is there on every page, and during a scan. **Report a problem** in Settings opens the same window. The app also offers this when a scan fails. It gathers the app version, system details, flagged items and activity log. Your UID, login, user name, screenshots and builds are left out. Nothing is sent: check the text, then copy or save it and share it yourself.
 
 - **The app does not start**: check `AgentScanner-startup.log` in your home folder (packaged builds only).
 - **Tesseract is not found when running from source**: install Tesseract 5 with English data. The app can offer to install it through winget or let you locate it.

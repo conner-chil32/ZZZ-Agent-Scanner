@@ -56,7 +56,14 @@ def build(app):
     return redact('\n'.join(lines),app.prefs.get('uid'))+'\n'
 
 def show(app,parent=None):
-    win=tk.Toplevel(parent or app.root)
+    """Open the report, or go back to the one already open, which may have been written in."""
+    win=getattr(app,'report',None)
+    if win is not None and win.winfo_exists():
+        win.deiconify()
+        win.lift()
+        win.focus_set()
+        return win
+    win=app.report=tk.Toplevel(parent or app.root)
     win.title('Report a problem')
     win.geometry('820x640')
     win.minsize(600,420)
