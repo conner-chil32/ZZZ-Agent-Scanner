@@ -5,7 +5,7 @@ from tkinter import ttk
 from agent_scanner.ui import portraits, problem_report, timing
 from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PLAIN, RED, SANS
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, PLAIN, RED
 from agent_scanner.ui.scan_bar import BAR, ScanBar
 
 BIG='Barlow Condensed'

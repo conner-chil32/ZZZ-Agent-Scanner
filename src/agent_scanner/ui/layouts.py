@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
-from PIL import Image, ImageTk, ImageOps
+from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS

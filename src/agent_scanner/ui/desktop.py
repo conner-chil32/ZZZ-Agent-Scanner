@@ -8,8 +8,7 @@ from threading import Thread, Event, Lock
 from tkinter import ttk, messagebox, filedialog, simpledialog
 
 from agent_scanner import VERSION, updates
-from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.paths import ASSETS, BROWSER_PROFILE, EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
+from agent_scanner.paths import BROWSER_PROFILE, EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
 from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scan_library, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack

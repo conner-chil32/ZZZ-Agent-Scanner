@@ -12,7 +12,7 @@ from agent_scanner.ui import clear_data, controls, portraits, problem_report, th
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
-from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PLAIN, RED, SANS
+from agent_scanner.ui.painter import BLACK, BROWN, CREAM, ORANGE, PLAIN, RED, SANS
 from agent_scanner.ui.widgets import label
 
 WIDTH=1120

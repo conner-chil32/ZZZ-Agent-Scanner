@@ -4,15 +4,32 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 0.10.3
 
-- **Choose the art for each agent.** Open an agent's build and click **Change** under their portrait to see every skin on large cards. Your pick is remembered and used on the dashboard, on their build and in **Save image**.
-- **Use your own picture.** Add any image as an agent's art. Change or remove it whenever you like.
+Show your agents in the skins you like, find older scans without digging through folders, and report a bug from anywhere in the app.
+
+![Choosing one of Remielle's skins](https://raw.githubusercontent.com/conner-chil32/ZZZ-Agent-Scanner/v0.10.3/docs/images/choose-art.jpg)
+
+### Art for your agents
+
+- **Choose the art for each agent.** Open an agent's build and click **Change** under their portrait. Your pick is remembered and used on the dashboard, on their build and in **Save image**.
+- **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
+- **Use your own picture.** Add any image as an agent's art, and change or remove it whenever you like.
+- **Your export stays the same.** The art you choose is never written to your scan or `data.json`.
+
+### Scans
+
 - **Import has its own page.** It replaces the **Scans** menu. Pick any scan on this PC from a list with its date, agents and flags, or choose a file. The app works out whether to open it or copy it in as a new scan.
 - **Readable scan names.** New scan folders are named by date and time, such as `scan_2026-12-24_15-59`. Your older folders keep their names, and the app shows them the same way.
-- **A shorter top bar.** **Review** only appears when the scan on screen has something to review.
+
+### Around the app
+
 - **Report bug is always in reach.** The button is in the title bar on every page, including during a scan. It gathers the details for you, and nothing is sent until you share it.
+- **A shorter top bar.** **Review** only appears when the scan on screen has something to review.
 - **Tidier Olive Drab.** The tabs and title bar buttons sit closer together, like the old game clients it is based on.
-- **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
-- **Your export stays the same.** The art you choose is never written to your scan or `data.json`.
+
+### Updating from 0.10.2
+
+- **Installer:** click **Update** in the app, or run the new Setup file. Your scans and settings are kept.
+- **ZIP or tarball:** extract to a new folder, then copy your `scans` folder across.
 
 ## 0.10.2
 
