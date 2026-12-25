@@ -345,6 +345,7 @@ class Window:
                 tile.destroy()
                 self.item['skins'].remove(name)
                 self.item['pictures'].pop(key, None)
+                self.item['pictures'].pop('face:' + name, None)
                 self.item['tiles'].pop(key)
                 if not self.item['skins']:
                     self.no_skins.pack(anchor='w')
@@ -363,7 +364,8 @@ class Window:
         """Wiki pictures for this agent's skins that are not on the form yet."""
         have = set(map(store.slug, self.item['skins']))
         full = store.slug(self.get('full'))
-        return {'skin:' + name: file for agent, name, file in self.outfits if store.slug(agent) == full and store.slug(name) not in have}
+        found = [(name, file) for agent, name, file in self.outfits if store.slug(agent) == full and store.slug(name) not in have]
+        return {**{'skin:' + name: file for name, file in found}, **{'face:' + name: wiki.face(file) for name, file in found}}
 
     def wiki_skins(self):
         def done(found):
@@ -416,6 +418,9 @@ class Window:
         raw = self.open_picture(lambda data: self.show(key, data))
         if raw:
             self.item['pictures'][key] = raw
+            # The wiki's face picture would not match a portrait chosen by hand.
+            if key.startswith('skin:'):
+                self.item['pictures'].pop('face:' + key[5:], None)
 
     def open_picture(self, show):
         """Ask for a picture file and preview it. Returns its bytes, or None."""
@@ -435,6 +440,9 @@ class Window:
         def done(raw):
             for key, data in raw.items():
                 try:
+                    if key.startswith('face:'):
+                        self.item['pictures'][key] = data
+                        continue
                     if key.startswith('skin:'):
                         self.skin(key[5:], data)
                         continue

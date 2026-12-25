@@ -12,6 +12,7 @@ from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
 from agent_scanner.ui.formatting import SLOTS, label, describe, display
 from agent_scanner.ui.olive_build import OliveBuild, headline
+from agent_scanner.ui.skin_strip import SkinStrip
 from agent_scanner.ui.typography import font, B, M, F
 
 WHITE='#fffaf4'
@@ -54,7 +55,7 @@ def open_build(layout,name):
     if getattr(layout,'build',None):layout.build.close()
     layout.build=Build(layout,name)
 
-class Build(OliveBuild):
+class Build(OliveBuild,SkinStrip):
     def __init__(self,layout,name):
         self.layout=layout
         self.name=name
@@ -64,7 +65,9 @@ class Build(OliveBuild):
         self.night=app.design=='Night Signal'
         # Olive Drab draws its own window. See olive_build.
         self.olive=app.design=='Olive Drab'
-        self.figure=self.records.assets.figure(name) or self.records.assets.source(name)
+        # The portrait is the usual artwork. The figure is what the build shows, which can be a skin.
+        self.figure=self.portrait=self.records.assets.figure(name) or self.records.assets.source(name)
+        self.skin=None
         key=portraits.slug(ck.key(name))
         path=portraits.FIGURES.get(key)
         self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
@@ -103,6 +106,7 @@ class Build(OliveBuild):
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
+            self.outfits_changed()
             if self.olive:self.renew()
             else:self.card=self.paint()
             self.resize()
@@ -153,6 +157,7 @@ class Build(OliveBuild):
         k=self.hit(e)
         if k=='close':self.close()
         elif k=='save':self.save_image()
+        elif k and k[0]=='skin':self.wear(k[1])
         elif k=='update':
             self.close()
             self.layout.a.update_agent(self.name)
@@ -348,7 +353,18 @@ class Build(OliveBuild):
             if self.can_review and not share:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
             txt(24,top+54,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
             if 'potential_vision' in rec:txt(split-22,top+54,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
-        if not share:self.actions=self.buttons(d,box,txt,xy)
+        if not share:
+            self.actions=self.buttons(d,box,txt,xy)
+            top=748 if pop else 700
+            if pop and self.can_review:top=706
+            skins=self.draw_tiles(im,scale,12,176,top-46-176,ac if ac!='#ff364b' else WHITE,BLACK if pop else '#0b243c' if night else '#8f1224',9 if pop else 4 if night else 0)
+            if skins:
+                name,state=self.skin_caption()
+                box(12,top-38,split-24,32,BLACK,9 if pop else 4 if night else 0)
+                txt(split-22,top-22,state,12,ac if pop or night else '#ffb3bc',M,130,'rm')
+                room=split-24-20-min(130,font(M,12).getlength(state))-10
+                txt(22,top-22,name,15,WHITE,F,room)
+                self.actions+=skins
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
         txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')

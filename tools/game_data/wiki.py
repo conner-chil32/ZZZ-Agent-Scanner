@@ -179,7 +179,14 @@ def skins():
             continue
         shown = re.search(r'^\s*(?:File:)?(Agent [^|\n]*Portrait\.\w+)', box.get('image', ''), re.M)
         result.append((agent, name, shown[1] if shown else f'Agent {agent} {name} Portrait.png'))
+        # Some skins have a second look with its own name in the game, such as "Moonlight Whispers (Veil)".
+        looks = rf'^\s*(Agent {re.escape(agent)} ({re.escape(name)} \([^)|\n]+\)) Portrait\.\w+)'
+        result += [(agent, look, file) for file, look in dict.fromkeys(re.findall(looks, text, re.M))]
     return sorted(result)
+
+def face(file):
+    """The wiki's face picture that goes with a skin's portrait."""
+    return re.sub(r' Portrait\.', ' Circle Icon.', file)
 
 def pictures(files):
     """{picture: raw bytes} for the wiki files that exist."""

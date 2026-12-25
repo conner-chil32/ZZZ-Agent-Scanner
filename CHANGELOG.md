@@ -2,6 +2,12 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
+## 0.10.3
+
+- **See an agent's skins on their build.** Pictures of their outfits sit beside the portrait. Click one to see it full size, with its name and whether you own it. Locked skins are dimmed.
+- **29 skins to start with**, including both versions of Remielle's Moonlight Whispers, with and without the veil.
+- **Save image** uses the skin you are looking at.
+
 ## 0.10.2
 
 - **Updates in the app.** When there is a new version, **Update** appears at the top. Click it to download, and to install if you used the Windows Setup file. You can also check from Settings.

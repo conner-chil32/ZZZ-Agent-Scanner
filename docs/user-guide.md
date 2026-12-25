@@ -64,6 +64,8 @@ If any agents are flagged, click **Flagged** by the search box to list only thos
 
 Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
 
+If an agent has skins, their outfits are shown beside the portrait on their build. Click one to see it full size. Locked skins are dimmed with a padlock, and skins that came out after your scan are dimmed and marked **Not in this scan**. The outfit you pick is used in **Save image**, and goes back to the default when you close the build.
+
 In Olive Drab, the dashboard is one list. Click a column heading to sort by it, or a group's heading, such as **Saved**, to hide or show its agents.
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.

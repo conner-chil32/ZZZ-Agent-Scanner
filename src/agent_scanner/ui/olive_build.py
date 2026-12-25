@@ -318,6 +318,7 @@ class OliveBuild:
 
     def window(self,share=False):
         """Draw the open tab. A shared picture shows the build without its tabs and buttons, always in dark mode."""
+        self.sharing=share
         pen=Pen((880,840),2 if share else self.scale,True if share else bool(self.layout.a.dark.get()))
         if share:
             self.banner_strip(pen,14)
@@ -430,6 +431,15 @@ class OliveBuild:
     def build_tab(self,pen,spots,x,y,w,h):
         pen.stage(x,y,SIDE,h)
         if self.figure:pen.paste(self.figure,x+1,y+1,SIDE-2,h-2,(.6,.2))
+        # A shared picture leaves the skins out.
+        if not self.sharing:
+            skins=self.draw_tiles(pen.im,pen.z,x+10,y+10,h-20-52,pen.accent,pen.card)
+            if skins:
+                name,state=self.skin_caption()
+                pen.bevel(x+10,y+h-54,SIDE-20,44)
+                pen.text(x+20,y+h-41,name,14,width=SIDE-40)
+                pen.text(x+20,y+h-22,state.capitalize(),12,pen.muted,width=SIDE-40)
+                spots.extend(skins)
         x+=SIDE+14
         w-=SIDE+14
         stats=self.record.get('stats') or {}

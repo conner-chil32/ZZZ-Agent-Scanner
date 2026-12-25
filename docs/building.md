@@ -16,7 +16,7 @@ Double-click `Add-Game-Data.bat` when the game gets new agents, W-Engines or Dri
 
 1. Pick an item under **New on the wiki**. Its details and pictures fill in from the Zenless Zone Zero wiki. For anything the wiki lacks, use **Add by hand**. To correct an item, open it from the lists below.
 2. Check it, then click **Save to app**. An agent's first name must match HoYoLAB exactly, or its artwork will not show.
-   Skins released later are under **New skins on the wiki**. Picking one opens its agent with the skin already added. You can also open any agent and use **Get skins from the wiki**, **Add a skin…** or **Remove**. The app does not show these pictures yet.
+   Skins released later are under **New skins on the wiki**. Picking one opens its agent with the skin already added. You can also open any agent and use **Get skins from the wiki**, **Add a skin…** or **Remove**. The app shows them beside the portrait on an agent's build.
 3. Click **Publish…** and confirm. This commits the game data and pushes it to GitHub, then opens the page to create a pull request. If the current version is already released, it also raises `VERSION`. New items are listed in `CHANGELOG.md` for you.
 4. Merge the pull request, then publish a release as described below.
 

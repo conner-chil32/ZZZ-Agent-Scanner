@@ -7,7 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from agent_scanner.catalog.prydwen import expand, icon_name
-from agent_scanner.gamedata import character_keys as ck
+from agent_scanner.gamedata import character_keys as ck, skin_catalog
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'src'
@@ -134,7 +134,8 @@ def add(kind, fields, pictures, wanted=None):
     """Save one item. Everything is checked before the first file is written.
 
     `pictures` holds raw image bytes. One left out keeps the picture already saved, if there is one.
-    `wanted` lists an agent's skins. Their pictures are under 'skin:' and the name. Saved skins not listed are removed.
+    `wanted` lists an agent's skins. Their pictures are under 'skin:' and the name, and
+    their optional face pictures under 'face:' and the name. Saved skins not listed are removed.
     Returns the item's name.
     """
     fields = clean(kind, fields)
@@ -171,10 +172,21 @@ def add(kind, fields, pictures, wanted=None):
                     ready['skin:' + skin] = picture(raw, (1000, 2000), 'WEBP')
                 except (OSError, Image.DecompressionBombError) as error:
                     raise ValueError(f'{skin}: this picture could not be read.') from error
+                # A new portrait without a face picture must not keep the old one.
+                paths['face:' + skin] = skin_catalog.icon(chosen[skin])
+                ready['face:' + skin] = None
+                if pictures.get('face:' + skin):
+                    try:
+                        ready['face:' + skin] = picture(pictures['face:' + skin], (256, 256), 'WEBP')
+                    except (OSError, ValueError, Image.DecompressionBombError):
+                        pass
             elif skin not in before:
                 raise ValueError(f'Choose a picture for the skin {skin}.')
     for part, raw in ready.items():
-        write(paths[part], raw)
+        if raw is None:
+            paths[part].unlink(missing_ok=True)
+        else:
+            write(paths[part], raw)
     if kind == 'agent' and chosen != before:
         records = load(SKINS)
         records.pop(key, None)
@@ -183,6 +195,7 @@ def add(kind, fields, pictures, wanted=None):
         save(SKINS, records)
         for path in set(before.values()) - set(chosen.values()):
             path.unlink(missing_ok=True)
+            skin_catalog.icon(path).unlink(missing_ok=True)
     if kind != 'agent':
         save(path, insert(records, name, record))
     return name
