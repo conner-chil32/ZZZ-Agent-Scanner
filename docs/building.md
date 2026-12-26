@@ -8,7 +8,7 @@ Packages include Python, Chromium and Tesseract, which makes them large. Recipie
 2. The two jobs build on Windows Server 2022 and Ubuntu 24.04 x64. Check that both passed.
 3. Under **Artifacts**, download `AgentScanner-<version>-Windows-x64-Setup.exe` (installer), `AgentScanner-<version>-Windows-x64.zip` (portable) and `AgentScanner-<version>-Linux-x64.tar.gz`. Share them as they are. The tarball preserves Linux file permissions.
 
-This workflow only builds. Before wider distribution, try a full scan and a catalog edit on a clean desktop of each OS, since the automated checks never sign in to an account.
+This workflow only builds. Before wider distribution, try a full scan on a clean desktop of each OS, since the automated checks never sign in to an account.
 
 ## Adding game data
 
@@ -51,7 +51,7 @@ bash build-linux.sh --install-browser-deps
 
 ## Checks
 
-Before creating the archive, the builder runs the packaged app with `--self-test`. This checks OCR, equipment icons, dashboard and catalog startup, and Chromium in visible and headless modes. If it fails, check the build log and `AgentScanner-startup.log` in your home folder. Share only the output of a successful build.
+Before creating the archive, the builder runs the packaged app with `--self-test`. This checks OCR, equipment icons, dashboard startup, and Chromium in visible and headless modes. If it fails, check the build log and `AgentScanner-startup.log` in your home folder. Share only the output of a successful build.
 
 ## Files the builder expects
 
@@ -60,7 +60,7 @@ Before creating the archive, the builder runs the packaged app with `--self-test
 - `src/launch.py`, the entry point
 - `src/icon.ico` for the program and installer, and `src/icon.png` for its windows. Both are made from `src/icon.svg`, which the builder does not use
 - the asset folders and images directly under `src/`
-- `src/w_engine_lookup.json`, `src/disc_drive_lookup.json`, `src/skin_lookup.json` and `src/Catalog-README.txt`
+- `src/w_engine_lookup.json`, `src/disc_drive_lookup.json` and `src/skin_lookup.json`
 - `Read-Me.txt`, `Notices.txt` and `tools/`
 
 PyInstaller finds the `agent_scanner` package through the imports in `launch.py`.

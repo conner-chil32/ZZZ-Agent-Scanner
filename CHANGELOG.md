@@ -4,14 +4,16 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 1.0.0
 
-Agent Scanner reaches 1.0, with a new icon.
+Agent Scanner reaches 1.0, with a new icon and one less tool to think about.
 
 - **New app icon.** The orange AS replaces the film frame on the program, the installer and every window.
+- **The W-Engine catalog is gone.** New W-Engines now come with app updates, along with agents and Drive Discs, so there is nothing to scan or edit yourself. Your builds look the same.
 
 ### Updating from 0.10.3
 
 - **Installer:** click **Update** in the app, or run the new Setup file. Your scans and settings are kept.
 - **ZIP or tarball:** extract to a new folder, then copy your `scans` folder across.
+- **Edited the W-Engine catalog?** Your changes are not carried over. The installer saves a copy of your `w_engine_lookup.json` in the `backups` folder.
 - **Still seeing the old icon?** Windows can hold on to it for a while. Restarting your PC usually clears it.
 
 ## 0.10.3

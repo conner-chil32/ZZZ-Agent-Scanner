@@ -140,7 +140,7 @@ class OliveSettings:
     def tool_menu(self,form):
         """Buttons with what they do beside them, like the client's main menu."""
         t=form.tone
-        for i,(key,title,note,command) in enumerate((('catalog','W-Engines','Update or edit the W-Engine catalog',self.app.open_catalog),
+        for i,(key,title,note,command) in enumerate((
                 ('updates','Updates','Check for a new version',self.app.updates.show),
                 ('report','Report','Gather details about a problem',lambda:problem_report.show(self.app)))):
             self.push(form,key,title,command).grid(row=i,column=0,sticky='ew',pady=4)

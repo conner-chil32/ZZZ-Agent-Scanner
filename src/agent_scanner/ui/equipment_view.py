@@ -134,7 +134,7 @@ def render(m):
     lv='LV '+str(m.lv) if m.lv is not None else 'LV —'
     rect(tx,176,88,26,None,2,ink);text(tx+44,189,lv,14,ink,M,'mm')
     y=241
-    if m.reference:text(x,y+6,'CATALOG  /  LEVEL 60',13,muted);y+=25
+    if m.reference:text(x,y+6,'REFERENCE  /  LEVEL 60',13,muted);y+=25
     metrics=m.metrics
     if not metrics:text(x,y+13,'No saved stats',14,muted);y+=39
     while metrics:

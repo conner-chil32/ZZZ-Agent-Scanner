@@ -9,7 +9,7 @@
 - [Speed and timing](#speed-and-timing)
 - [Troubleshooting](#troubleshooting)
 
-For installation, see the [README](../README.md). For the W-Engine catalog, see [Catalog-README.txt](../src/Catalog-README.txt).
+For installation, see the [README](../README.md).
 
 ## Scanning
 
@@ -139,9 +139,9 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 
-With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. An update replaces the W-Engine catalog and saves your previous `w_engine_lookup.json` in `backups`.
+With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. If you edited W-Engines in the catalog, which was removed in 1.0.0, updating from an older version saves your `w_engine_lookup.json` in `backups`.
 
-With the ZIP or tarball, extract each new version to its own folder and copy your `scans` folder across. Back up `w_engine_lookup.json` and `w_engines` if you have edited the catalog.
+With the ZIP or tarball, extract each new version to its own folder and copy your `scans` folder across.
 
 ## Speed and timing
 

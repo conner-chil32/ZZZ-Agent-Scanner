@@ -9,7 +9,6 @@ def check():
     from PIL import Image
     from playwright.sync_api import sync_playwright
     from agent_scanner.ui import desktop, lettering
-    from agent_scanner.catalog import app, builder
     from agent_scanner.scanning import scanner, persistent_ocr
     from agent_scanner.gamedata import engine_catalog, disc_catalog
     from agent_scanner.paths import ROOT, TESS, FROZEN
@@ -25,9 +24,6 @@ def check():
         root.update()
         root.destroy()
         if errors:raise errors[0]
-    if '--catalog-test' in sys.argv:
-        check_window(app.App)
-        return
     if FROZEN and scanner.find_tess()!=str(TESS):
         raise RuntimeError('Bundled OCR not found')
     subprocess.run([scanner.find_tess(),'--list-langs'],check=True,capture_output=True)
@@ -40,8 +36,7 @@ def check():
         else:
             scanner.ocr(sample)
     rows=json.loads((ROOT/'w_engine_lookup.json').read_text('utf8'))
-    if not rows or builder.DB!=ROOT/'w_engine_lookup.json':
-        raise RuntimeError('Catalog path mismatch')
+    if not rows:raise RuntimeError('No W-Engine data')
     for key,record in rows.items():
         if not engine_catalog.find(key)[1]:raise RuntimeError(key)
         with Image.open(ROOT/record['icon']) as im:im.verify()
@@ -56,8 +51,6 @@ def check():
         root.update()
         app.layout.show()
     check_window(main_window)
-    command=[sys.executable] if FROZEN else [sys.executable,str(ROOT/'launch.py')]
-    subprocess.run(command+['--self-test','--catalog-test'],check=True,timeout=60)
     with sync_playwright() as p:
         for hidden in (True,False):check_browser(p.chromium,hidden)
 

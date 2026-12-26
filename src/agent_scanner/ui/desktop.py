@@ -1,5 +1,5 @@
 """Main window: the scan state, its settings and the worker thread that runs a scan."""
-import json, sys, time, traceback, subprocess
+import json, sys, time, traceback
 import tkinter as tk
 from copy import deepcopy
 from pathlib import Path
@@ -8,7 +8,7 @@ from threading import Thread, Event, Lock
 from tkinter import ttk, messagebox, filedialog, simpledialog
 
 from agent_scanner import VERSION, updates
-from agent_scanner.paths import BROWSER_PROFILE, EXPORT, ROOT, SCANS, USER_DATA, catalog_command, latest_scan
+from agent_scanner.paths import BROWSER_PROFILE, EXPORT, SCANS, USER_DATA, latest_scan
 from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, performance as perf, persistent_ocr, review, scan_library, scanner as s
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack
@@ -96,16 +96,6 @@ class App:
         self.load_last_scan()
         root.protocol('WM_DELETE_WINDOW',self.close)
         root.after(100,self.poll)
-
-    def open_catalog(self):
-        current=getattr(self,'catalog_process',None)
-        if current is not None and current.poll() is None:
-            messagebox.showinfo('W-Engine Catalog','The catalog is already open. Switch to it from the taskbar.')
-            return
-        try:
-            self.catalog_process=subprocess.Popen(catalog_command(),cwd=ROOT)
-        except OSError as exc:
-            messagebox.showerror('W-Engine Catalog',str(exc))
 
     def settings(self):
         self.open_page(SettingsView)

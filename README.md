@@ -56,7 +56,6 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Easy export**: save your whole roster as `data.json` from any page
 - **Saved scans**: every scan is kept and listed by date, so you can go back to an older one
 - **Built-in updates**: the app tells you when there is a new version, and downloads it if you want it
-- **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
 ## Getting started
 
@@ -150,14 +149,13 @@ docs/                    User guide, build instructions and UI breakdowns
 Add-Game-Data.bat        Adds agents, W-Engines and Drive Discs
 tools/                   Game data tool, release notes and OCR data for Windows builds
 src/
-  launch.py              Entry point for the app, catalog and self-test
+  launch.py              Entry point for the app and self-test
   agent_scanner/
     paths.py             Every file and folder location
     updates.py           Update check and download
     self_test.py         Offline check run on each packaged build
     gamedata/            Agent, W-Engine and Drive Disc lookups
     scanning/            Browser control, OCR, parsing, review and export
-    catalog/             W-Engine catalog builder and editor
     ui/                  Tkinter dashboard, build viewer and dialogs
   agents/, disc_drives/, w_engines/, …   Artwork and reference data
 ```
@@ -168,8 +166,8 @@ Asset folders stay directly under `src/` because `build.py` copies them from the
 
 Bug reports and pull requests are welcome, especially for new agents, W-Engines and layout changes on HoYoLAB. A few conventions:
 
-- `gamedata` and `scanning` must not import from `ui` or `catalog`.
-- Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
+- `gamedata` and `scanning` must not import from `ui`.
+- Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for files kept beside the app and `USER_DATA` for private state.
 - To add an agent, W-Engine or Drive Disc set, run `Add-Game-Data.bat`. See [Adding game data](docs/building.md#adding-game-data).
 - When releasing, update `VERSION` in `src/agent_scanner/__init__.py` and add the changes to `CHANGELOG.md`.
 

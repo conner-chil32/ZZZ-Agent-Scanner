@@ -557,7 +557,7 @@ class OliveBuild:
             pen.rule(x,yy+32,SIDE)
         x+=SIDE+26
         w-=SIDE+26
-        pen.heading(x,y,w,'STATS','From the catalog, level 60' if item.reference else '')
+        pen.heading(x,y,w,'STATS','Reference, level 60' if item.reference else '')
         if item.metrics:top=y+33+pen.fields(x,y+33,w,item.metrics[:4],2,34,8,17)
         else:
             pen.text(x,y+50,'No saved stats',14,pen.muted)

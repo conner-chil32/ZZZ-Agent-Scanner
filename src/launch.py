@@ -1,4 +1,4 @@
-"""One entry point for the desktop, catalog, and frozen multiprocessing workers."""
+"""One entry point for the desktop and frozen multiprocessing workers."""
 import multiprocessing
 import sys
 
@@ -8,9 +8,6 @@ def main():
     if '--self-test' in sys.argv:
         from agent_scanner.self_test import check
         check()
-    elif '--catalog' in sys.argv:
-        from agent_scanner.catalog import app
-        app.main()
     else:
         from agent_scanner.ui import desktop
         desktop.main()

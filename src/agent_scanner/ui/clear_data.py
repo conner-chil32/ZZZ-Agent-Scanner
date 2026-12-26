@@ -40,7 +40,7 @@ def show(app):
     panel=ttk.Frame(win,padding=20)
     panel.pack(fill='both',expand=True)
     label(panel,'Sign out and clear data','Title.TLabel').pack(anchor='w')
-    label(panel,'Choose what to remove from this PC. Your scans and the W-Engine catalog are never removed.',
+    label(panel,'Choose what to remove from this PC. Your scans are never removed.',
           'Small.TLabel',wraplength=430).pack(anchor='w',pady=(4,8))
     options=[]
     for title,detail,on in (
