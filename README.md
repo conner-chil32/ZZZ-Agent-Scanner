@@ -2,7 +2,7 @@
 
 ![Agent Scanner banner with three saved build cards](docs/images/banner.jpg)
 
-**Export your Zenless Zone Zero roster to JSON, and show it off.**
+**Export your Zenless Zone Zero roster to JSON, and show it off.** [Download it from the website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/).
 
 > This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
 
@@ -60,7 +60,7 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 
 ## Getting started
 
-Download the latest version from **[Releases](https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases/latest)**:
+Download the latest version from the **[website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/)** or from [Releases](https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases):
 
 | System | File |
 | --- | --- |
@@ -146,7 +146,7 @@ The update check only receives. When the app opens, it asks GitHub for the publi
 ```text
 build.py                 Portable package builder
 installer/               Windows installer script
-docs/                    User guide, build instructions and UI breakdowns
+docs/                    Website (GitHub Pages), user guide, build instructions and UI breakdowns
 Add-Game-Data.bat        Adds agents, W-Engines and Drive Discs
 tools/                   Game data tool, release notes and OCR data for Windows builds
 src/

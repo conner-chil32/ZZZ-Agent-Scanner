@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Scanner for Zenless Zone Zero</title>
+<meta name="description" content="A free app for Windows and Linux that reads your Zenless Zone Zero agents from HoYoLAB, saves them as JSON and turns every build into a picture.">
+<meta name="theme-color" content="#c51c33">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Agent Scanner for Zenless Zone Zero">
+<meta property="og:description" content="Save your whole roster and show off your builds. Free for Windows and Linux.">
+<meta property="og:url" content="https://conner-chil32.github.io/ZZZ-Agent-Scanner/">
+<meta property="og:image" content="https://conner-chil32.github.io/ZZZ-Agent-Scanner/images/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://conner-chil32.github.io/ZZZ-Agent-Scanner/">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,700&family=DM+Mono&family=Montserrat:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--red:#c51c33;--black:#19181c;--deep:#101012;--paper:#fff6e6;--quiet:#d3c3b8;--orange:#ffac49;--line:#493c3b;
+--big:"Barlow Condensed","Arial Narrow",sans-serif;--mono:"DM Mono",Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--black);color:var(--paper);font:500 16px/1.6 Montserrat,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+h1,h2,h3{font-family:var(--big);line-height:1.05;margin:0}
+h1,h2{font-style:italic;text-transform:uppercase}
+h1{font-size:clamp(44px,5.6vw,76px)}
+h2{font-size:clamp(36px,4.4vw,52px)}
+h3{font-size:26px}
+p{margin:0;max-width:62ch}
+.band{padding:clamp(48px,7vw,96px) max(5vw,18px)}
+.in{max-width:1240px;margin-inline:auto}
+.button{display:inline-flex;align-items:center;min-height:54px;padding:10px 26px;background:var(--orange);color:#19181c;font-weight:700;font-size:18px;text-decoration:none}
+.button:hover{background:var(--paper)}
+
+/* Top: the red cover, its stripes and a build card */
+.cover{position:relative;overflow:hidden;background:var(--deep);padding:0 max(5vw,18px)}
+.cover::before{content:"";position:absolute;inset:0;background:linear-gradient(107deg,var(--red) 0 46%,var(--deep) 46% 46.7%,#ffac49 46.7% 47.7%,var(--deep) 47.7% 48.2%,#ffadca 48.2% 49.2%,var(--deep) 49.2% 49.7%,#68ceff 49.7% 50.7%,var(--deep) 50.7%)}
+.cover .in{position:relative}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding:18px 0;font-weight:700;font-size:15px}
+nav a{text-decoration:none;padding:10px 0}nav a:hover{text-decoration:underline}
+nav .home{margin-right:auto;display:flex;align-items:center;gap:12px;font:italic 700 28px/1 var(--big);text-transform:uppercase}
+nav .links{display:flex;flex-wrap:wrap;gap:0 14px}
+nav .links a{background:var(--deep);padding:8px 14px}
+.hero{display:grid;grid-template-columns:minmax(0,41fr) minmax(0,59fr);gap:clamp(24px,3vw,48px);align-items:center;padding:clamp(28px,5vw,72px) 0 clamp(48px,7vw,96px)}
+.hero p{margin:20px 0 28px;font-size:18px;max-width:36ch}
+.hero small{display:block;margin-top:14px;font-size:14px;max-width:40ch}
+.hero img{width:100%;transform:rotate(-2deg);box-shadow:0 24px 60px #000a}
+
+/* Styles */
+.styles{background:var(--wall);color:var(--ink);transition:background .25s}
+.pick{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0}
+.pick button{min-height:46px;padding:8px 20px;border:2px solid var(--key);background:transparent;color:inherit;font:700 16px Montserrat,"Segoe UI",sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--key);color:var(--on)}
+.styles p{margin-top:14px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+.shots figure{margin:0}.shots img{width:100%}
+figcaption{margin-top:10px;font-size:14px}
+[data-look=cover]{--wall:#19181c;--ink:#fff6e6;--key:#e7dfcf;--on:#19181c}
+[data-look=random]{--wall:#ffac49;--ink:#101012;--key:#101012;--on:#fff1ce}
+[data-look=night]{--wall:#071423;--ink:#e6f7ff;--key:#68eeff;--on:#071423}
+[data-look=olive]{--wall:#4c5844;--ink:#ffffff;--key:#dccb5c;--on:#1f251a}
+
+/* What it does */
+.does{background:var(--red)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(28px,4vw,56px);margin-top:36px}
+.facts p{margin-top:8px}
+.json{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.json p{margin-top:16px}
+pre{margin:0;padding:24px;background:var(--deep);border-left:6px solid var(--orange);overflow-x:auto;font:15px/1.6 var(--mono)}
+
+/* Download */
+.get{background:#e7dfcf;color:#19181c}
+.files{list-style:none;margin:32px 0 0;padding:0;border-top:4px solid #19181c}
+.files li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 28px;align-items:center;padding:22px 0;border-bottom:1px solid #19181c55}
+.files p{margin-top:6px}
+.files .button{background:#19181c;color:#fff6e6;min-width:200px;justify-content:center}
+.files .button:hover,.files li:first-child .button{background:var(--red);color:#fff}
+.files li:first-child .button:hover{background:#19181c}
+.after{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(28px,5vw,72px);margin-top:44px}
+.after ol,.after ul{margin:12px 0 0;padding-left:22px}.after li{margin-bottom:10px;max-width:58ch}
+#state{margin-top:12px}
+
+/* UI breakdowns */
+.ui .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
+.ui p{margin:16px 0 26px}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.four a{display:block}.four a:hover{outline:3px solid var(--orange)}
+footer{background:var(--deep);padding:36px max(5vw,18px);font-size:14px;color:var(--quiet)}
+footer nav{padding:0 0 16px;color:var(--paper)}
+@media(max-width:860px){
+.cover::before{background:linear-gradient(172deg,var(--red) 0 78%,#ffac49 78% 79%,var(--deep) 79% 79.4%,#ffadca 79.4% 80.4%,var(--deep) 80.4% 80.8%,#68ceff 80.8% 81.8%,var(--deep) 81.8%)}
+.hero,.json,.ui .in,.after{grid-template-columns:minmax(0,1fr)}
+.hero p{max-width:46ch}
+.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+nav .links a{padding:8px 10px}
+.shots,.facts,.files li{grid-template-columns:minmax(0,1fr)}
+.files .button{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="cover"><div class="in">
+<nav aria-label="Main">
+<a class="home" href="#top" id="top"><img src="images/icon.png" width="40" height="40" alt="">Agent Scanner</a>
+<div class="links"><a href="#download">Download</a><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/blob/main/docs/user-guide.md">User guide</a><a href="ui-breakdowns/">UI breakdowns</a><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner">GitHub</a></div>
+</nav>
+<div class="hero">
+<div>
+<h1>Show off your Zenless Zone Zero builds</h1>
+<p>Agent Scanner reads your agents from HoYoLAB, saves them all to one file and turns any build into a picture.</p>
+<a class="button" id="main" href="#download">Download</a>
+<small id="about">Free and open source, for Windows and Linux.</small>
+</div>
+<img src="images/card-cover-story.jpg" width="1760" height="1160" alt="Miyabi's build card, with stats, W-Engine and the substats of all six Drive Discs">
+</div>
+</div></header>
+<main>
+<section class="band styles" id="styles" data-look="cover"><div class="in">
+<h2>Four styles, or your own</h2>
+<p>Pick the look of the app and your saved cards. You can also copy any style, change its colors and background, and share it as a file.</p>
+<div class="pick" role="group" aria-label="Style">
+<button type="button" data-to="cover" data-file="cover-story" aria-pressed="true">Cover Story</button>
+<button type="button" data-to="random" data-file="random-play" aria-pressed="false">Random Play</button>
+<button type="button" data-to="night" data-file="night-signal" aria-pressed="false">Night Signal</button>
+<button type="button" data-to="olive" data-file="olive-drab" aria-pressed="false">Olive Drab</button>
+</div>
+<div class="shots">
+<figure><img id="dash" src="images/dashboard-cover-story.jpg" width="1478" height="956" alt="The dashboard in the Cover Story style"><figcaption>Dashboard</figcaption></figure>
+<figure><img id="card" src="images/card-cover-story.jpg" width="1760" height="1160" alt="A saved build card in the Cover Story style"><figcaption>Saved build card. The builds shown are examples.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band does"><div class="in">
+<h2>Your whole roster, read for you</h2>
+<div class="facts">
+<div><h3>Everything on the build</h3><p>Levels, stats, skills, Mindscapes and skins, plus the W-Engine and all six Drive Discs with their substats.</p></div>
+<div><h3>Checks its own work</h3><p>Unclear readings are tried again. If one is still unsure, you get a screenshot to correct it from.</p></div>
+<div><h3>Stop whenever you like</h3><p>Progress is saved after each agent. Pause, stop, or update only the agents you changed.</p></div>
+<div><h3>Your choice of art</h3><p>Show an agent in one of their skins or in a picture of your own. Full Mindscape art appears at 6/6.</p></div>
+<div><h3>Stays on your PC</h3><p>You sign in to HoYoLAB yourself, in a normal browser window. Your scans are never uploaded.</p></div>
+<div><h3>Nothing else to install</h3><p>The browser and text reader it needs are included, and the app tells you when there is a new version.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="in json">
+<div><h2>One file for every other tool</h2>
+<p>Export your roster as <code>data.json</code>, ready for showcase sites, build calculators and spreadsheets.</p>
+<p><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner#export-format">See the full format</a></p></div>
+<pre tabindex="0" aria-label="Shortened example of an export"><code>"ellen": {
+  "level": 60,
+  "stats": { "hp": 11000, "atk": 2900 },
+  "mindscapes": 0,
+  "equipment": {
+    "engine": {
+      "name": "Deep Sea Visitor",
+      "level": 60
+    }
+  }
+}</code></pre>
+</div></section>
+
+<section class="band get" id="download"><div class="in">
+<h2>Download</h2>
+<p id="state">Get the newest version from GitHub.</p>
+<ul class="files">
+<li><div><h3>Windows installer</h3><p>Windows 10 or 11, 64-bit. Best for most people, and needs no administrator access.</p></div><a class="button" data-end="-Windows-x64-Setup.exe" href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">Download</a></li>
+<li><div><h3>Windows portable</h3><p>Windows 10 or 11, 64-bit. Extract the ZIP to a new folder and run <code>AgentScanner.exe</code>.</p></div><a class="button" data-end="-Windows-x64.zip" href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">Download</a></li>
+<li><div><h3>Linux</h3><p>Ubuntu 24.04 desktop, 64-bit. Extract it to a new folder and run <code>./AgentScanner</code>.</p></div><a class="button" data-end="-Linux-x64.tar.gz" href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">Download</a></li>
+</ul>
+<div class="after">
+<div><h3>Your first scan</h3><ol>
+<li>Open the app and enter your UID and region.</li>
+<li>Sign in to HoYoLAB in the browser window that opens.</li>
+<li>Choose <b>New scan</b> and start it. Set a small agent limit for a quick test.</li>
+</ol></div>
+<div><h3>Good to know</h3><ul>
+<li>The app is not signed, so Windows may show a warning. If it does, click <b>More info</b>, then <b>Run anyway</b>.</li>
+<li>It reads the English HoYoLAB page only.</li>
+<li><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">Older versions</a> and <a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/blob/main/CHANGELOG.md">what's new</a> are on GitHub.</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band ui"><div class="in">
+<div><h2>See how the styles are built</h2>
+<p>The UI breakdowns take each style apart, with working controls, colors and a stylesheet you can copy.</p>
+<a class="button" href="ui-breakdowns/">Open the UI breakdowns</a></div>
+<div class="four">
+<a href="ui-breakdowns/cover-story.html"><img loading="lazy" src="ui-breakdowns/images/cover-dash.webp" width="1462" height="956" alt="Cover Story breakdown"></a>
+<a href="ui-breakdowns/random-play.html"><img loading="lazy" src="ui-breakdowns/images/random-dash.webp" width="1462" height="956" alt="Random Play breakdown"></a>
+<a href="ui-breakdowns/night-signal.html"><img loading="lazy" src="ui-breakdowns/images/night-dash.webp" width="1462" height="956" alt="Night Signal breakdown"></a>
+<a href="ui-breakdowns/olive-drab.html"><img loading="lazy" src="ui-breakdowns/images/olive-dash.webp" width="1462" height="956" alt="Olive Drab breakdown"></a>
+</div>
+</div></section>
+</main>
+<footer><div class="in">
+<nav aria-label="More"><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner">Source code</a><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/issues">Report a problem</a><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner#privacy">Privacy</a></nav>
+<p>An unofficial fan project, not affiliated with or endorsed by HoYoverse. Zenless Zone Zero names and artwork are © miHoYo / HoYoverse.</p>
+</div></footer>
+<script>
+{
+const $=s=>document.querySelector(s)
+// Styles
+const buttons=[...document.querySelectorAll('.pick button')]
+for(const b of buttons)b.onclick=()=>{
+  for(const o of buttons)o.setAttribute('aria-pressed',o===b)
+  $('#styles').dataset.look=b.dataset.to
+  $('#dash').src=`images/dashboard-${b.dataset.file}.jpg`
+  $('#dash').alt=`The dashboard in the ${b.textContent} style`
+  $('#card').src=`images/card-${b.dataset.file}.jpg`
+  $('#card').alt=`A saved build card in the ${b.textContent} style`
+}
+// Point the buttons at the newest release. Without an answer from GitHub, they open its list of releases.
+// "releases/latest" is not used, since it leaves out pre-releases.
+const agent=navigator.userAgent
+const system=/Android|iPhone|iPad|Mobile/.test(agent)?'':/Windows/.test(agent)?'Windows':/Linux/.test(agent)&&!/CrOS/.test(agent)?'Linux':''
+const links=[...document.querySelectorAll('[data-end]')]
+const home='https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases/download/'
+const parts=tag=>tag.slice(1).split('.').map(Number)
+const newer=(a,b)=>{const x=parts(a.tag_name),y=parts(b.tag_name);return y[0]-x[0]||y[1]-x[1]||y[2]-x[2]}
+const file=(release,end)=>release.assets.find(a=>a.name.endsWith(end)&&a.browser_download_url.startsWith(home))
+fetch('https://api.github.com/repos/conner-chil32/ZZZ-Agent-Scanner/releases?per_page=20').then(r=>r.ok?r.json():Promise.reject(r.status)).then(list=>{
+  const release=list.filter(r=>!r.draft&&/^v\d+\.\d+\.\d+$/.test(r.tag_name)&&links.every(l=>file(r,l.dataset.end))).sort(newer)[0]
+  if(!release)return
+  const version=release.tag_name.slice(1)
+  const date=new Date(release.published_at).toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric'})
+  for(const l of links){
+    const f=file(release,l.dataset.end)
+    l.href=f.browser_download_url
+    l.textContent=`Download (${Math.round(f.size/1e6)} MB)`
+  }
+  $('#state').textContent=`Version ${version}, released ${date}.`
+  const mine=system&&file(release,system==='Windows'?'-Windows-x64-Setup.exe':'-Linux-x64.tar.gz')
+  if(mine){
+    $('#main').href=mine.browser_download_url
+    $('#main').textContent=`Download for ${system}`
+    $('#about').innerHTML=`Version <span></span>. Free and open source. <a href="#download">Other downloads</a>`
+    $('#about span').textContent=`${version}, ${Math.round(mine.size/1e6)} MB`
+  }
+}).catch(()=>{})
+}
+</script>
+</body>
+</html>

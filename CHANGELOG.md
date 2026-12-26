@@ -11,6 +11,7 @@ Agent Scanner reaches 1.0, with styles you can make your own, full Mindscape art
 - **Share styles.** Export a style as a small file and send it to anyone, or import one of theirs.
 - **Full Mindscape art.** An agent with all six Mindscapes now shows their full-color art on their build and in **Save image**. Everyone else keeps the partial art.
 - **The W-Engine catalog is gone.** New W-Engines now come with app updates, along with agents and Drive Discs, so there is nothing to scan or edit yourself. Your builds look the same.
+- **A website.** [Download the app](https://conner-chil32.github.io/ZZZ-Agent-Scanner/) and see all four styles in one place. The [UI breakdowns](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/) are linked from it, at the same address as before.
 
 ### Updating from 0.10.3
 
