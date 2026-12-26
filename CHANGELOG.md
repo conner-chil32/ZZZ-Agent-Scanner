@@ -2,6 +2,24 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
+## 1.0.0
+
+Agent Scanner reaches 1.0, with styles you can make your own, full Mindscape art and a new icon.
+
+- **New app icon.** The orange AS replaces the film frame on the program, the installer and every window.
+- **Make your own style.** Start from any of the four styles in **Settings**, then change its colors for light and dark mode and add a background picture. It is used on the dashboard, on builds and in **Save image**. The built-in styles stay as they are.
+- **Share styles.** Export a style as a small file and send it to anyone, or import one of theirs.
+- **Full Mindscape art.** An agent with all six Mindscapes now shows their full-color art on their build and in **Save image**. Everyone else keeps the partial art.
+- **The W-Engine catalog is gone.** New W-Engines now come with app updates, along with agents and Drive Discs, so there is nothing to scan or edit yourself. Your builds look the same.
+- **A website.** [Download the app](https://conner-chil32.github.io/ZZZ-Agent-Scanner/) and see all four styles in one place. The [UI breakdowns](https://conner-chil32.github.io/ZZZ-Agent-Scanner/ui-breakdowns/) are linked from it, at the same address as before.
+
+### Updating from 0.10.3
+
+- **Installer:** click **Update** in the app, or run the new Setup file. Your scans and settings are kept.
+- **ZIP or tarball:** extract to a new folder, then copy your `scans` folder across.
+- **Edited the W-Engine catalog?** Your changes are not carried over. The installer saves a copy of your `w_engine_lookup.json` in the `backups` folder.
+- **Still seeing the old icon?** Windows can hold on to it for a while. Restarting your PC usually clears it.
+
 ## 0.10.3
 
 Show your agents in the skins you like, find older scans without digging through folders, and report a bug from anywhere in the app.

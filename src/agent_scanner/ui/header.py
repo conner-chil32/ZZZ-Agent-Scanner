@@ -3,7 +3,7 @@ import tkinter as tk
 
 from PIL import ImageTk
 
-from agent_scanner.ui import lettering
+from agent_scanner.ui import lettering, theme
 from agent_scanner.ui.painter import BLACK, ORANGE, TABS, Painter
 
 class Header(Painter):
@@ -11,6 +11,7 @@ class Header(Painter):
         super().__init__(app,tk.Canvas(app.root,highlightthickness=0,bd=0,height=72))
         self.sticker=None
         self.job=None
+        self.version=0
         self.visible=False
         self.c.bind('<Configure>',self.refresh)
         # Status changes when a scan pauses, ends or finds something to review.
@@ -37,7 +38,9 @@ class Header(Painter):
         if int(self.c['height'])!=height:self.c.configure(height=height)
         if self.a.design=='Random Play':
             self.box(0,0,self.w,self.h,BLACK)
-            if not self.sticker:self.sticker=ImageTk.PhotoImage(lettering.sticker(112),master=self.c)
+            if not self.sticker or self.version!=theme.version:
+                self.version=theme.version
+                self.sticker=ImageTk.PhotoImage(lettering.sticker(112),master=self.c)
             self.c.create_image(20,3,image=self.sticker,anchor='nw')
             self.nav(17)
             self.box(0,69,self.w,3,ORANGE)

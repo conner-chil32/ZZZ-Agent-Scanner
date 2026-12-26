@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk, ImageFilter
 
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
 from agent_scanner.paths import ASSETS, ROOT
-from agent_scanner.ui import card_export, portraits
+from agent_scanner.ui import card_export, portraits, theme
 from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.art_picker import ArtPicker
 from agent_scanner.ui.cassette_label import paste_label
@@ -61,6 +61,7 @@ class Build(OliveBuild,ArtPicker):
         self.name=name
         app=layout.a
         self.records=app.records
+        self.design=app.design
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
         # Olive Drab draws its own window. See olive_build.
@@ -70,12 +71,8 @@ class Build(OliveBuild,ArtPicker):
         # Choose art takes over the right side of the card.
         self.picking=False
         self.art_page=0
-        key=portraits.slug(ck.key(name))
-        path=portraits.FIGURES.get(key)
-        self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
-        self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#dccb5c' if self.olive else '#ff364b'
-        self.bg='#242024' if self.pop else '#071423' if self.night else '#4c5844' if self.olive else '#151516'
-        self.panel='#393338' if self.pop else '#102539' if self.night else '#27272a'
+        self.banner=None
+        self.colors()
         self.icons={}
         folder=ASSETS/'equipment'
         if folder.is_dir():
@@ -101,6 +98,24 @@ class Build(OliveBuild,ArtPicker):
         if self.olive:self.prepare()
         self.poll()
 
+    def colors(self):
+        if self.olive:self.bg,self.panel,_,_,_,self.ac=theme.palette('Olive Drab',True)
+        else:
+            self.ac=accent(self.portrait) if self.pop else theme.tint('#68ceff' if self.night else '#ff364b')
+            self.bg=theme.tint('#242024' if self.pop else '#071423' if self.night else '#151516')
+            self.panel=theme.tint('#393338' if self.pop else '#102539' if self.night else '#27272a')
+
+    def restyle(self):
+        """Draw the build again after its style changed. Another layout needs a new one."""
+        if self.layout.a.design!=self.design:
+            self.close()
+            return
+        self.colors()
+        if self.detail:self.dismiss()
+        self.last=None
+        self.c.after_cancel(self.job)
+        self.poll()
+
     def poll(self):
         data=self.records.cache.get(('characters',self.name),({},(),False))
         self.can_update=bool(data[0]) and self.records.path is not None and not self.layout.a.running
@@ -110,6 +125,7 @@ class Build(OliveBuild,ArtPicker):
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
+            self.banner=portraits.mindscape(self.name,data[0].get('mindscapes')==6)
             self.outfits_changed()
             if self.olive:self.renew()
             else:self.card=self.paint()
@@ -184,9 +200,9 @@ class Build(OliveBuild,ArtPicker):
             return
         # Centered on the right side, clear of the buttons under the portrait.
         x,y=self.x+self.split/2*self.scale,self.y+390*self.scale
-        text=self.c.create_text(x,y,text=message,fill=WHITE,font=('Montserrat',-15,'bold'),tags='toast')
+        text=self.c.create_text(x,y,text=message,fill=theme.readable(WHITE,theme.tint(BLACK)),font=('Montserrat',-15,'bold'),tags='toast')
         a,b,u,v=self.c.bbox(text)
-        self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=BLACK,outline=self.ac,width=2,tags='toast')
+        self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=theme.tint(BLACK),outline=self.ac,width=2,tags='toast')
         self.c.tag_raise(text)
         self.c.after(4000,lambda:self.c.delete('toast'))
 
@@ -205,10 +221,10 @@ class Build(OliveBuild,ArtPicker):
         self.sheet=s=tk.Frame(self.c,bg=self.bg,highlightbackground=self.ac,highlightthickness=2)
         s.place(relx=.5,rely=.5,anchor='center',relwidth=.51,relheight=.74)
         back=(lambda:self.show('stats')) if key=='agent_details' else self.dismiss
-        tk.Button(s,text='‹   Stats + Skills' if key=='agent_details' else '‹   Back to build',command=back,bg=self.ac,fg=BLACK,relief='flat',font=('Montserrat',-15,'bold')).pack(fill='x')
+        tk.Button(s,text='‹   Stats + Skills' if key=='agent_details' else '‹   Back to build',command=back,bg=self.ac,fg=theme.readable(BLACK,self.ac),relief='flat',font=('Montserrat',-15,'bold')).pack(fill='x')
         scroll=tk.Scrollbar(s)
         scroll.pack(side='right',fill='y')
-        view=tk.Text(s,wrap='word',bg=self.bg,fg=WHITE,relief='flat',padx=20,pady=15,font=('Montserrat',-15),spacing3=6,yscrollcommand=scroll.set)
+        view=tk.Text(s,wrap='word',bg=self.bg,fg=theme.readable(theme.tint(WHITE),self.bg),relief='flat',padx=20,pady=15,font=('Montserrat',-15),spacing3=6,yscrollcommand=scroll.set)
         view.pack(fill='both',expand=True)
         scroll.configure(command=view.yview)
         view.tag_configure('head',foreground=self.ac,font=('Barlow Condensed',-24,'bold'))
@@ -281,7 +297,10 @@ class Build(OliveBuild,ArtPicker):
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)
-        d=ImageDraw.Draw(im)
+        # A shared picture is wider than the card, so the background continues past it.
+        wall=theme.wall(xy(1320 if share else 880,840),self.bg)
+        if wall:im.paste(wall)
+        d=theme.Ink(im)
         pop,night,ac=self.pop,self.night,self.ac
         split=self.split=320 if pop else 303 if night else 352
         x=split+20
@@ -321,11 +340,11 @@ class Build(OliveBuild,ArtPicker):
                 art=ImageOps.fit(banner,xy(880,164),method=Image.Resampling.LANCZOS,centering=(.5,.23))
                 im.paste(art,(0,0),art)
         if night:
-            for top,title,width in [(12,'// '+self.layout.a.design.upper(),164),(116,'BUILD_02',102)]:
+            for top,title,width in [(12,'// '+self.layout.a.style_name.upper(),164),(116,'BUILD_02',102)]:
                 box(14,top,width,36,'#061624',4,ac)
                 txt(14+width//2,top+18,title,16,WHITE,M,width-12,'mm')
         elif not pop:
-            txt(19,26,'COVER STORY',24,WHITE,B+'_Italic',stroke=2)
+            txt(19,26,self.layout.a.style_name.upper(),24,WHITE,B+'_Italic',250,stroke=2)
             txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
         if not share:
             circle(850,29,19,BLACK,WHITE)

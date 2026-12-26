@@ -108,7 +108,7 @@ def draft(kind, title, text, tags):
     if kind == 'agent':
         fields = {'name': plain(box.get('brief_name', '')) or name, 'full': name}
         files = {'icon': f'Agent {name} Icon.png', 'portrait': f'Agent {name} Portrait.png',
-                 'mindscape': f'Mindscape {name} Partial.png'}
+                 'mindscape': f'Mindscape {name} Partial.png', 'mindscape_full': f'Mindscape {name} Full.png'}
     elif kind == 'disc':
         fields = {'name': name, '2_piece': plain(box.get('2pcBonus', '')), '4_piece': plain(box.get('4pcBonus', ''))}
         files = {'icon': f'Drive Disc {name} Icon.png', **{r: f'Drive Disc {name} {r}.png' for r in 'SAB'}}

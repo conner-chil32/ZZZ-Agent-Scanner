@@ -1,11 +1,13 @@
 """Print the full Mindscape on a paper cassette insert at the view's render scale."""
 from PIL import Image, ImageDraw, ImageOps
 
+from agent_scanner.ui import theme
+
 def paste_label(canvas, source, rect, scale, *, compact=False):
     x,y,width,height=(round(n*scale) for n in rect)
     s=scale
     layer=Image.new('RGBA',(width,height))
-    draw=ImageDraw.Draw(layer)
+    draw=theme.Ink(layer)
     art=ImageOps.contain(source.crop(source.getbbox()).convert('RGBA'),
                          (width-26*s,height-24*s),Image.Resampling.LANCZOS)
     if compact:

@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 from agent_scanner.gamedata import character_keys as ck
+from agent_scanner.ui import theme
 from agent_scanner.ui.equipment_view import Item
 from agent_scanner.ui.formatting import SLOTS, describe
 from agent_scanner.ui.typography import font, B, M, F
@@ -18,12 +19,13 @@ FOOTER=30
 CREDIT='AGENT SCANNER  •  UNOFFICIAL FAN PROJECT  •  © miHoYo / HoYoverse'
 TYPES=[('PNG image','*.png'),('JPEG image','*.jpg *.jpeg')]
 
-def disc_panel(build):
+def disc_panel(build,wall=None):
     """Every Drive Disc with its main stat and substats, in the card's style."""
     pop,night,ac=build.pop,build.night,build.ac
     muted='#d5c5bd' if pop else '#a0c5dc' if night else '#cac6c3'
     im=Image.new('RGB',(PANEL*SCALE,840*SCALE),build.bg)
-    d=ImageDraw.Draw(im)
+    if wall:im.paste(wall.crop((896*SCALE,0,(896+PANEL)*SCALE,840*SCALE)))
+    d=theme.Ink(im)
     def box(x,y,w,h,color,r=0,edge=None):
         d.rounded_rectangle((x*SCALE,y*SCALE,(x+w)*SCALE-1,(y+h)*SCALE-1),r*SCALE,color,edge,2*SCALE)
     def text(x,y,value,size,color,face,width,anchor='lm'):
@@ -66,14 +68,17 @@ def picture(build):
     """The card and disc details at twice their logical size, above a credit line."""
     left=880*SCALE;h=840*SCALE;w=left+(PANEL+16)*SCALE
     out=Image.new('RGB',(w,h+FOOTER*SCALE),build.bg)
+    # A custom style's picture runs behind the card and the discs beside it.
+    wall=theme.wall((w,h),build.bg)
+    if wall:out.paste(wall)
     out.paste(build.paint(share=True).resize((left,h),Image.Resampling.LANCZOS))
-    d=ImageDraw.Draw(out)
+    d=theme.Ink(out)
     if build.olive:
         # The strip is part of the same window, so there is no frame around it.
         out.paste(build.disc_strip(PANEL+16),(left,0))
-        d.rectangle((0,h,w,h+FOOTER*SCALE),'#282e22')
+        d.rectangle((0,h,w,h+FOOTER*SCALE),theme.edges(True)[1])
     else:
-        out.paste(disc_panel(build),(left+16*SCALE,0))
+        out.paste(disc_panel(build,wall),(left+16*SCALE,0))
         d.rectangle((0,0,w-1,h-1),outline=build.ac,width=2*SCALE)
     d.text((w//2,h+FOOTER*SCALE//2),CREDIT,build.ac,font(M,13*SCALE),anchor='mm')
     return out

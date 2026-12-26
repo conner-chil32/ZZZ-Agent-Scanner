@@ -6,7 +6,6 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-from agent_scanner.catalog.prydwen import expand, icon_name
 from agent_scanner.gamedata import character_keys as ck, skin_catalog
 
 REPO = Path(__file__).resolve().parents[2]
@@ -16,6 +15,8 @@ DISCS = SRC / 'disc_drive_lookup.json'
 AGENTS = SRC / 'agents'
 SKINS = SRC / 'skin_lookup.json'  # {agent key: {skin: portrait}}
 RANKS = ('S', 'A', 'B')
+# Values for each Overclock level, separated by slashes. ? is an unknown value.
+SERIES = re.compile(r'(?<![\d.])(?:\d+(?:\.\d+)*|\?)%?(?:\s*/\s*(?:\d+(?:\.\d+)*|\?)%?)+')
 SPECIALTIES = ('Anomaly', 'Attack', 'Defense', 'Stun', 'Support', 'Rupture', 'Armorer')
 
 # Label, field and whether it is needed, in the order the window shows them.
@@ -28,7 +29,8 @@ FIELDS = {
 # Label, picture, whether it is needed, and the largest size to keep.
 PICTURES = {
     'agent': (('Icon', 'icon', True, (283, 307)), ('Portrait', 'portrait', True, (1000, 2000)),
-              ('Mindscape art', 'mindscape', False, (1000, 1000))),
+              ('Mindscape art', 'mindscape', False, (1000, 1000)),
+              ('Full Mindscape art', 'mindscape_full', False, (1000, 1000))),
     'engine': (('Icon', 'icon', True, (256, 256)),),
     'disc': (('Icon', 'icon', True, (512, 512)), ('S rank', 'S', False, (256, 256)),
              ('A rank', 'A', False, (256, 256)), ('B rank', 'B', False, (256, 256))),
@@ -71,6 +73,14 @@ def known(kind):
         return {slug(d.name) for d in AGENTS.iterdir()} | {slug(m[1]) for m in full if m}
     return {slug(name) for name in load(ENGINES if kind == 'engine' else DISCS)}
 
+def icon_name(name):
+    """The PNG file name for a W-Engine."""
+    stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', '_', name).strip().rstrip('. ')
+    # Windows reserves these names, whatever the extension.
+    if not stem or re.fullmatch(r'CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]', stem.split('.')[0], re.I):
+        stem = '_' + stem
+    return stem + '.png'
+
 def safe(name):
     """A file name that works on both Windows and Linux."""
     return icon_name(name).removesuffix('.png')
@@ -94,7 +104,7 @@ def targets(kind, fields):
     if kind == 'agent':
         folder, full = AGENTS / ck.key(name), safe(fields['full']).replace(' ', '_')
         return {'icon': folder / f'Agent_{full}_Icon.webp', 'portrait': folder / f'Agent_{full}_Portrait.webp',
-                'mindscape': folder / 'Mindscape_Partial.webp'}
+                'mindscape': folder / 'Mindscape_Partial.webp', 'mindscape_full': folder / 'Mindscape_Full.webp'}
     if kind == 'engine':
         return {'icon': SRC / 'w_engines' / icon_name(name)}
     stem = safe(name).replace(' ', '_')
@@ -202,6 +212,27 @@ def add(kind, fields, pictures, wanted=None):
 
 def relative(path):
     return path.relative_to(SRC).as_posix()
+
+def expand(effect):
+    """Split an effect with values such as 10/12/14/16/18% into its five Overclock levels."""
+    groups = list(SERIES.finditer(effect))
+    if not groups:
+        raise ValueError('No five-level progression supplied')
+    values = []
+    for match in groups:
+        parts = re.split(r'\s*/\s*', match.group())
+        if len(parts) != 5 or not all(re.fullmatch(r'(?:\d+(?:\.\d+)?|\?)%?', v) for v in parts):
+            raise ValueError('Check progression ' + match.group())
+        units = [v.endswith('%') for v in parts]
+        if any(units) and units != [False] * 4 + [True] and not all(units):
+            raise ValueError('Inconsistent units ' + match.group())
+        values.append([v.rstrip('%') + ('%' if units[-1] else '') for v in parts])
+    levels = {}
+    for i in range(5):
+        chosen = [group[i] for group in values]
+        numbers = iter(chosen)
+        levels[str(i + 1)] = {'effect': SERIES.sub(lambda _: next(numbers), effect), 'values': chosen}
+    return levels
 
 def engine(fields, old, paths):
     try:

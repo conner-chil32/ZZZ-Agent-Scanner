@@ -34,19 +34,23 @@ def headline(stats):
 class Pen:
     """Draws in the card's own 880 x 840 units, straight at the size it is shown so thin edges stay sharp."""
 
-    def __init__(self,size,scale,dark):
+    def __init__(self,size,scale,dark,left=None):
         self.z=scale
-        _,_,night,day=theme.DESIGNS['Olive Drab']
-        self.bg,self.card,self.fg,self.muted,self.line,self.accent=night if dark else day
+        self.bg,self.card,self.fg,self.muted,self.line,self.accent=theme.palette('Olive Drab',dark)
         self.warn='#ffb98c' if dark else '#96121f'
-        self.edges=theme.EDGES[dark]
+        self.edges=theme.edges(dark)
         # Selected rows are dark in dark mode and a deeper green in light mode.
         self.picked=self.edges[1] if dark else self.line
         # Circles and thin lines need the edge that shows against the page.
         self.mark=self.edges[0] if dark else self.edges[1]
         self.px=max(1,round(scale*.8))
         self.im=Image.new('RGB',tuple(round(v*scale) for v in size),self.bg)
-        self.d=ImageDraw.Draw(self.im)
+        # A shared picture is this window and the strip beside it, 1320 wide, so left says where this part starts.
+        self.wall=theme.wall(self.at(size[0] if left is None else 1320,size[1]),self.bg)
+        if self.wall:
+            self.wall=self.wall.crop((x:=round((left or 0)*scale),0,x+self.im.width,self.im.height))
+            self.im.paste(self.wall)
+        self.d=theme.Ink(self.im)
 
     def at(self,*values):return tuple(round(v*self.z) for v in values)
 
@@ -63,7 +67,8 @@ class Pen:
         a,b,u,v=self.at(x,y,x+w,y+h)
         p=self.px
         light,dark=self.edges if up else self.edges[::-1]
-        self.d.rectangle((a,b,u-1,v-1),color or (self.bg if up else self.card))
+        if self.wall and not color and up and w>400 and h>300:self.im.paste(Image.blend(self.wall.crop((a,b,u,v)),Image.new('RGB',(u-a,v-b),self.bg),.35),(a,b))
+        else:self.d.rectangle((a,b,u-1,v-1),color or (self.bg if up else self.card))
         self.d.rectangle((a,b,u-1,b+p-1),light)
         self.d.rectangle((a,b,a+p-1,v-1),light)
         self.d.rectangle((a,v-p,u-1,v-1),dark)
@@ -320,7 +325,7 @@ class OliveBuild:
     def window(self,share=False):
         """Draw the open tab. A shared picture shows the build without its tabs and buttons, always in dark mode."""
         self.sharing=share
-        pen=Pen((880,840),2 if share else self.scale,True if share else bool(self.layout.a.dark.get()))
+        pen=Pen((880,840),2 if share else self.scale,True if share else bool(self.layout.a.dark.get()),0 if share else None)
         if share:
             self.banner_strip(pen,14)
             self.build_tab(pen,[],14,168,852,658)
@@ -557,7 +562,7 @@ class OliveBuild:
             pen.rule(x,yy+32,SIDE)
         x+=SIDE+26
         w-=SIDE+26
-        pen.heading(x,y,w,'STATS','From the catalog, level 60' if item.reference else '')
+        pen.heading(x,y,w,'STATS','Reference, level 60' if item.reference else '')
         if item.metrics:top=y+33+pen.fields(x,y+33,w,item.metrics[:4],2,34,8,17)
         else:
             pen.text(x,y+50,'No saved stats',14,pen.muted)
@@ -659,7 +664,7 @@ class OliveBuild:
 
     def disc_strip(self,width):
         """Every disc with its substats, beside the card in a shared picture."""
-        pen=Pen((width,840),2,True)
+        pen=Pen((width,840),2,True,880)
         w=width-14
         pen.heading(0,8,w,'SUBSTATS')
         tall=(840-40-14-5*8)/6

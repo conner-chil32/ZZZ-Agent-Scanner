@@ -2,7 +2,7 @@
 
 ![Agent Scanner banner with three saved build cards](docs/images/banner.jpg)
 
-**Export your Zenless Zone Zero roster to JSON, and show it off.**
+**Export your Zenless Zone Zero roster to JSON, and show it off.** [Download it from the website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/).
 
 > This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
 
@@ -51,16 +51,16 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
 - **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
+- **Styles of your own**: change the colors and background of any style, and share it as a file
 - **Your choice of art**: show each agent in one of their skins, or in a picture of your own
 - **Shareable cards**: save any build as a picture
 - **Easy export**: save your whole roster as `data.json` from any page
 - **Saved scans**: every scan is kept and listed by date, so you can go back to an older one
 - **Built-in updates**: the app tells you when there is a new version, and downloads it if you want it
-- **W-Engine catalog**: a separate tool for updating and editing the bundled W-Engine reference data
 
 ## Getting started
 
-Download the latest version from **[Releases](https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases/latest)**:
+Download the latest version from the **[website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/)** or from [Releases](https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases):
 
 | System | File |
 | --- | --- |
@@ -146,18 +146,17 @@ The update check only receives. When the app opens, it asks GitHub for the publi
 ```text
 build.py                 Portable package builder
 installer/               Windows installer script
-docs/                    User guide, build instructions and UI breakdowns
+docs/                    Website (GitHub Pages), user guide, build instructions and UI breakdowns
 Add-Game-Data.bat        Adds agents, W-Engines and Drive Discs
 tools/                   Game data tool, release notes and OCR data for Windows builds
 src/
-  launch.py              Entry point for the app, catalog and self-test
+  launch.py              Entry point for the app and self-test
   agent_scanner/
     paths.py             Every file and folder location
     updates.py           Update check and download
     self_test.py         Offline check run on each packaged build
     gamedata/            Agent, W-Engine and Drive Disc lookups
     scanning/            Browser control, OCR, parsing, review and export
-    catalog/             W-Engine catalog builder and editor
     ui/                  Tkinter dashboard, build viewer and dialogs
   agents/, disc_drives/, w_engines/, …   Artwork and reference data
 ```
@@ -168,8 +167,8 @@ Asset folders stay directly under `src/` because `build.py` copies them from the
 
 Bug reports and pull requests are welcome, especially for new agents, W-Engines and layout changes on HoYoLAB. A few conventions:
 
-- `gamedata` and `scanning` must not import from `ui` or `catalog`.
-- Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for user-editable files and `USER_DATA` for private state.
+- `gamedata` and `scanning` must not import from `ui`.
+- Get file locations from `paths.py`. Use `ASSETS` for bundled files, `ROOT` for files kept beside the app and `USER_DATA` for private state.
 - To add an agent, W-Engine or Drive Disc set, run `Add-Game-Data.bat`. See [Adding game data](docs/building.md#adding-game-data).
 - When releasing, update `VERSION` in `src/agent_scanner/__init__.py` and add the changes to `CHANGELOG.md`.
 

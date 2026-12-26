@@ -1,4 +1,4 @@
-"""Reload the shared catalog on the next lookup after an editor save."""
+"""W-Engine reference data. Read again on the next lookup if the file has changed."""
 import json
 import re
 from threading import Lock
@@ -32,7 +32,7 @@ def find(name):
     return match or (name,{})
 
 def overclock(item):
-    """Overclock level 1-5 whose catalog effect matches the saved text, or None if unclear."""
+    """Overclock level 1-5 whose reference effect matches the saved text, or None if unclear."""
     saved=item.get('effect') or ''
     levels={}
     for level,info in (find(item.get('name'))[1].get('overclock') or {}).items():

@@ -94,8 +94,7 @@ def stage_files():
                 shutil.copy2(f,target)
     for name in ['disc_drive_lookup.json','skin_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:
         shutil.copy2(SRC/name,internal)
-    for name in ['w_engine_lookup.json','Catalog-README.txt']:
-        shutil.copy2(SRC/name,APP)
+    shutil.copy2(SRC/'w_engine_lookup.json',APP)
     entries=json.loads((SRC/'w_engine_lookup.json').read_text('utf8'))
     (APP/'w_engines').mkdir()
     for row in entries.values():
@@ -161,8 +160,6 @@ def main():
     test=[str(exe),'--self-test']
     if not WIN and not os.environ.get('DISPLAY'):test=['xvfb-run','-a',*test]
     run(*test,cwd=DIST,env=env,timeout=180)
-    # Written by the self-test. It records this machine's build path.
-    (APP/'catalog_startup.log').unlink(missing_ok=True)
     archive()
 
 if __name__=='__main__':main()

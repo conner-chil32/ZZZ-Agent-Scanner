@@ -5,7 +5,7 @@ from pathlib import Path
 
 FROZEN = getattr(sys, 'frozen', False)
 # Folder the user sees: beside the executable, or src/ in a checkout.
-# Holds the editable W-Engine catalog, exports and the bundled runtime.
+# Holds the W-Engine data, scans and the bundled runtime.
 ROOT = Path(sys.executable).resolve().parent if FROZEN else Path(__file__).resolve().parents[1]
 # Each new scan gets its own folder in here.
 SCANS = ROOT / 'scans'
@@ -58,8 +58,3 @@ def configure():
             sys.stderr = open(os.devnull, 'w')
         if sys.stdout is None:
             sys.stdout = open(os.devnull, 'w')
-
-def catalog_command():
-    if FROZEN:
-        return [sys.executable, '--catalog']
-    return [sys.executable, str(ROOT / 'launch.py'), '--catalog']

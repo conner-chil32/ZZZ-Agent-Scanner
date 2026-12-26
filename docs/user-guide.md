@@ -9,7 +9,7 @@
 - [Speed and timing](#speed-and-timing)
 - [Troubleshooting](#troubleshooting)
 
-For installation, see the [README](../README.md). For the W-Engine catalog, see [Catalog-README.txt](../src/Catalog-README.txt).
+For installation, see the [README](../README.md).
 
 ## Scanning
 
@@ -63,6 +63,8 @@ If any agents are flagged, click **Flagged** by the search box to list only thos
 
 Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
 
+The art across the top is the agent's Mindscape art. It changes to the full-color version once all six Mindscapes are unlocked.
+
 To change an agent's art, open their build and click **Change** under the portrait. In Olive Drab, this is also the **Art** tab. Pick a skin, or click **Your own picture** to use an image from your computer. The left and right arrow keys go through the choices, and **Done** goes back to the build.
 
 Your pick is remembered and used on the dashboard, on the build and in **Save image**. It is never written to your scan or export. Locked skins have a padlock, and skins that came out after your scan are marked **Not in this scan**. You can still pick either. Your picture is copied into the app's private folder, so you can move or delete the original.
@@ -91,16 +93,28 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 
 **Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
-- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story.
+- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story. You can also [make your own](#your-own-styles).
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
-- **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
+- **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings, custom styles and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
 - **Save new scans in**: the folder for new scans. Scans you already have are not moved.
 - **Updates**: see [Updating](#updating).
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.
+
+### Your own styles
+
+Pick the style you want to start from and click **Customize a copy…**. The app switches to the copy and opens a small window where you can change:
+
+- **Name**: up to 24 characters. It is also shown on builds and saved pictures.
+- **Colors**: click a color to pick a new one, or type a hex code such as `#5b2bd6`. Dark and light mode have their own set. All but Olive Drab also have a few colors used in both modes. **Reset** brings one color back.
+- **Background picture**: a PNG, WebP, JPG or BMP. It shows behind the dashboard, builds and saved pictures. The slider sets how strong it is.
+
+Changes show straight away and are saved as you make them. **Undo changes** goes back to how the style was when you opened the window. To change it later, select it and click **Edit style…**. The layout always follows the style you started from.
+
+To share a style, click **Export…** in the same window and send the `.agentstyle` file. To add one, click **Import style…** in Settings. The file holds the name, colors and background picture, and nothing about you or your scans. Nothing is uploaded.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
 
@@ -136,12 +150,13 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `dashboard.json` | Preferences, including your UID, region and chosen art. Delete it while the app is closed to reset them. |
 | `Portraits` | Cached portraits |
 | `Art` | Copies of the pictures you chose for your agents |
+| `Styles` | Your custom styles, one file each |
 | `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 
-With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. An update replaces the W-Engine catalog and saves your previous `w_engine_lookup.json` in `backups`.
+With the Windows installer, the app is in `%LOCALAPPDATA%\Programs\AgentScanner`, and **My scans** in the Start menu opens your scans. Updating or uninstalling keeps them. If you edited W-Engines in the catalog, which was removed in 1.0.0, updating from an older version saves your `w_engine_lookup.json` in `backups`.
 
-With the ZIP or tarball, extract each new version to its own folder and copy your `scans` folder across. Back up `w_engine_lookup.json` and `w_engines` if you have edited the catalog.
+With the ZIP or tarball, extract each new version to its own folder and copy your `scans` folder across.
 
 ## Speed and timing
 

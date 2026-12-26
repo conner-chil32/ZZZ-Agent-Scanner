@@ -5,7 +5,7 @@ from tkinter import ttk
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import saved_scans
 from agent_scanner.scanning import scan_library
-from agent_scanner.ui import portraits
+from agent_scanner.ui import portraits, theme
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, RED, WHITE
@@ -197,8 +197,8 @@ class Board(ScanBar):
             middle=x+w/2
             top=y+tall/2-(52 if words else 34)
             self.box(middle-3,top,6,42,ink)
-            self.c.create_polygon(middle-19,top+36,middle+19,top+36,middle,top+60,fill=ink,outline='')
-            self.c.create_line(middle-38,top+50,middle-38,top+72,middle+38,top+72,middle+38,top+50,fill=accent,width=6,joinstyle='miter')
+            self.c.create_polygon(middle-19,top+36,middle+19,top+36,middle,top+60,fill=theme.tint(ink),outline='')
+            self.c.create_line(middle-38,top+50,middle-38,top+72,middle+38,top+72,middle+38,top+50,fill=theme.tint(accent),width=6,joinstyle='miter')
             if words:self.text(middle,top+100,'Agent Scanner JSON',13,muted,MONO,w-20,anchor='center')
             y+=tall+12
         self.button('file',x,y,w,46,'Choose file…',self.a.import_file,accent if self.free else edge,face,self.free,15)

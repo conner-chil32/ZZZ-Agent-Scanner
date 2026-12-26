@@ -8,11 +8,10 @@ def heading(app,number,name):
     if app.design=='Cover Story':return name.upper()
     return name
 
-def style(app,palette):
+def style(app,palette,ink):
     bg,card,fg,muted,line,accent=palette
     app.palette=palette
     s=app.style
-    ink=bg if app.dark.get() else '#ffffff'
     pop=app.design=='Random Play'
     night=app.design=='Night Signal'
     title=('DM Mono',-18) if night else ('Montserrat',-20,'bold italic') if pop else ('Barlow Condensed',-27,'bold italic')
