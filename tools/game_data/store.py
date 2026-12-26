@@ -29,7 +29,8 @@ FIELDS = {
 # Label, picture, whether it is needed, and the largest size to keep.
 PICTURES = {
     'agent': (('Icon', 'icon', True, (283, 307)), ('Portrait', 'portrait', True, (1000, 2000)),
-              ('Mindscape art', 'mindscape', False, (1000, 1000))),
+              ('Mindscape art', 'mindscape', False, (1000, 1000)),
+              ('Full Mindscape art', 'mindscape_full', False, (1000, 1000))),
     'engine': (('Icon', 'icon', True, (256, 256)),),
     'disc': (('Icon', 'icon', True, (512, 512)), ('S rank', 'S', False, (256, 256)),
              ('A rank', 'A', False, (256, 256)), ('B rank', 'B', False, (256, 256))),
@@ -103,7 +104,7 @@ def targets(kind, fields):
     if kind == 'agent':
         folder, full = AGENTS / ck.key(name), safe(fields['full']).replace(' ', '_')
         return {'icon': folder / f'Agent_{full}_Icon.webp', 'portrait': folder / f'Agent_{full}_Portrait.webp',
-                'mindscape': folder / 'Mindscape_Partial.webp'}
+                'mindscape': folder / 'Mindscape_Partial.webp', 'mindscape_full': folder / 'Mindscape_Full.webp'}
     if kind == 'engine':
         return {'icon': SRC / 'w_engines' / icon_name(name)}
     stem = safe(name).replace(' ', '_')

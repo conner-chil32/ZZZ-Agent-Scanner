@@ -56,6 +56,14 @@ def load(path, *, original=False):
             return im
     except (OSError,ValueError,Image.DecompressionBombError):return
 
+@lru_cache(4)
+def mindscape(name,full=False):
+    """An agent's Mindscape art. The full art is for all six unlocked, and falls back to the partial art."""
+    path=FIGURES.get(slug(ck.key(name)))
+    for part in ('Full','Partial')[0 if full else 1:]:
+        art=load(path.parent/f'Mindscape_{part}.webp',original=True) if path else None
+        if art is not None:return art
+
 @lru_cache(32)
 def skin(path):return load(path)
 

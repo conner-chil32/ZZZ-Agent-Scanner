@@ -7,6 +7,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 Agent Scanner reaches 1.0, with a new icon and one less tool to think about.
 
 - **New app icon.** The orange AS replaces the film frame on the program, the installer and every window.
+- **Full Mindscape art.** An agent with all six Mindscapes now shows their full-color art on their build and in **Save image**. Everyone else keeps the partial art.
 - **The W-Engine catalog is gone.** New W-Engines now come with app updates, along with agents and Drive Discs, so there is nothing to scan or edit yourself. Your builds look the same.
 
 ### Updating from 0.10.3

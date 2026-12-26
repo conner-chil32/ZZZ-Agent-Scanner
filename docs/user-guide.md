@@ -63,6 +63,8 @@ If any agents are flagged, click **Flagged** by the search box to list only thos
 
 Click an agent to pick them, then click **Open build**, or click them again. Click the stats area for full stats and skills, or any W-Engine or disc for its details. In Olive Drab, these are tabs, and Ctrl+Tab moves between them. Escape goes back.
 
+The art across the top is the agent's Mindscape art. It changes to the full-color version once all six Mindscapes are unlocked.
+
 To change an agent's art, open their build and click **Change** under the portrait. In Olive Drab, this is also the **Art** tab. Pick a skin, or click **Your own picture** to use an image from your computer. The left and right arrow keys go through the choices, and **Done** goes back to the build.
 
 Your pick is remembered and used on the dashboard, on the build and in **Save image**. It is never written to your scan or export. Locked skins have a padlock, and skins that came out after your scan are marked **Not in this scan**. You can still pick either. Your picture is copied into the app's private folder, so you can move or delete the original.

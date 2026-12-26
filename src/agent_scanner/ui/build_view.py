@@ -70,9 +70,7 @@ class Build(OliveBuild,ArtPicker):
         # Choose art takes over the right side of the card.
         self.picking=False
         self.art_page=0
-        key=portraits.slug(ck.key(name))
-        path=portraits.FIGURES.get(key)
-        self.banner=portraits.load(path.parent/'Mindscape_Partial.webp',original=True) if path else None
+        self.banner=None
         self.ac=accent(self.figure) if self.pop else '#68ceff' if self.night else '#dccb5c' if self.olive else '#ff364b'
         self.bg='#242024' if self.pop else '#071423' if self.night else '#4c5844' if self.olive else '#151516'
         self.panel='#393338' if self.pop else '#102539' if self.night else '#27272a'
@@ -110,6 +108,7 @@ class Build(OliveBuild,ArtPicker):
         if signature!=self.last:
             self.last=signature
             self.record,self.notes,self.warn=data
+            self.banner=portraits.mindscape(self.name,data[0].get('mindscapes')==6)
             self.outfits_changed()
             if self.olive:self.renew()
             else:self.card=self.paint()
