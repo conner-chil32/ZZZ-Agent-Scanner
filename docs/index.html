@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Agent Scanner for Zenless Zone Zero</title>
-<meta name="description" content="A free app for Windows and Linux that reads your Zenless Zone Zero agents from HoYoLAB, saves them as JSON and turns every build into a picture.">
+<title>Agent Scanner, an unofficial fan app for Zenless Zone Zero</title>
+<meta name="description" content="An unofficial, open source fan app for Windows and Linux that reads your Zenless Zone Zero agents from HoYoLAB, saves them as JSON and turns every build into a picture.">
 <meta name="theme-color" content="#c51c33">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Agent Scanner for Zenless Zone Zero">
+<meta property="og:title" content="Agent Scanner, an unofficial fan app for Zenless Zone Zero">
 <meta property="og:description" content="Save your whole roster and show off your builds. Free for Windows and Linux.">
 <meta property="og:url" content="https://conner-chil32.github.io/ZZZ-Agent-Scanner/">
 <meta property="og:image" content="https://conner-chil32.github.io/ZZZ-Agent-Scanner/images/banner.jpg">
@@ -114,6 +114,7 @@ nav .links a{padding:8px 10px}
 <p>Agent Scanner reads your agents from HoYoLAB, saves them all to one file and turns any build into a picture.</p>
 <a class="button" id="main" href="#download">Download</a>
 <small id="about">Free and open source, for Windows and Linux.</small>
+<small>An unofficial fan project by <a href="https://github.com/conner-chil32">conner-chil32</a>, not affiliated with HoYoverse. This website has no sign-in and never asks for your account details.</small>
 </div>
 <img src="images/card-cover-story.jpg" width="1760" height="1160" alt="Miyabi's build card, with stats, W-Engine and the substats of all six Drive Discs">
 </div>
@@ -141,7 +142,7 @@ nav .links a{padding:8px 10px}
 <div><h3>Checks its own work</h3><p>Unclear readings are tried again. If one is still unsure, you get a screenshot to correct it from.</p></div>
 <div><h3>Stop whenever you like</h3><p>Progress is saved after each agent. Pause, stop, or update only the agents you changed.</p></div>
 <div><h3>Your choice of art</h3><p>Show an agent in one of their skins or in a picture of your own. Full Mindscape art appears at 6/6.</p></div>
-<div><h3>Stays on your PC</h3><p>You sign in to HoYoLAB yourself, in a normal browser window. Your scans are never uploaded.</p></div>
+<div><h3>Stays on your PC</h3><p>The app opens HoYoLAB's own website for you to sign in there. Your scans are never uploaded.</p></div>
 <div><h3>Nothing else to install</h3><p>The browser and text reader it needs are included, and the app tells you when there is a new version.</p></div>
 </div>
 </div></section>
@@ -174,11 +175,11 @@ nav .links a{padding:8px 10px}
 <div class="after">
 <div><h3>Your first scan</h3><ol>
 <li>Open the app and enter your UID and region.</li>
-<li>Sign in to HoYoLAB in the browser window that opens.</li>
+<li>The app opens HoYoLAB's own website. Sign in there if it asks.</li>
 <li>Choose <b>New scan</b> and start it. Set a small agent limit for a quick test.</li>
 </ol></div>
 <div><h3>Good to know</h3><ul>
-<li>The app is not signed, so Windows may show a warning. If it does, click <b>More info</b>, then <b>Run anyway</b>.</li>
+<li>The app is not code-signed, so Windows may say it does not recognize it. The <a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner">source code</a> is public, and each file's SHA-256 checksum is on its <a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">release page</a>.</li>
 <li>It reads the English HoYoLAB page only.</li>
 <li><a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases">Older versions</a> and <a href="https://github.com/conner-chil32/ZZZ-Agent-Scanner/blob/main/CHANGELOG.md">what's new</a> are on GitHub.</li>
 </ul></div>
@@ -216,8 +217,6 @@ for(const b of buttons)b.onclick=()=>{
 }
 // Point the buttons at the newest release. Without an answer from GitHub, they open its list of releases.
 // "releases/latest" is not used, since it leaves out pre-releases.
-const agent=navigator.userAgent
-const system=/Android|iPhone|iPad|Mobile/.test(agent)?'':/Windows/.test(agent)?'Windows':/Linux/.test(agent)&&!/CrOS/.test(agent)?'Linux':''
 const links=[...document.querySelectorAll('[data-end]')]
 const home='https://github.com/conner-chil32/ZZZ-Agent-Scanner/releases/download/'
 const parts=tag=>tag.slice(1).split('.').map(Number)
@@ -234,13 +233,7 @@ fetch('https://api.github.com/repos/conner-chil32/ZZZ-Agent-Scanner/releases?per
     l.textContent=`Download (${Math.round(f.size/1e6)} MB)`
   }
   $('#state').textContent=`Version ${version}, released ${date}.`
-  const mine=system&&file(release,system==='Windows'?'-Windows-x64-Setup.exe':'-Linux-x64.tar.gz')
-  if(mine){
-    $('#main').href=mine.browser_download_url
-    $('#main').textContent=`Download for ${system}`
-    $('#about').innerHTML=`Version <span></span>. Free and open source. <a href="#download">Other downloads</a>`
-    $('#about span').textContent=`${version}, ${Math.round(mine.size/1e6)} MB`
-  }
+  $('#about').textContent=`Version ${version}. Free and open source, for Windows and Linux.`
 }).catch(()=>{})
 }
 </script>
