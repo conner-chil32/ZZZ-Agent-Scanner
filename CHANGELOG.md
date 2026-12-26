@@ -4,9 +4,11 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 1.0.0
 
-Agent Scanner reaches 1.0, with a new icon and one less tool to think about.
+Agent Scanner reaches 1.0, with styles you can make your own, full Mindscape art and a new icon.
 
 - **New app icon.** The orange AS replaces the film frame on the program, the installer and every window.
+- **Make your own style.** Start from any of the four styles in **Settings**, then change its colors for light and dark mode and add a background picture. It is used on the dashboard, on builds and in **Save image**. The built-in styles stay as they are.
+- **Share styles.** Export a style as a small file and send it to anyone, or import one of theirs.
 - **Full Mindscape art.** An agent with all six Mindscapes now shows their full-color art on their build and in **Save image**. Everyone else keeps the partial art.
 - **The W-Engine catalog is gone.** New W-Engines now come with app updates, along with agents and Drive Discs, so there is nothing to scan or edit yourself. Your builds look the same.
 

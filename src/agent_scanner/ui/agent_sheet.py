@@ -2,7 +2,7 @@
 from PIL import Image, ImageDraw, ImageOps
 
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.ui import portraits
+from agent_scanner.ui import portraits, theme
 from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import ScrollSheet
 from agent_scanner.ui.formatting import label, describe, display
@@ -43,9 +43,9 @@ def card(build):
     H=784+shift
     meta='   /   '.join(title+' '+describe(k,rec[k]) for k,title in [('mindscapes','MIND'),('potential_vision','STR')] if k in rec)
     pop=t==1;night=t==2;cover=t==0
-    bg,fg,muted,ac,rule,panel=[('#19191d','#fffaf4','#c0bfc4','#ff5263','#494950','#2c2d32'),('#211e25','#fff3d8','#d5c5bd',build.ac,'#655863','#38323b'),('#071a2b','#e0f5ff','#9bbdd5','#68eeff','#254b69','#102d45')][t]
-    red='#ed2242';ink='#17171b';cream='#fff0ce';paper='#f4eee2'
-    im=Image.new('RGB',(W*2,H*2),bg);d=ImageDraw.Draw(im)
+    bg,fg,muted,ac,rule,panel=map(theme.tint,[('#19191d','#fffaf4','#c0bfc4','#ff5263','#494950','#2c2d32'),('#211e25','#fff3d8','#d5c5bd',build.ac,'#655863','#38323b'),('#071a2b','#e0f5ff','#9bbdd5','#68eeff','#254b69','#102d45')][t])
+    red=theme.tint('#ed2242');ink='#17171b';cream='#fff0ce';paper='#f4eee2'
+    im=Image.new('RGB',(W*2,H*2),bg);d=theme.Ink(im)
     def xy(*args):return tuple(round(v*2) for v in args)
     def box(x,y,w,h,c,r=0,edge=None):
         d.rounded_rectangle(xy(x,y,x+w-.5,y+h-.5),2*r,c,edge,2)
@@ -68,7 +68,7 @@ def card(build):
     L=36 if cover else 0
     if L:
         spine=Image.new('RGB',xy(H,L),red)
-        ImageDraw.Draw(spine).text(xy(H/2,L/2),'NEW ERIDU     /     AGENT FILES     •     VOL. 04',font=font(M,30),anchor='mm',fill='white')
+        theme.Ink(spine).text(xy(H/2,L/2),'NEW ERIDU     /     AGENT FILES     •     VOL. 04',font=font(M,30),anchor='mm',fill='#ffffff')
         im.paste(spine.transpose(Image.Transpose.ROTATE_90))
     box(L,0,W-L,44,'#0c0c0f' if not night else '#051421')
     tx(L+22,22,['ISSUE 03','SIDE B','CH. 03'][t],14,ac)

@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageTk, ImageOps
 
 from agent_scanner.gamedata import disc_catalog, engine_catalog
 from agent_scanner.paths import ROOT
-from agent_scanner.ui import portraits
+from agent_scanner.ui import portraits, theme
 from agent_scanner.ui.formatting import SLOTS, describe
 from agent_scanner.ui.typography import font, B, M, F
 
@@ -23,7 +23,7 @@ class Item:
         self.disc=key in SLOTS
         self.slot=SLOTS.index(key)+1 if self.disc else 0
         self.pop,self.night=build.pop,build.night
-        self.ac=build.ac if self.pop else '#68eeff' if self.night else '#ff5263'
+        self.ac=build.ac if self.pop else theme.tint('#68eeff' if self.night else '#ff5263')
         name=item.get('name') or ''
         self.name,ref=(disc_catalog if self.disc else engine_catalog).find(name)
         ref=ref or {}
@@ -73,11 +73,11 @@ def render(m):
     # Render at twice logical size, then downsample once at the window scale.
     pop,night,ac=m.pop,m.night,m.ac
     cover=not (pop or night)
-    bg,fg,muted,rule=('#211e25','#fff3d8','#d5c5bd','#625660') if pop else ('#071a2b','#e0f5ff','#a0c5dc','#295174') if night else ('#19191d','#fffaf4','#cac6c3','#48484b')
+    bg,fg,muted,rule=map(theme.tint,('#211e25','#fff3d8','#d5c5bd','#625660') if pop else ('#071a2b','#e0f5ff','#a0c5dc','#295174') if night else ('#19191d','#fffaf4','#cac6c3','#48484b'))
     left=38 if cover else 0
     x=left+22;right=W-22
     im=Image.new('RGB',(W*S,1200*S),bg)
-    d=ImageDraw.Draw(im)
+    d=theme.Ink(im)
     def rect(x,y,w,h,c,r=0,edge=None):
         d.rounded_rectangle((x*S,y*S,(x+w)*S-1,(y+h)*S-1),r*S,c,edge,S)
     def text(x,y,t,size=14,c=fg,face=M,anchor='lm',limit=550):
@@ -188,8 +188,8 @@ def render(m):
     h=y+46
     if cover:
         rect(0,0,left,h,'#ed2242')
-        spine=Image.new('RGB',(h*S,left*S),'#ed2242')
-        ImageDraw.Draw(spine).text((h*S//2,left*S//2),'NEW ERIDU    /    EQUIPMENT    •    VOL. 04',font=font(M,14*S),fill='white',anchor='mm')
+        spine=Image.new('RGB',(h*S,left*S),theme.tint('#ed2242'))
+        theme.Ink(spine).text((h*S//2,left*S//2),'NEW ERIDU    /    EQUIPMENT    •    VOL. 04',font=font(M,14*S),fill='#ffffff',anchor='mm')
         im.paste(spine.transpose(Image.Transpose.ROTATE_90))
     if pop:
         mask=Image.new('L',(W*S,h*S))

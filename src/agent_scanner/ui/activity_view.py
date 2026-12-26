@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
-from agent_scanner.ui import portraits, problem_report, timing
+from agent_scanner.ui import portraits, problem_report, theme, timing
 from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, PLAIN, RED
@@ -271,7 +271,7 @@ class Board(OliveActivity,ScanBar):
             if self.over==i:self.box(x-6,yy+1,w+12,size-1,rule)
             self.box(x,yy,w,2 if kind=='number' else 1,rule)
             if kind=='grid':
-                for j in range(1,9):self.c.create_line(start+j*length/8,yy+5,start+j*length/8,yy+size-4,fill=muted if self.over==i else rule)
+                for j in range(1,9):self.c.create_line(start+j*length/8,yy+5,start+j*length/8,yy+size-4,fill=theme.tint(muted if self.over==i else rule))
             left=x
             if self.by=='step':
                 name,seconds,share,calls=row

@@ -7,6 +7,7 @@ from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import USER_DATA
 from agent_scanner.scanning.scan_time import last_full
+from agent_scanner.ui import theme
 from agent_scanner.ui.formatting import SLOTS
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, RED, SANS, WHITE, Painter
 
@@ -111,7 +112,7 @@ class ScanBar(Painter):
         self.box(x,y,filled,13,fill or self.accent)
         if self.a.design!='Cover Story':
             for i in range(4,filled-5,11):
-                self.c.create_line(x+i,y+12,x+i+5,y+1,fill='#bd6923' if fill else self.line,width=2)
+                self.c.create_line(x+i,y+12,x+i+5,y+1,fill=theme.tint('#bd6923') if fill else self.line,width=2)
 
     def scan_bar(self):
         """Everything needed to start a scan, or to follow and stop one."""

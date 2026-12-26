@@ -8,7 +8,7 @@ from PIL import ImageTk
 from agent_scanner import VERSION
 from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
-from agent_scanner.ui import clear_data, controls, portraits, problem_report, theme
+from agent_scanner.ui import clear_data, controls, portraits, problem_report, style_editor, theme
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
@@ -62,8 +62,8 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         if self.page:self.page.destroy()
         while self.edges:self.edges.pop().destroy()
         bg,card,fg,muted,line,accent=app.palette
-        ink=bg if app.dark.get() else '#ffffff'
-        if app.design=='Cover Story':accent,ink=RED,'#ffffff'
+        ink=theme.ink_for(app.palette,app.dark.get())
+        if app.design=='Cover Story':accent,ink=theme.tint(RED),theme.readable('#ffffff',theme.tint(RED))
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
         self.plain=app.design=='Olive Drab'
@@ -128,10 +128,10 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         self.page.columnconfigure(1,weight=1)
         side=self.frame(self.page,self.base)
         side.grid(row=0,column=0,sticky='n',padx=(0,24))
-        card=controls.Tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
+        card=controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
         member=self.frame(side,card,highlightthickness=1,highlightbackground=card.line)
         member.pack(fill='x')
-        tk.Label(member,text='Membership card',bg=ORANGE,fg=BLACK,font=(SANS,-16,'bold italic'),anchor='w',padx=16,pady=9).pack(fill='x')
+        tk.Label(member,text='Membership card',bg=theme.tint(ORANGE),fg=theme.readable(theme.tint(BLACK),theme.tint(ORANGE)),font=(SANS,-16,'bold italic'),anchor='w',padx=16,pady=9).pack(fill='x')
         body=self.frame(member,card,padx=16,pady=8)
         body.pack(fill='x')
         self.account(body)
@@ -193,29 +193,29 @@ class SettingsView(OliveSettings,Page,controls.Kit):
             box=self.frame(parent,t)
             box.pack(fill='x')
         self.photos={}
-        for i,name in enumerate(theme.DESIGNS):
-            on=name==self.app.design
+        for i,(key,name) in enumerate(theme.every()):
+            on=key==self.app.style_key
             # The frame around each style marks the one in use. Tk draws no border on this kind of button.
             edge=tk.Frame(box,bg=t.bg,bd=0)
-            card=self.focusable[name]=tk.Radiobutton(edge,text=name,value=name,variable=self.design,command=self.apply,indicatoron=False,relief='flat',offrelief='flat',
+            card=self.focusable[key]=tk.Radiobutton(edge,text=name,value=key,variable=self.design,command=self.apply,indicatoron=False,relief='flat',offrelief='flat',
                 bd=0,cursor='hand2',bg=t.bg,fg=t.fg,selectcolor=t.bg,activebackground=t.bg,activeforeground=t.fg,font=(SANS,-14,'bold'))
             if self.night:
                 edge.configure(bg=t.accent if on else t.line)
-                card.configure(text=name.split()[0],padx=10,pady=3,fg=t.accent if on else t.fg,font=(SANS,-13,'bold'))
-                card.pack(padx=1,pady=1)
-                edge.pack(side='left',padx=(6,0))
+                card.configure(text=name.split()[0] if key in theme.DESIGNS else name,padx=10,pady=3,fg=t.accent if on else t.fg,font=(SANS,-13,'bold'))
+                card.pack(padx=1,pady=1,fill='x')
+                edge.grid(row=i//4,column=i%4,sticky='ew',padx=(6,0),pady=(0,4))
                 self.outline(card,edge,t)
                 continue
-            mark=(CREAM if self.app.dark.get() else BLACK) if self.pop else t.accent
+            mark=theme.tint(CREAM if self.app.dark.get() else BLACK) if self.pop else t.accent
             edge.configure(bg=mark if on else t.bg)
             card.configure(width=1,pady=0)
             if self.pop:card.configure(text='')
             else:card.configure(compound='top',pady=3,fg=self.warm() if on else t.fg)
             card.pack(fill='x',padx=3,pady=3)
             self.outline(card,edge,t)
-            box.columnconfigure(i,weight=1,uniform='style')
-            edge.grid(row=0,column=i,sticky='sew',padx=(0 if i==0 else 5,0 if i==len(theme.DESIGNS)-1 else 5))
-            def fit(event,name=name,card=card,on=on):
+            box.columnconfigure(i%4,weight=1,uniform='style')
+            edge.grid(row=i//4,column=i%4,sticky='sew',padx=(0 if i%4==0 else 5,0 if i%4==3 else 5))
+            def fit(event,name=key,card=card,on=on):
                 width=event.width-4
                 if width<30 or self.photos.get(name,(0,))[0]==width:return
                 height=(80 if on else 70) if self.pop else 92
@@ -224,9 +224,16 @@ class SettingsView(OliveSettings,Page,controls.Kit):
                 card.configure(image=photo)
             card.bind('<Configure>',fit)
         if self.pop:
-            tk.Frame(parent,bg='#c98a3c',height=2).pack(fill='x')
-            tk.Frame(parent,bg='#8a5a2b',height=6).pack(fill='x')
-        elif not self.night:self.frame(parent,t,height=12).pack()
+            tk.Frame(parent,bg=theme.tint('#c98a3c'),height=2).pack(fill='x')
+            tk.Frame(parent,bg=theme.tint('#8a5a2b'),height=6).pack(fill='x')
+        row=self.frame(parent,t)
+        row.pack(anchor='e' if self.night else 'w',pady=(4 if self.night else 10,12))
+        self.style_buttons(row)
+
+    def style_buttons(self,row):
+        app=self.app
+        self.push(row,'customize','Edit style…' if app.custom else 'Customize a copy…',lambda:style_editor.customize(app)).pack(side='left')
+        self.push(row,'import style','Import style…',lambda:style_editor.bring_in(app)).pack(side='left',padx=(8,0))
 
     def look(self,parent):
         self.toggle(parent,'dark','Dark mode',self.dark,self.apply)
@@ -346,7 +353,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         """Show the app's current settings, colors and scan lock."""
         app=self.app
         self.syncing=True
-        self.design.set(app.design)
+        self.design.set(app.style_key)
         self.dark.set(app.dark.get())
         self.art.set(app.artwork)
         self.folder.set(str(app.records.assets.folder))
@@ -406,11 +413,10 @@ class SettingsView(OliveSettings,Page,controls.Kit):
 
     def apply(self):
         app=self.app
-        app.design=self.design.get()
         app.dark.set(self.dark.get())
         app.artwork=self.art.get()
-        theme.apply(app)
-        self.rebuild()
+        # Draws this page again too.
+        app.choose_style(self.design.get())
         app.save_settings()
 
     def set_output(self,folder):

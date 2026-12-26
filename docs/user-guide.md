@@ -93,16 +93,28 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 
 **Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
-- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story.
+- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story. You can also [make your own](#your-own-styles).
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
-- **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
+- **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings, custom styles and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
 - **Background browser**: scan without a visible window. On by default. The app opens one if you need to sign in.
 - **Save new scans in**: the folder for new scans. Scans you already have are not moved.
 - **Updates**: see [Updating](#updating).
 - **OCR threads**: 1–16. More threads use more memory and are not always faster.
 
 The account, sign out, background browser and OCR threads are locked during a scan.
+
+### Your own styles
+
+Pick the style you want to start from and click **Customize a copy…**. The app switches to the copy and opens a small window where you can change:
+
+- **Name**: up to 24 characters. It is also shown on builds and saved pictures.
+- **Colors**: click a color to pick a new one, or type a hex code such as `#5b2bd6`. Dark and light mode have their own set. All but Olive Drab also have a few colors used in both modes. **Reset** brings one color back.
+- **Background picture**: a PNG, WebP, JPG or BMP. It shows behind the dashboard, builds and saved pictures. The slider sets how strong it is.
+
+Changes show straight away and are saved as you make them. **Undo changes** goes back to how the style was when you opened the window. To change it later, select it and click **Edit style…**. The layout always follows the style you started from.
+
+To share a style, click **Export…** in the same window and send the `.agentstyle` file. To add one, click **Import style…** in Settings. The file holds the name, colors and background picture, and nothing about you or your scans. Nothing is uploaded.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
 
@@ -138,6 +150,7 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `dashboard.json` | Preferences, including your UID, region and chosen art. Delete it while the app is closed to reset them. |
 | `Portraits` | Cached portraits |
 | `Art` | Copies of the pictures you chose for your agents |
+| `Styles` | Your custom styles, one file each |
 | `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 

@@ -3,9 +3,10 @@ import math
 import time
 from functools import lru_cache
 
-from PIL import Image, ImageTk, ImageOps, ImageDraw
+from PIL import Image, ImageTk, ImageOps
 
 from agent_scanner.paths import ASSETS
+from agent_scanner.ui import theme
 
 @lru_cache(maxsize=3)
 def slide(i):
@@ -115,8 +116,8 @@ class Player:
     def rotate(self):
         index=round(self.angle*90/math.tau)%90
         if index not in self.frames:
-            im=Image.new('RGB',(224,224),'#101012')
-            pen=ImageDraw.Draw(im)
+            im=Image.new('RGB',(224,224),theme.tint('#101012'))
+            pen=theme.Ink(im)
             pen.ellipse((4,4,219,219),'#fff1ce')
             pen.ellipse((44,44,179,179),'#101012')
             for i in range(6):

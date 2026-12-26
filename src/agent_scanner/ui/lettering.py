@@ -1,9 +1,10 @@
 """Process-private typefaces and cassette label."""
 import os
 
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image,ImageFont
 
 from agent_scanner.paths import ASSETS
+from agent_scanner.ui import theme
 
 FONT_DIR=ASSETS/'fonts'
 
@@ -16,7 +17,7 @@ def register():
 def sticker(width):
     scale=2
     label=Image.new('RGBA',(320*scale,166*scale))
-    pen=ImageDraw.Draw(label)
+    pen=theme.Ink(label)
     face=ImageFont.truetype(str(FONT_DIR/'BarlowCondensed_700Bold_Italic.ttf'),88*scale)
     for y,text,ink,base in [(0,'AGENT','#fff1ce','#101012'),(82,'SCANNER','#101012','#ffac49')]:
         pen.rounded_rectangle((0,y*scale,320*scale,(y+84)*scale),radius=6*scale,fill=base)

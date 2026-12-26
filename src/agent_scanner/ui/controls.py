@@ -4,12 +4,17 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from agent_scanner.ui import theme
+from agent_scanner.ui import styles, theme
 from agent_scanner.ui.lettering import FONT_DIR
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
 
 # Colors of the surface a control sits on. field is behind text you can edit.
 Tone=namedtuple('Tone','bg fg muted line field accent ink')
+
+def tone(bg,fg,muted,line,field,accent,ink):
+    """A Tone from a style's fixed colors, in the colors of the style in use."""
+    bg,fg,muted,line,field,accent,ink=map(theme.tint,(bg,fg,muted,line,field,accent,ink))
+    return Tone(bg,theme.readable(fg,bg),theme.readable(muted,bg),line,field,accent,theme.readable(ink,accent))
 
 class Kit:
     """Shared pieces for pages built from widgets. Needs self.focusable, self.pop, self.night and self.wheel."""
@@ -45,7 +50,7 @@ class Kit:
 
     def edge(self,widget,t,up=True,focus=None):
         """One pixel edges for a raised or sunken widget. They turn yellow with keyboard focus. Tk's own are black on Windows."""
-        light,dark=theme.EDGES[bool(self.app.dark.get())][::1 if up else -1]
+        light,dark=theme.edges(self.app.dark.get())[::1 if up else -1]
         # Beside the widget, not in it: Windows paints a button over its children.
         sides=[(tk.Frame(widget.master,bg=color),color) for color in (light,light,dark,dark)]
         for (side,_),place in zip(sides,(dict(relwidth=1,height=1),dict(relheight=1,width=1),dict(rely=1,y=-1,relwidth=1,height=1),dict(relx=1,x=-1,relheight=1,width=1))):
@@ -58,7 +63,7 @@ class Kit:
 
     def page_sides(self,foot):
         """The sides of Olive Drab's page under the open tab, down to the last line of the window. The header draws its top."""
-        light,dark=theme.EDGES[bool(self.app.dark.get())]
+        light,dark=theme.edges(self.app.dark.get())
         sides=[]
         for color,place in ((light,dict(x=12,y=0,width=1,relheight=1,height=-foot)),(dark,dict(relx=1,x=-13,y=0,width=1,relheight=1,height=-foot)),
                             (dark,dict(x=12,rely=1,y=-foot,relwidth=1,width=-24,height=1))):
@@ -149,42 +154,50 @@ class Toggle(tk.Canvas):
 def lettering(size):
     return ImageFont.truetype(str(FONT_DIR/'BarlowCondensed_700Bold_Italic.ttf'),size)
 
-def cover(name,w,h,tape):
+def cover(key,w,h,tape):
     """A small picture of a dashboard style. As a tape, it carries the style's name."""
+    style=styles.library.get(key)
+    with theme.using(style):return draw_cover(style.base if style else key,style.name if style else key,w,h,tape)
+
+def draw_cover(name,title,w,h,tape):
     n=2
     w,h=w*n,h*n
-    colors={'Cover Story':(RED,'#ffffff'),'Random Play':(ORANGE,BLACK),'Night Signal':('#70f8eb','#091418'),'Olive Drab':('#4c5844','#ffffff')}
+    bg,card,_,muted,line,accent=theme.palette(name,True)
+    colors={'Cover Story':(theme.tint(RED),'#ffffff'),'Random Play':(theme.tint(ORANGE),BLACK),'Night Signal':(accent,bg),'Olive Drab':(bg,'#ffffff')}
     if tape:
         im=Image.new('RGB',(w,h),colors[name][0])
-        pen=ImageDraw.Draw(im)
+        pen=theme.Ink(im)
         pen.rectangle((0,0,10*n,h),fill=BLACK)
-        words=name.upper().split()
+        words=title.upper().split()
+        if len(words)>2:words=[words[0],' '.join(words[1:])]
         # A narrow shelf needs smaller lettering.
         size=next((s for s in range(28,12,-1) if max(lettering(s*n).getlength(word) for word in words)<=w-24*n),12)
+        while len(words)>1 and lettering(size*n).getlength(words[-1])>w-24*n:words[-1]=words[-1][:-2].rstrip()+'…'
         pen.multiline_text(((20 if size==28 else 15)*n,(8+28-size)*n),'\n'.join(words),fill=colors[name][1],font=lettering(size*n),spacing=0)
     elif name=='Cover Story':
-        im=Image.new('RGB',(w,h),'#e7dfcf')
-        pen=ImageDraw.Draw(im)
+        im=Image.new('RGB',(w,h),theme.tint('#e7dfcf'))
+        pen=theme.Ink(im)
         pen.polygon((0,h*.72,w,h*.1,w,h,0,h),fill='#19181c')
         pen.polygon((0,h*.72,w,h*.1,w,h*.42,0,h*1.04),fill=RED)
     elif name=='Random Play':
-        im=Image.new('RGB',(w,h),CREAM)
-        pen=ImageDraw.Draw(im)
+        im=Image.new('RGB',(w,h),theme.tint(CREAM))
+        pen=theme.Ink(im)
         pen.rectangle((0,0,w,h//3),fill=PINK)
         pen.rectangle((0,h//3,w,2*h//3),fill=ORANGE)
     elif name=='Olive Drab':
-        im=Image.new('RGB',(w,h),'#4c5844')
-        pen=ImageDraw.Draw(im)
-        pen.rectangle((8*n,16*n,w-8*n,h),fill='#3e4637',outline='#8b957f',width=n)
+        light,dark=theme.edges(True)
+        im=Image.new('RGB',(w,h),bg)
+        pen=theme.Ink(im)
+        pen.rectangle((8*n,16*n,w-8*n,h),fill=card,outline=light,width=n)
         for i,y in enumerate(range(24*n,h,11*n)):
-            if i==1:pen.rectangle((9*n,y-3*n,w-9*n,y+6*n),fill='#282e22')
-            pen.rectangle((14*n,y,14*n+w*(.3,.42,.26,.36)[i%4],y+3*n),fill='#dccb5c' if i%5==0 else '#c3cbb8')
+            if i==1:pen.rectangle((9*n,y-3*n,w-9*n,y+6*n),fill=dark)
+            pen.rectangle((14*n,y,14*n+w*(.3,.42,.26,.36)[i%4],y+3*n),fill=accent if i%5==0 else muted)
     else:
-        im=Image.new('RGB',(w,h),'#102329')
-        pen=ImageDraw.Draw(im)
-        for x in range(0,w,16*n):pen.line((x,0,x,h),'#25464e',n)
-        for y in range(0,h,16*n):pen.line((0,y,w,y),'#25464e',n)
-        pen.line((0,h*.6,w*.4,h*.6,w*.47,h*.25,w*.55,h*.8,w*.61,h*.6,w,h*.6),'#70f8eb',2*n)
+        im=Image.new('RGB',(w,h),card)
+        pen=theme.Ink(im)
+        for x in range(0,w,16*n):pen.line((x,0,x,h),line,n)
+        for y in range(0,h,16*n):pen.line((0,y,w,y),line,n)
+        pen.line((0,h*.6,w*.4,h*.6,w*.47,h*.25,w*.55,h*.8,w*.61,h*.6,w,h*.6),accent,2*n)
     return im.resize((w//n,h//n),Image.Resampling.LANCZOS)
 
 def barcode(w,h,bg):

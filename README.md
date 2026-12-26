@@ -51,6 +51,7 @@ The app recognizes 65 agents, 106 W-Engines and 32 Drive Disc sets, and includes
 - **Checks its own work**: uncertain readings are retried, then flagged with a screenshot so you can correct them
 - **Safe to interrupt**: progress is saved as it goes, and you can pause or stop a scan
 - **Build viewer**: agent cards with stats, gear and Overclock previews in four styles (Cover Story, Random Play, Night Signal and Olive Drab)
+- **Styles of your own**: change the colors and background of any style, and share it as a file
 - **Your choice of art**: show each agent in one of their skins, or in a picture of your own
 - **Shareable cards**: save any build as a picture
 - **Easy export**: save your whole roster as `data.json` from any page

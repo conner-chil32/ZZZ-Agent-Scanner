@@ -69,15 +69,18 @@ class OliveSettings:
         box=self.well(form)
         box.grid(row=row,column=1,columnspan=2,sticky='ew',pady=4)
         self.photos={}
-        picked=theme.EDGES[True][1] if self.app.dark.get() else t.line
-        for name in theme.DESIGNS:
-            on=name==self.app.design
+        picked=theme.edges(True)[1] if self.app.dark.get() else t.line
+        for key,name in theme.every():
+            on=key==self.app.style_key
             back=picked if on else t.field
-            photo=self.photos[name]=ImageTk.PhotoImage(controls.cover(name,92,46,False).resize((40,20),Image.Resampling.LANCZOS),master=box)
-            line=self.focusable[name]=tk.Radiobutton(box,text='  '+name,image=photo,compound='left',value=name,variable=self.design,command=self.apply,indicatoron=False,
+            photo=self.photos[key]=ImageTk.PhotoImage(controls.cover(key,92,46,False).resize((40,20),Image.Resampling.LANCZOS),master=box)
+            line=self.focusable[key]=tk.Radiobutton(box,text='  '+name,image=photo,compound='left',value=key,variable=self.design,command=self.apply,indicatoron=False,
                 anchor='w',padx=6,pady=1,relief='flat',offrelief='flat',bd=0,cursor='hand2',bg=back,fg=t.accent if on else t.fg,selectcolor=picked,
                 activebackground=t.line,activeforeground=t.fg,highlightthickness=1,highlightbackground=back,highlightcolor=t.accent,font=(PLAIN,-13))
             line.pack(fill='x')
+        row=self.frame(form,t)
+        row.grid(row=form.grid_size()[1],column=1,columnspan=2,sticky='w',pady=(2,6))
+        self.style_buttons(row)
 
     def checks(self,form):
         self.check(form,'dark','Dark mode',self.dark,self.apply)

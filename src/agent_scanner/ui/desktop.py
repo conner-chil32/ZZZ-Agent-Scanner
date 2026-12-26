@@ -13,7 +13,7 @@ from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, 
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, theme, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, styles, theme, windowbar
 from agent_scanner.ui.activity_view import ActivityView
 from agent_scanner.ui.import_view import ImportView
 from agent_scanner.ui.header import Header
@@ -49,11 +49,18 @@ class App:
         style.configure('Title.TLabel',font=('Segoe UI',17,'bold'))
         style.configure('Small.TLabel',foreground='#486078')
         style.configure('TButton',padding=(10,8))
+        style.configure('Small.TButton',padding=(6,3),width=0)
         style.configure('Primary.TButton',background=TEAL,foreground='white')
         style.map('Primary.TButton',background=[('active','#00564e'),('disabled','#738990')])
         style.configure('Horizontal.TProgressbar',background=TEAL,troughcolor='#d5e0e7')
         self.design=self.prefs.get('design')
         if self.design not in tuple(theme.DESIGNS):self.design=theme.DEFAULT
+        # The custom style in use, or ''. Its layout is always self.design.
+        styles.load()
+        self.style_editor=None
+        self.custom=self.prefs.get('style') or ''
+        if self.custom not in styles.library:self.custom=''
+        else:self.design=styles.library[self.custom].base
         self.artwork=self.prefs.get('artwork',True)
         self.windowbar=windowbar.WindowBar(self)
         self.records=Records()
@@ -107,9 +114,37 @@ class App:
         if self.page:self.page.close(False)
         return kind(self)
 
+    @property
+    def style_key(self):
+        """What identifies the style in use: the name of a built-in one, or a custom style's id."""
+        return self.custom or self.design
+
+    @property
+    def style_name(self):
+        return styles.library[self.custom].name if self.custom else self.design
+
+    def choose_style(self,key):
+        style=styles.library.get(key)
+        self.custom=style.id if style else ''
+        self.design=style.base if style else key if key in theme.DESIGNS else theme.DEFAULT
+        self.restyle()
+
+    def restyle(self):
+        """Show the current style everywhere, after another was chosen or this one changed."""
+        theme.apply(self)
+        build=getattr(self.layout,'build',None)
+        if build:build.restyle()
+        self.layout.refresh()
+        if self.page:self.page.sync()
+        editor=self.style_editor
+        if editor and editor.style.id==self.custom:editor.sync()
+        elif editor:editor.close()
+
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
+        if self.style_editor:self.style_editor.close()
         self.design=theme.DEFAULT
+        self.custom=''
         self.artwork=True
         self.dark.set(True)
         self.hidden.set(True)
@@ -130,7 +165,7 @@ class App:
             USER_DATA.mkdir(parents=True,exist_ok=True)
             threads=self.threads.get()
             w.atomic(preferences.PATH,dict(width=self.root.winfo_width(),height=self.root.winfo_height(),
-                design=self.design,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
+                design=self.design,style=self.custom,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.records.assets.folder) if self.records.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
                 looks=self.records.assets.looks,
@@ -291,6 +326,8 @@ class App:
         """Open Manual review, at one agent's first flag if named."""
         if self.running and not self.paused:return
         if self.session and self.session.queue():
+            # Review keeps the colors it opened with.
+            if self.style_editor:self.style_editor.close()
             if self.page:self.page.close()
             Editor(self,name)
         else:messagebox.showinfo('Review','Nothing in this scan is flagged for review.',parent=self.root)

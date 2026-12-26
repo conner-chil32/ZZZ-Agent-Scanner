@@ -2,6 +2,8 @@
 import tkinter as tk
 from tkinter import font
 
+from PIL import Image, ImageTk
+
 from agent_scanner import VERSION
 from agent_scanner.ui import theme
 
@@ -30,37 +32,85 @@ class Painter:
         self.commands={}
         self.fonts={}
         self.used=set()
+        # Boxes drawn so far, to check that text on them can be read.
+        self.plates=[]
+        # The part of the background picture behind this canvas, and the pieces of it on screen.
+        self.view=None
+        self.panes={}
+        self.shown_panes=set()
 
     def start(self):
         """Clear the canvas and take the current size and colors."""
         a=self.a
         self.w,self.h=self.c.winfo_width(),self.c.winfo_height()
-        _,_,night,day=theme.DESIGNS[a.design]
-        self.bg,self.card,self.fg,self.muted,self.line,self.accent=night if a.dark.get() else day
+        self.bg,self.card,self.fg,self.muted,self.line,self.accent=theme.palette(a.design,a.dark.get())
         self.warn='#ff9090' if a.dark.get() else RED
         self.plain=a.design=='Olive Drab'
         if self.plain:self.warn='#ffb98c' if a.dark.get() else '#96121f'
         # The lit and shaded edges of a raised box.
-        self.edges=theme.EDGES[bool(a.dark.get())]
+        self.edges=theme.edges(a.dark.get())
         self.c.configure(bg=self.bg)
         self.c.delete('all')
         self.used=set()
+        self.plates=[]
+        self.shown_panes=set()
+        self.background()
+
+    def background(self):
+        """Put a custom style's picture behind the page. It lines up between the header and the page under it."""
+        root=self.a.root
+        view=theme.wall((root.winfo_width(),root.winfo_height()),self.bg) if self.w>1 and self.h>1 else None
+        if view is None:
+            self.view=None
+            return
+        x,y=self.c.winfo_rootx()-root.winfo_rootx(),self.c.winfo_rooty()-root.winfo_rooty()
+        self.view=view.crop((x,y,x+self.w,y+self.h))
+        self.pane(0,0,self.w,self.h)
+
+    def pane(self,x,y,w,h,color=None,solid=0):
+        """Part of the background picture, with a color over it."""
+        x,y,w,h=map(int,(x,y,w,h))
+        key=theme.version,self.w,self.h,x,y,w,h,color,solid
+        if key not in self.panes:
+            piece=self.view.crop((x,y,x+w,y+h))
+            if color:piece=Image.blend(piece,Image.new('RGB',piece.size,color),solid)
+            self.panes[key]=ImageTk.PhotoImage(piece,master=self.c)
+        self.shown_panes.add(key)
+        self.c.create_image(x,y,image=self.panes[key],anchor='nw')
+
+    def fill(self,x,y,w,h,color,outline=''):
+        """A plain box. Large ones let some of the background picture through."""
+        color=theme.tint(color)
+        if theme.active and color:self.plates.append((x,y,x+w,y+h,color))
+        if self.view is not None and color in (self.bg,self.card) and w>=150 and h>=90:
+            self.pane(x,y,w,h,color,.35 if color==self.bg else .8)
+            color=''
+        self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=theme.tint(outline))
+
+    def readable(self,color,x,y):
+        """A text color that can be read on whatever is drawn at this spot."""
+        color=theme.tint(color)
+        if not theme.active:return color
+        return theme.readable(color,next((c for l,t,r,b,c in reversed(self.plates) if l<=x<=r and t<=y<=b),self.bg))
 
     def finish(self):
         """Hide the buttons this drawing did not use."""
         for k,b in self.buttons.items():
             if k not in self.used:b.place_forget()
+        self.panes={k:v for k,v in self.panes.items() if k in self.shown_panes}
 
     def box(self,x,y,w,h,color,edge='',r=0):
         if r:
+            color,edge=theme.tint(color),theme.tint(edge)
+            if theme.active and color:self.plates.append((x,y,x+w,y+h,color))
             self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
-        else:self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=edge)
+        else:self.fill(x,y,w,h,color,edge)
 
     def bevel(self,x,y,w,h,up=True,color=None):
         """A raised box, or a sunken one, with one pixel edges."""
         x,y,w,h=map(int,(x,y,w,h))
         light,dark=self.edges if up else self.edges[::-1]
-        self.c.create_rectangle(x,y,x+w,y+h,fill=color or (self.bg if up else self.card),outline='')
+        self.fill(x,y,w,h,color or (self.bg if up else self.card))
         self.c.create_line(x,y+h-1,x,y,x+w,y,fill=light)
         self.c.create_line(x,y+h-1,x+w-1,y+h-1,x+w-1,y-1,fill=dark)
 
@@ -93,13 +143,15 @@ class Painter:
                 if f.measure(value[:mid]+'…')<=width:low=mid
                 else:high=mid-1
             value=value[:low]+'…'
-        self.c.create_text(x,y,anchor=anchor,text=value,font=f,fill=color or self.fg,angle=angle)
+        near=0 if angle or anchor=='center' else -4 if anchor=='e' else 4
+        self.c.create_text(x,y,anchor=anchor,text=value,font=f,fill=self.readable(color or self.fg,x+near,y),angle=angle)
 
     def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None):
         if key not in self.buttons:
             self.buttons[key]=tk.Button(self.c,command=lambda:self.commands[key](),relief='flat',borderwidth=0,highlightthickness=1,padx=0,pady=0)
         b=self.buttons[key]
-        color=bg or self.line
+        color=theme.tint(bg or self.line)
+        fg=theme.readable(theme.tint(fg or self.fg),color)
         self.commands[key]=fn
         if self.plain:
             self.plain_button(b,x,y,w,h,text,bg,fg,enabled,size or 13)
@@ -192,7 +244,7 @@ class Painter:
             if key=='new_version':fg=ORANGE if pop else self.accent
             self.button(key,x,y,width,34,text,fn,bg,fg,enabled,13)
             if pop and not enabled:self.buttons[key].configure(disabledforeground='#a89c8c')
-            if here and not enabled:self.buttons[key].configure(disabledforeground=fg)
+            if here and not enabled:self.buttons[key].configure(disabledforeground=self.buttons[key]['fg'])
             if here and night:self.box(x,y+35,width,2,self.accent)
             x+=width+gap
         return left

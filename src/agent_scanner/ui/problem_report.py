@@ -35,7 +35,7 @@ def build(app):
     add('System',platform.platform())
     add('Python',platform.python_version()+' / Tk '+str(app.root.tk.call('info','patchlevel')))
     add('Screen',f'{app.root.winfo_screenwidth()}x{app.root.winfo_screenheight()}, scaling {float(app.root.tk.call("tk","scaling")):.2f}')
-    add('Style',app.design+(', dark' if app.dark.get() else ', light'))
+    add('Style',('Custom, based on ' if app.custom else '')+app.design+(', dark' if app.dark.get() else ', light'))
     add('Region',app.prefs.get('region') or 'not set')
     add('Mode',MODES[app.mode.get()])
     add('Background browser','on' if app.hidden.get() else 'off')

@@ -7,7 +7,7 @@ from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.scanning import agent_workflow as w
-from agent_scanner.ui import controls, portraits
+from agent_scanner.ui import controls, portraits, theme
 from agent_scanner.ui.formatting import SLOTS, label
 from agent_scanner.ui.olive_review import ROW as LINE, OliveReview
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS, WHITE
@@ -37,7 +37,7 @@ class Editor(OliveReview,controls.Kit):
         app.layout.hide()
         app.header.show('review')
         bg,card,fg,muted,line,accent=app.palette
-        ink=bg if app.dark.get() else '#ffffff'
+        ink=theme.ink_for(app.palette,app.dark.get())
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
         self.plain=app.design=='Olive Drab'
@@ -45,11 +45,11 @@ class Editor(OliveReview,controls.Kit):
         self.row=LINE if self.plain else ROW
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
         self.warm=accent
-        if app.design=='Cover Story':accent,ink=RED,'#ffffff'
+        if app.design=='Cover Story':accent,ink=theme.tint(RED),theme.readable('#ffffff',theme.tint(RED))
         self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
         self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
-        self.deck=controls.Tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
-        self.label_card=controls.Tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
+        self.deck=controls.tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
+        self.label_card=controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
         if self.plain:self.bad='#ffb98c' if app.dark.get() else '#96121f'
         self.focusable={}
@@ -206,16 +206,18 @@ class Editor(OliveReview,controls.Kit):
             fg,muted=t.fg,t.muted
             x=10
             if self.pop:
-                if here:fg,muted=BLACK,BROWN
-                c.create_rectangle(0,y,width,y+ROW-7,fill=(CREAM if self.app.dark.get() else ORANGE) if here else self.raised.bg,width=0)
-                c.create_rectangle(0,y,8,y+ROW-7,fill=PINK if self.app.dark.get() else '#d95f92',width=0)
+                if here:
+                    back=theme.tint(CREAM if self.app.dark.get() else ORANGE)
+                    fg,muted=(theme.readable(theme.tint(c),back) for c in (BLACK,BROWN))
+                c.create_rectangle(0,y,width,y+ROW-7,fill=theme.tint(CREAM if self.app.dark.get() else ORANGE) if here else self.raised.bg,width=0)
+                c.create_rectangle(0,y,8,y+ROW-7,fill=theme.tint(PINK if self.app.dark.get() else '#d95f92'),width=0)
                 x=18
                 middle=y+(ROW-7)//2
             elif self.night:
                 c.create_rectangle(1,y+1,width-1,y+ROW-8,outline=t.accent if here else t.line)
                 middle=y+(ROW-7)//2
             else:
-                c.create_rectangle(0,y,width,y+(3 if here else 1),fill=RED if here else t.line,width=0)
+                c.create_rectangle(0,y,width,y+(3 if here else 1),fill=theme.tint(RED) if here else t.line,width=0)
                 photo=None if k=='disc_set' else self.thumb(n)
                 if photo:c.create_image(0,y+10,image=photo,anchor='nw')
                 x=54 if photo else 0
@@ -582,7 +584,7 @@ class Editor(OliveReview,controls.Kit):
     def box(self,parent,line,part,width,size):
         """A bordered text box tied to a line's name or value."""
         t=self.tone
-        edge=tk.Frame(parent,bg=(PINK if self.pop and t.bg==BLACK else self.bad if not self.night else t.accent) if line.flagged else t.line)
+        edge=tk.Frame(parent,bg=(theme.tint(PINK) if self.pop and t is self.deck else self.bad if not self.night else t.accent) if line.flagged else t.line)
         var=tk.StringVar(edge,getattr(line,part))
         def typed(*a):
             before=self.sheet.dirty
@@ -678,7 +680,7 @@ class Editor(OliveReview,controls.Kit):
         entry.pack(fill='x')
         under=tk.Frame(block,bg=t.fg,height=4 if alone else 2)
         under.pack(fill='x')
-        entry.bind('<FocusIn>',lambda e:under.configure(bg=RED))
+        entry.bind('<FocusIn>',lambda e:under.configure(bg=theme.tint(RED)))
         entry.bind('<FocusOut>',lambda e:under.configure(bg=t.fg))
         self.inputs.append((line,entry))
 

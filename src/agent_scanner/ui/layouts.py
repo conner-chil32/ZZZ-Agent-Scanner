@@ -6,7 +6,7 @@ from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS
-from agent_scanner.ui import build_view, lettering, playback, portraits
+from agent_scanner.ui import build_view, lettering, playback, portraits, theme
 from agent_scanner.ui.formatting import SLOTS, describe, when
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, RED, SANS, WHITE
 from agent_scanner.ui.scan_bar import BAR, ScanBar
@@ -28,6 +28,8 @@ class Layout(OliveDrab,ScanBar):
         self.keys=[]
         self.dated=(None,None,'')
         self.sticker=None
+        # The colors the sticker and reels were drawn in.
+        self.version=0
         self.pages=1
         self.areas=[]
         self.choices=[]
@@ -425,8 +427,8 @@ class Layout(OliveDrab,ScanBar):
         if im is None and self.a.artwork:self.art('soldier',x,y,w,h-foot)
         elif im is not None:
             c=self.c
-            c.create_polygon(x,y,x+w,y,x+w,y+h*.33,x,y+h*.72,fill='#e7dfcf')
-            c.create_polygon(x,y+h*.76,x+w,y+h*.36,x+w,y+h*.50,x,y+h*.92,fill=RED)
+            c.create_polygon(x,y,x+w,y,x+w,y+h*.33,x,y+h*.72,fill=theme.tint('#e7dfcf'))
+            c.create_polygon(x,y+h*.76,x+w,y+h*.36,x+w,y+h*.50,x,y+h*.92,fill=theme.tint(RED))
             self.image('featured',im,x+3,y+12,w-6,h-foot-14,False)
         self.box(x,y+h-foot,w,foot,BLACK)
         if self.live:
@@ -614,6 +616,10 @@ class Layout(OliveDrab,ScanBar):
         if self.c.winfo_width()<740 or self.c.winfo_height()<540:return
         if a.design!='Random Play':self.player.stop()
         self.start()
+        if self.version!=theme.version:
+            self.version=theme.version
+            self.sticker=None
+            self.player.frames.clear()
         self.used_entry=False
         self.areas=[]
         if self.path!=a.records.path:

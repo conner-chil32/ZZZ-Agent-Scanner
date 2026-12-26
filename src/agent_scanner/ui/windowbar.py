@@ -100,7 +100,7 @@ class WindowBar:
     def theme(self, design, palette):
         self.design=design
         self.bg,_,self.fg,_,self.line,self.accent=palette
-        self.edges=theme.EDGES[bool(self.app.dark.get())]
+        self.edges=theme.edges(self.app.dark.get())
         self.bar.config(bg=self.bg)
         self.title.config(bg=self.bg)
         self.paint()
@@ -127,15 +127,16 @@ class WindowBar:
         self.controls[index].config(image=self.icons[index,hot])
 
     def icon(self,index,hot):
-        from PIL import Image,ImageDraw,ImageTk
+        from PIL import Image,ImageTk
         im=Image.new('RGB',(144,102),self.bg)
-        pen=ImageDraw.Draw(im)
+        pen=theme.Ink(im)
         fill=self.line
         ink=self.fg
         if hot:
             fill,ink=(self.accent,self.bg) if index else ('#d71a39','white')
         if self.design=='Cover Story':
             if not hot:fill,ink=(self.fg,self.bg) if index else ('#c51c33','white')
+            ink=theme.readable(ink if index else '#ffffff',theme.tint(fill))
             pen.polygon([(21,15),(143,15),(122,87),(0,87)],fill)
         elif self.design=='Random Play':
             if not hot:fill,ink=('#fff1ce' if index else '#ffac49','#19151a')
@@ -157,10 +158,10 @@ class WindowBar:
 
     def report_icon(self,hot):
         """A bug and the words beside it, in the shape of the other buttons."""
-        from PIL import Image,ImageDraw,ImageFont,ImageTk
+        from PIL import Image,ImageFont,ImageTk
         w=REPORT*3
         im=Image.new('RGB',(w,102),self.bg)
-        pen=ImageDraw.Draw(im)
+        pen=theme.Ink(im)
         fill,ink=(self.accent,self.bg) if hot else (self.line,self.fg)
         face='Montserrat_700Bold.ttf'
         if self.design=='Cover Story':
@@ -194,9 +195,9 @@ class WindowBar:
         c.delete('all')
         w=c.winfo_width()
         if w<200:return
-        from PIL import Image,ImageDraw,ImageTk
+        from PIL import Image,ImageTk
         im=Image.new('RGB',(4*w,4*HEIGHT),self.bg)
-        pen=ImageDraw.Draw(im)
+        pen=theme.Ink(im)
         def coords(*values):return tuple(round(v*4) for v in values)
         def rect(x,y,u,v,color):
             pen.rectangle(coords(x,y,u-.25,v-.25),fill=color)

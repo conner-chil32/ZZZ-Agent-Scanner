@@ -59,7 +59,7 @@ class OliveReview:
         for i,(n,k) in enumerate(self.jobs):
             y=i*ROW
             here=i==self.index
-            if here:c.create_rectangle(0,y,width,y+ROW,fill=theme.EDGES[True][1] if self.app.dark.get() else t.line,width=0)
+            if here:c.create_rectangle(0,y,width,y+ROW,fill=theme.edges(True)[1] if self.app.dark.get() else t.line,width=0)
             photo=None if k=='disc_set' else self.thumb(n)
             if photo:c.create_image(8,y+2,image=photo,anchor='nw')
             edited=(n,k) in self.sheets and self.sheets[n,k].dirty
@@ -75,7 +75,7 @@ class OliveReview:
     def draw_heads(self,starts):
         c,t=self.heads,self.base
         c.delete('all')
-        light,dark=theme.EDGES[bool(self.app.dark.get())]
+        light,dark=theme.edges(self.app.dark.get())
         width=c.winfo_width()
         for i,title in enumerate(('Agent','Item','Problem','Status')):
             # The list starts one pixel in from the well's edge.
@@ -97,7 +97,7 @@ class OliveReview:
         self.frame(status,t,width=1,height=self.count.winfo_reqheight()).pack(side='right')
         foot=self.foot=self.frame(self.win,t)
         foot.pack(side='bottom',fill='x',padx=24,pady=(0,10))
-        light,dark=theme.EDGES[bool(self.app.dark.get())]
+        light,dark=theme.edges(self.app.dark.get())
         for color in (dark,light):tk.Frame(foot,bg=color,height=1).pack(fill='x')
         row=self.frame(foot,t)
         row.pack(fill='x',pady=(9,0))

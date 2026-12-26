@@ -4,7 +4,7 @@ from tkinter import filedialog, messagebox
 from PIL import Image, ImageDraw, ImageEnhance, ImageOps
 
 from agent_scanner.gamedata import character_keys as ck, skin_catalog
-from agent_scanner.ui import portraits
+from agent_scanner.ui import portraits, theme
 
 WORDS={'owned':'Owned','locked':'Locked',None:'Not in this scan','own':'Your picture','add':'Add your own'}
 COLUMNS,ROWS=3,2
@@ -126,7 +126,7 @@ class ArtPicker:
         tone has the colors back, fg, muted, edge and line, the corner radius, and the fonts name(size) and note(size).
         """
         spots=[]
-        d=ImageDraw.Draw(im)
+        d=theme.Ink(im)
         choices=self.choices
         per=COLUMNS*ROWS
         pages=-(-len(choices)//per)
@@ -150,7 +150,7 @@ class ArtPicker:
             size=at(wide,tall)
             tile=Image.new('RGBA',size,tone['back'])
             room=(size[0],size[1]-round(FOOT*scale))
-            pen=ImageDraw.Draw(tile)
+            pen=theme.Ink(tile)
             if image is not None:
                 # Wings and wide poses are cropped at the sides, so the agent stays large enough to tell outfits apart.
                 fill=look==portraits.OWN or image.width/image.height>room[0]/room[1]
