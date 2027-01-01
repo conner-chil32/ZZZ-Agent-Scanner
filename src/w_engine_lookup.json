@@ -1881,7 +1881,7 @@
       "Level 60 Base Stat": "Base ATK 713",
       "Level 60 Advanced Stat": "Energy Regen 60%"
     },
-    "effect_raw": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 30/40.3/?/?/48 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by 35/?/?/?/56%, and Disorder DMG increases by 15/17/?/?/24%.",
+    "effect_raw": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 30/35/39/44/48 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by 35/40.3/45.5/50.8/56%, and Disorder DMG increases by 15/17/20/22/24%.",
     "manual_lock": true,
     "overclock": {
       "1": {
@@ -1893,27 +1893,27 @@
         ]
       },
       "2": {
-        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 40.3 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by ?%, and Disorder DMG increases by 17%.",
+        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 35 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by 40.3%, and Disorder DMG increases by 17%.",
         "values": [
-          "40.3",
-          "?%",
+          "35",
+          "40.3%",
           "17%"
         ]
       },
       "3": {
-        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by ? for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by ?%, and Disorder DMG increases by ?%.",
+        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 39 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by 45.5%, and Disorder DMG increases by 20%.",
         "values": [
-          "?",
-          "?%",
-          "?%"
+          "39",
+          "45.5%",
+          "20%"
         ]
       },
       "4": {
-        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by ? for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by ?%, and Disorder DMG increases by ?%.",
+        "effect": "When the equipper deals Electric DMG with an EX Special Attack, their Anomaly Proficiency increases by 44 for 30s, stacking up to 3 times. The duration of each stack is calculated separately. This effect can trigger once per skill use. At 3 stacks, DMG dealt by the equipper increases by 50.8%, and Disorder DMG increases by 22%.",
         "values": [
-          "?",
-          "?%",
-          "?%"
+          "44",
+          "50.8%",
+          "22%"
         ]
       },
       "5": {
