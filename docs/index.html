@@ -56,7 +56,7 @@ nav .links a{background:var(--deep);padding:8px 14px}
 .pick button[aria-pressed=true]{background:var(--key);color:var(--on)}
 .styles p{margin-top:14px}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
-.shots figure{margin:0}.shots img{width:100%}
+.shots>div{display:grid;gap:24px}.shots figure{margin:0}.shots img{width:100%}
 figcaption{margin-top:10px;font-size:14px}
 [data-look=cover]{--wall:#19181c;--ink:#fff6e6;--key:#e7dfcf;--on:#19181c}
 [data-look=random]{--wall:#ffac49;--ink:#101012;--key:#101012;--on:#fff1ce}
@@ -130,8 +130,11 @@ nav .links a{padding:8px 10px}
 <button type="button" data-to="olive" data-file="olive-drab" aria-pressed="false">Olive Drab</button>
 </div>
 <div class="shots">
+<div>
 <figure><img id="dash" src="images/dashboard-cover-story.jpg" width="1478" height="956" alt="The dashboard in the Cover Story style"><figcaption>Dashboard</figcaption></figure>
-<figure><img id="card" src="images/card-cover-story.jpg" width="1760" height="1160" alt="A saved build card in the Cover Story style"><figcaption>Saved build card. The builds shown are examples.</figcaption></figure>
+<figure><img id="card" src="images/card-cover-story.jpg" width="1760" height="1160" alt="A saved build card in the Cover Story style"><figcaption>Saved build card, landscape. The builds shown are examples.</figcaption></figure>
+</div>
+<figure><img id="tall" src="images/card-cover-story-portrait.jpg" width="1100" height="1402" alt="A saved build card in the Cover Story style, in portrait"><figcaption>Saved build card, portrait, for phones</figcaption></figure>
 </div>
 </div></section>
 
@@ -214,6 +217,8 @@ for(const b of buttons)b.onclick=()=>{
   $('#dash').alt=`The dashboard in the ${b.textContent} style`
   $('#card').src=`images/card-${b.dataset.file}.jpg`
   $('#card').alt=`A saved build card in the ${b.textContent} style`
+  $('#tall').src=`images/card-${b.dataset.file}-portrait.jpg`
+  $('#tall').alt=`A saved build card in the ${b.textContent} style, in portrait`
 }
 // Point the buttons at the newest release. Without an answer from GitHub, they open its list of releases.
 // "releases/latest" is not used, since it leaves out pre-releases.

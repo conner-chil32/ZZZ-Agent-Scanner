@@ -20,6 +20,10 @@ Save any build as a picture, in the style you choose:
 | --- | --- | --- |
 | ![Jane build card in the Random Play style](docs/images/card-random-play.jpg) | ![Ellen build card in the Night Signal style](docs/images/card-night-signal.jpg) | ![Evelyn build card in the Olive Drab style](docs/images/card-olive-drab.jpg) |
 
+Or choose the portrait layout, made for phones:
+
+<img src="docs/images/card-cover-story-portrait.jpg" width="440" alt="Miyabi build card in the Cover Story style, in portrait">
+
 <details>
 <summary><b>Dashboard, build details and activity</b></summary>
 

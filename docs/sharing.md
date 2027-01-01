@@ -45,6 +45,7 @@ All in [`docs/images`](images).
 | --- | --- |
 | `banner.jpg` | Link previews and post headers (1280×640) |
 | `card-cover-story.jpg`, `card-random-play.jpg`, `card-night-signal.jpg`, `card-olive-drab.jpg` | Showing what people get |
+| `card-cover-story-portrait.jpg`, `card-random-play-portrait.jpg`, `card-night-signal-portrait.jpg`, `card-olive-drab-portrait.jpg` | The same cards in portrait, for phones and stories |
 | `dashboard-cover-story.jpg`, `dashboard-random-play.jpg`, `dashboard-night-signal.jpg`, `dashboard-olive-drab.jpg` | Showing the app and its styles |
 | `stats-and-skills.jpg`, `w-engine.jpg`, `drive-discs.jpg` | Showing the detail views |
 
