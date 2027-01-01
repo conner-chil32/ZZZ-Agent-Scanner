@@ -2,6 +2,10 @@
 
 Notable changes to Agent Scanner, condensed from the original release notes.
 
+## 1.0.1
+
+- **Updated W-Engines:** Requiem Araneae.
+
 ## 1.0.0
 
 Agent Scanner reaches 1.0, with styles you can make your own, full Mindscape art and a new icon.
