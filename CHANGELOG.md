@@ -4,6 +4,7 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 1.0.1
 
+- **New Save image layouts.** Choose **Landscape**, or **Portrait** for phones. Both show the agent's full stats, and each Drive Disc now appears once, with its substats.
 - **Updated W-Engines:** Requiem Araneae.
 
 ## 1.0.0

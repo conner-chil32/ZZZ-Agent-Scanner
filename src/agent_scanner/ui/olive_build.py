@@ -34,7 +34,7 @@ def headline(stats):
 class Pen:
     """Draws in the card's own 880 x 840 units, straight at the size it is shown so thin edges stay sharp."""
 
-    def __init__(self,size,scale,dark,left=None):
+    def __init__(self,size,scale,dark):
         self.z=scale
         self.bg,self.card,self.fg,self.muted,self.line,self.accent=theme.palette('Olive Drab',dark)
         self.warn='#ffb98c' if dark else '#96121f'
@@ -45,11 +45,8 @@ class Pen:
         self.mark=self.edges[0] if dark else self.edges[1]
         self.px=max(1,round(scale*.8))
         self.im=Image.new('RGB',tuple(round(v*scale) for v in size),self.bg)
-        # A shared picture is this window and the strip beside it, 1320 wide, so left says where this part starts.
-        self.wall=theme.wall(self.at(size[0] if left is None else 1320,size[1]),self.bg)
-        if self.wall:
-            self.wall=self.wall.crop((x:=round((left or 0)*scale),0,x+self.im.width,self.im.height))
-            self.im.paste(self.wall)
+        self.wall=theme.wall(self.im.size,self.bg)
+        if self.wall:self.im.paste(self.wall)
         self.d=theme.Ink(self.im)
 
     def at(self,*values):return tuple(round(v*self.z) for v in values)
@@ -310,7 +307,7 @@ class OliveBuild:
         view.bind('<Escape>',lambda e:self.dismiss())
         view.bind('<Tab>',lambda e:'break')
         view.bind('<Control-Tab>',lambda e:self.next_tab(1))
-        view.bind('<Control-s>',lambda e:self.save_image())
+        view.bind('<Control-s>',lambda e:self.choose_layout())
         view.focus_set()
 
     def place_details(self,x,y,w,h):
@@ -322,14 +319,9 @@ class OliveBuild:
 
     # The window
 
-    def window(self,share=False):
-        """Draw the open tab. A shared picture shows the build without its tabs and buttons, always in dark mode."""
-        self.sharing=share
-        pen=Pen((880,840),2 if share else self.scale,True if share else bool(self.layout.a.dark.get()),0 if share else None)
-        if share:
-            self.banner_strip(pen,14)
-            self.build_tab(pen,[],14,168,852,658)
-            return pen.im
+    def window(self):
+        """Draw the open tab."""
+        pen=Pen((880,840),self.scale,bool(self.layout.a.dark.get()))
         spots=[]
         pen.bevel(0,0,880,840)
         pen.ring(19,18,7,pen.fg,2)
@@ -378,23 +370,24 @@ class OliveBuild:
         if self.tab=='stats':button(right:=right-113,104,'Details','details')
         if self.note:pen.text(x+8,814,self.note,14,pen.accent,width=right-x-20)
 
-    def banner_strip(self,pen,y):
+    def banner_strip(self,pen,y,w=852):
         """The agent's name over their Mindscape art, with a radar's grid and rings behind it."""
         rec=self.record
-        pen.bevel(14,y,852,140,False)
-        for x in range(42,866,28):pen.box(x,y+1,1,138,pen.line)
-        for step in range(28,140,28):pen.box(15,y+step,850,1,pen.line)
+        pen.bevel(14,y,w,140,False)
+        for x in range(42,14+w,28):pen.box(x,y+1,1,138,pen.line)
+        for step in range(28,140,28):pen.box(15,y+step,w-2,1,pen.line)
         cut=Image.new('RGB',pen.im.size)
         cut.paste(pen.im)
-        for r in (80,101,122):pen.ring(484,y+69,r,pen.mark if r<122 else pen.accent,1)
+        for r in (80,101,122):pen.ring(484+(w-852)*.75,y+69,r,pen.mark if r<122 else pen.accent,1)
         # Rings reach past the strip, so put back what is above and below it.
-        for top,bottom in ((0,y+1),(y+139,840)):
+        for top,bottom in ((0,y+1),(y+139,pen.im.height/pen.z)):
             box=(0,pen.at(top)[0],pen.im.width,pen.at(bottom)[0])
             pen.im.paste(cut.crop(box),box)
         art=self.banner or self.figure
         if art:
             miyabi=ck.key(self.name) in ('miyabi','hoshimi_miyabi')
-            pen.paste(art,387,y+1,478,138,(.5,.46 if miyabi else .23) if self.banner else (.5,.12),fade=70)
+            wide=min(w-374,640)
+            pen.paste(art,13+w-wide,y+1,wide,138,(.5,.46 if miyabi else .23) if self.banner else (.5,.12),fade=70)
         name=ck.display(self.name).upper()
         size=74
         while size>30 and pen.measure(name,size,B)>335:size-=1
@@ -438,7 +431,6 @@ class OliveBuild:
         """The agent, with what the portrait shows and the button that changes it."""
         pen.stage(x,y,SIDE,h)
         if self.figure:pen.paste(self.figure,x+1,y+1,SIDE-2,h-2,self.pick_center((.6,.2)))
-        if self.sharing:return
         name,state=self.caption()
         top=y+h-54
         pen.bevel(x+10,top,SIDE-20,44)
@@ -659,33 +651,3 @@ class OliveBuild:
                 pen.stroke([(a,b),(a+3.5,b+4),(a+9,b-5)],pen.accent,1.6)
             else:pen.text(x+w-14,yy+size*.75,f'{i-item.count} more needed',size,pen.muted,anchor='rm')
             yy=pen.paragraph(x+14,yy+size*1.5,lines,size)+8
-
-    # The picture to share
-
-    def disc_strip(self,width):
-        """Every disc with its substats, beside the card in a shared picture."""
-        pen=Pen((width,840),2,True,880)
-        w=width-14
-        pen.heading(0,8,w,'SUBSTATS')
-        tall=(840-40-14-5*8)/6
-        for i,k in enumerate(SLOTS):
-            item=self.items[k]
-            saved=self.gear(k)
-            y=40+i*(tall+8)
-            pen.bevel(0,y,w,tall)
-            pen.icon(item.icon,10,y+8,46,'-')
-            pen.text(67,y+19,i+1,14,face=M)
-            right=w-10
-            if item.lv is not None:right-=pen.text(right,y+19,f'Level {item.lv}',13,pen.muted,anchor='rm')+8
-            pen.text(86,y+19,item.name,14,width=right-86)
-            main='   '.join(f"{s.get('name') or 'Stat'} {describe('',s)}" for s in saved.get('base_stats') or [] if isinstance(s,dict))
-            pen.text(67,y+42,main,16,pen.accent,width=w-77)
-            subs=[(s.get('name') or 'Stat',describe('',s)) for s in saved.get('random_stats') or [] if isinstance(s,dict)][:4]
-            if not subs:pen.text(10,y+tall-32,'No saved substats' if main else 'No saved stats',13,pen.muted)
-            half=(w-26)/2
-            for j,(title,value) in enumerate(subs):
-                a,b=10+j%2*(half+6),y+tall-58+j//2*27
-                pen.bevel(a,b,half,24,False)
-                pen.text(a+8,b+12,title,13,pen.muted,width=half-70)
-                pen.text(a+half-8,b+12,value,14,face=M,anchor='rm')
-        return pen.im

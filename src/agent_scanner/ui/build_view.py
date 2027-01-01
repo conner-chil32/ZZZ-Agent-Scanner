@@ -13,6 +13,7 @@ from agent_scanner.ui.cassette_label import paste_label
 from agent_scanner.ui.equipment_view import Sheet
 from agent_scanner.ui.formatting import SLOTS, label, describe, display
 from agent_scanner.ui.olive_build import OliveBuild, headline
+from agent_scanner.ui.painter import PLAIN
 from agent_scanner.ui.typography import font, B, M, F
 
 WHITE='#fffaf4'
@@ -90,7 +91,7 @@ class Build(OliveBuild,ArtPicker):
         c.bind('<Escape>',lambda e:self.dismiss())
         c.bind('<Button-1>',self.click)
         c.bind('<Motion>',lambda e:c.configure(cursor='hand2' if self.hit(e) else ''))
-        c.bind('<Control-s>',lambda e:self.save_image())
+        c.bind('<Control-s>',lambda e:self.choose_layout())
         c.focus_set()
         c.bind('<Tab>',lambda e:'break')
         if not self.olive:
@@ -179,7 +180,7 @@ class Build(OliveBuild,ArtPicker):
     def click(self,e):
         k=self.hit(e)
         if k=='close':self.close()
-        elif k=='save':self.save_image()
+        elif k=='save':self.choose_layout()
         elif k and k[0]=='art':self.art_action(*k[1:])
         elif k=='update':
             self.close()
@@ -189,8 +190,20 @@ class Build(OliveBuild,ArtPicker):
             self.layout.a.review_selected(self.name)
         elif k:self.show(k)
 
-    def save_image(self):
-        path=card_export.save(self)
+    def choose_layout(self):
+        """Ask which way the picture should go, in a menu over the Save image button."""
+        x,y=next((a,b) for a,b,_,_,key in self.actions if key=='save')
+        if self.olive:_,bg,fg,_,_,ac=theme.palette('Olive Drab',bool(self.layout.a.dark.get()))
+        else:bg,fg,ac=self.panel,theme.readable(theme.tint(WHITE),self.panel),self.ac
+        self.menu=menu=tk.Menu(self.c,tearoff=0,font=(PLAIN if self.olive else 'Montserrat',-14),bg=bg,fg=fg,activebackground=ac,activeforeground=theme.readable(BLACK,ac))
+        for title,layout in (('Landscape','landscape'),('Portrait, for phones','portrait')):
+            menu.add_command(label=title,command=lambda v=layout:self.save_image(v))
+        try:menu.tk_popup(self.c.winfo_rootx()+round(self.x+(x-440)*self.scale),self.c.winfo_rooty()+round(self.y+(y-420)*self.scale)-menu.winfo_reqheight())
+        finally:menu.grab_release()
+        return 'break'
+
+    def save_image(self,layout):
+        path=card_export.save(self,layout)
         # The dashboard may have closed this build while the dialog was open.
         if path and self.c.winfo_exists():self.toast('Saved '+path.name)
 
@@ -291,14 +304,12 @@ class Build(OliveBuild,ArtPicker):
             x+=w+gap
         return spots
 
-    def paint(self,share=False):
-        """Draw the card. A shared picture leaves out the buttons and click hints."""
-        if self.olive:return self.window(share)
+    def paint(self):
+        """Draw the card. See share_card for the picture to share."""
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)
-        # A shared picture is wider than the card, so the background continues past it.
-        wall=theme.wall(xy(1320 if share else 880,840),self.bg)
+        wall=theme.wall(im.size,self.bg)
         if wall:im.paste(wall)
         d=theme.Ink(im)
         pop,night,ac=self.pop,self.night,self.ac
@@ -346,10 +357,9 @@ class Build(OliveBuild,ArtPicker):
         elif not pop:
             txt(19,26,self.layout.a.style_name.upper(),24,WHITE,B+'_Italic',250,stroke=2)
             txt(19,123,'02',78,WHITE,B+'_Italic',stroke=3)
-        if not share:
-            circle(850,29,19,BLACK,WHITE)
-            for dy in (-5,5):
-                d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
+        circle(850,29,19,BLACK,WHITE)
+        for dy in (-5,5):
+            d.line(xy(845,29-dy,855,29+dy),WHITE,3*scale)
         box(0,164,split,676,BLACK if pop else '#0b243c' if night else '#da1b36')
         if night or pop:
             for r in (range(106,160,9) if pop else (109,128,141)):circle(split//2,444,r,None,ac)
@@ -364,45 +374,41 @@ class Build(OliveBuild,ArtPicker):
                 left=12+i*102
                 if i:box(left-6,759,2,23,self.panel)
                 txt(left,770,title+' '+describe(key,rec.get(key)),14,WHITE,M,90)
-            if share:
-                box(0,790,split,50,ac)
-                txt(split//2,815,'AGENT SCANNER',18,BLACK,F,280,'mm')
-            elif self.can_review:
+            if self.can_review:
                 box(0,706,split,42,ac)
                 txt(16,727,'NEEDS REVIEW',18,BLACK,F,190)
                 txt(split-16,727,'OPEN  ›',15,BLACK,M,90,'rm')
         else:
-            # The buttons take the space below, which a shared picture does not have.
-            top=753 if share else 700
+            # The buttons take the space below.
+            top=700
             box(12,top,split-24,78,BLACK,10)
             txt(24,top+22,'Lv. '+describe('level',rec.get('level')),18,width=106)
-            if self.can_review and not share:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
+            if self.can_review:txt(split-25,top+22,'REVIEW  ›',15,ac,M,140,'rm')
             txt(24,top+54,'MINDSCAPE  '+describe('mindscapes',rec.get('mindscapes')),14,WHITE,M,split-146)
             if 'potential_vision' in rec:txt(split-22,top+54,'STR '+describe('potential_vision',rec['potential_vision']),14,WHITE,M,90,'rm')
-        if not share:
-            self.actions=self.buttons(d,box,txt,xy)
-            top=748 if pop else 700
-            if pop and self.can_review:top=706
-            # What the portrait shows, and the button that changes it.
-            name,state=self.caption()
-            r=9 if pop else 4 if night else 0
-            lit=ac if pop or night else WHITE
-            box(12,top-54,split-24,48,BLACK,r)
-            txt(22,top-39,name,15,WHITE,F,split-24-116)
-            txt(22,top-20,state,12,'#cbd0d8',M,split-24-116)
-            box(split-110,top-47,91,34,BLACK if self.picking else lit,r,lit)
-            txt(split-64.5,top-30,'DONE' if self.picking else 'CHANGE',14,lit if self.picking else BLACK,M,82,'mm')
-            self.actions.append((12,top-54,split-24,48,('art','close' if self.picking else 'open')))
-            if self.picking:
-                self.targets=[]
-                box(x,178,w,44,'#fff1ce' if pop else '#133655' if night else WHITE,14 if pop else 0)
-                txt(x+14,200,'CHOOSE ART',29,WHITE if night else BLACK,B+'_Italic',200)
-                txt(846,201,'SHOWN IN THE APP AND SAVED IMAGES',11,WHITE if night else BLACK,M,w-190,'rm')
-                self.actions+=self.draw_cards(im,scale,x,234,w,592,dict(back=self.panel,strip=BLACK if not night else '#061624',fg=WHITE,muted='#cbd0d8',
-                    edge=ac,on=BLACK,line='#62626a' if not night else '#2b5878',radius=12 if pop else 4 if night else 0,
-                    name=lambda size:font(F,size),note=lambda size:font(M,size)))
-                d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
-                return im
+        self.actions=self.buttons(d,box,txt,xy)
+        top=748 if pop else 700
+        if pop and self.can_review:top=706
+        # What the portrait shows, and the button that changes it.
+        name,state=self.caption()
+        r=9 if pop else 4 if night else 0
+        lit=ac if pop or night else WHITE
+        box(12,top-54,split-24,48,BLACK,r)
+        txt(22,top-39,name,15,WHITE,F,split-24-116)
+        txt(22,top-20,state,12,'#cbd0d8',M,split-24-116)
+        box(split-110,top-47,91,34,BLACK if self.picking else lit,r,lit)
+        txt(split-64.5,top-30,'DONE' if self.picking else 'CHANGE',14,lit if self.picking else BLACK,M,82,'mm')
+        self.actions.append((12,top-54,split-24,48,('art','close' if self.picking else 'open')))
+        if self.picking:
+            self.targets=[]
+            box(x,178,w,44,'#fff1ce' if pop else '#133655' if night else WHITE,14 if pop else 0)
+            txt(x+14,200,'CHOOSE ART',29,WHITE if night else BLACK,B+'_Italic',200)
+            txt(846,201,'SHOWN IN THE APP AND SAVED IMAGES',11,WHITE if night else BLACK,M,w-190,'rm')
+            self.actions+=self.draw_cards(im,scale,x,234,w,592,dict(back=self.panel,strip=BLACK if not night else '#061624',fg=WHITE,muted='#cbd0d8',
+                edge=ac,on=BLACK,line='#62626a' if not night else '#2b5878',radius=12 if pop else 4 if night else 0,
+                name=lambda size:font(F,size),note=lambda size:font(M,size)))
+            d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+            return im
         box(x,178,w,76,'#fff1ce' if pop else '#133655' if night else '#dc1936',18 if pop else 0)
         txt(x+14,214,ck.display(self.name).upper(),55,BLACK if pop else WHITE,B+'_Italic',w-130)
         txt(846,216,'STEREO • A' if pop else 'CH. 01' if night else 'BUILD',14,BLACK if pop else WHITE,M,102,'rm')
@@ -411,7 +417,7 @@ class Build(OliveBuild,ArtPicker):
         for k in SLOTS:
             name=(gear.get(k) or {}).get('name')
             if name:sets[name]=sets.get(name,0)+1
-        for y,title,info in [(273,'STATS','' if share else 'STATS + SKILLS  ›'),(455,'DRIVE DISCS','   '.join(f'{v}× {k}' for k,v in sets.items()) or ('' if share else 'GEAR  +'))]:
+        for y,title,info in [(273,'STATS','STATS + SKILLS  ›'),(455,'DRIVE DISCS','   '.join(f'{v}× {k}' for k,v in sets.items()) or 'GEAR  +')]:
             if pop or night:d.line(xy(x,y,860,y),ac,scale)
             else:box(x,y,w,29,WHITE)
             txt(x+6,y+15,('TRACK ' if pop else '')+('01 / ' if y==273 else '02 / ')+title,16,ac if pop or night else BLACK,B,150)
@@ -470,5 +476,5 @@ class Build(OliveBuild,ArtPicker):
                 txt(px,py,'W' if not j else str(j),18,ac,F,30,'mm')
             if j and not pop:
                 box(a-55,b-46,32,24,ac,4);txt(a-39,b-34,f'{j:02}',14,BLACK,M,30,'mm')
-        if not share:d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
+        d.rectangle((0,0,im.width-1,im.height-1),outline=ac,width=2*scale)
         return im

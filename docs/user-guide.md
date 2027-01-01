@@ -73,7 +73,7 @@ In Olive Drab, the dashboard is one list. Click a column heading to sort by it, 
 
 In the W-Engine view, press 1–5 to preview an Overclock level, or left and right to cycle through them. Previews never change the build. A question mark marks an unknown value.
 
-Click **Save image** (or press Ctrl+S) on a build to save its card as a PNG or JPEG in the dashboard style you have selected. Olive Drab pictures are always dark. The picture adds the substats of all six Drive Discs. It leaves out the buttons and never includes your UID.
+Click **Save image** (or press Ctrl+S) on a build, then choose **Landscape**, or **Portrait** for phones. This saves the build as a PNG or JPEG in the dashboard style you have selected. Olive Drab pictures are always dark. The picture shows the agent's full stats, the W-Engine and all six Drive Discs with their substats. It leaves out the buttons and never includes your UID.
 
 Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
