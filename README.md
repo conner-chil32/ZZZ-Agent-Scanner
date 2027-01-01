@@ -2,7 +2,7 @@
 
 ![Agent Scanner banner with three saved build cards](docs/images/banner.jpg)
 
-**Export your Zenless Zone Zero roster to JSON, and show it off.** [Download it from the website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/).
+**Export your Zenless Zone Zero roster to JSON, and show it off.** [Download it from the website](https://conner-chil32.github.io/ZZZ-Agent-Scanner/), or [read the wiki](https://github.com/conner-chil32/ZZZ-Agent-Scanner/wiki).
 
 > This project is meant to give the ZZZ Community a more universal solution to showcase their accounts. Since Hoyoverse refuses to provide a public API for us, we must do it ourselves.
 
@@ -94,7 +94,7 @@ Install [Python](https://www.python.org/downloads/) 3.12 or 3.13 with Tk and the
 3. Start the scan. If your login has expired, sign in again when asked. Keep the site in English with the roster unfiltered.
 4. Review anything the scanner flagged. Click **Export** on the dashboard to save your `data.json` anywhere. The original stays in a new folder inside `scans`.
 
-The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
+The [wiki](https://github.com/conner-chil32/ZZZ-Agent-Scanner/wiki) covers the basics. The [user guide](docs/user-guide.md) covers every mode, manual review, settings and troubleshooting.
 
 ## Export format
 
