@@ -1,0 +1,119 @@
+/* Random Play: a video shop. Tapes on a shelf, and a deck whose reels turn while a scan runs. */
+:root {
+  --pages: random-play;
+  --bg: #211f22;
+  --panel: #302e33;
+  --text: #fff1ce;
+  --quiet: #dbcaba;
+  --line: #4a4048;
+  --accent: #ffac49;
+  --deck: #101012;
+  --label: #fff1ce;
+  --first: #ffac49;
+  --second: #ffadca;
+  --shelf: #8a5a2b;
+  --stripe: #bd6923;
+}
+.light {
+  --bg: #fff0d2;
+  --panel: #fffbf2;
+  --text: #211f22;
+  --quiet: #624935;
+  --line: #ebd1ac;
+  --accent: #933c00;
+}
+
+/* Header */
+.titlebar {
+  --layout: tape;
+}
+.window {
+  --pattern: dots;
+}
+.top {
+  --layout: banner;
+  height: 24%;
+  background: var(--deck);
+  border-bottom: 3px solid var(--first);
+}
+.nav a {
+  color: #fffaf1;
+  background: var(--deck);
+  font-style: italic;
+  gap: 6px;
+}
+.nav a.on {
+  color: var(--deck);
+  background: var(--first);
+}
+.nav a.flagged {
+  color: var(--second);
+}
+
+/* The deck */
+.dashboard {
+  --scanning: tape;
+  grid-template:
+    "poster" auto
+    "roster" 1fr / 1fr;
+  gap: 12px;
+  padding: 0 18px 10px;
+}
+.poster {
+  --layout: deck;
+  background: var(--deck);
+  border: 2px solid #494249;
+  border-radius: 20px;
+}
+.poster .info {
+  color: var(--deck);
+  background: var(--label);
+  border-radius: 13px;
+}
+.poster h2 {
+  font-size: 46px;
+  font-style: italic;
+}
+.poster p {
+  color: #624935;
+}
+.poster .button {
+  color: var(--label);
+  background: var(--deck);
+}
+
+/* The shelf */
+.roster {
+  --layout: shelf;
+}
+.agent {
+  color: var(--deck);
+  background: var(--label);
+}
+.agent.review {
+  background: var(--second);
+}
+.agent .name {
+  font-size: 15px;
+  font-style: italic;
+}
+
+/* Scan bar */
+.button {
+  font-style: italic;
+}
+.scan {
+  color: var(--label);
+  background: var(--deck);
+}
+.scan p {
+  color: #dbcaba;
+}
+.start {
+  color: var(--deck);
+  background: var(--first);
+}
+.meter {
+  --layout: stripes;
+  color: var(--first);
+}

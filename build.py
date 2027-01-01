@@ -92,6 +92,8 @@ def stage_files():
                 target=dest/f.relative_to(SRC/name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(f,target)
+    (internal/'styles').mkdir(exist_ok=True)
+    for f in (SRC/'styles').glob('*.css'):shutil.copy2(f,internal/'styles')
     for name in ['disc_drive_lookup.json','skin_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:
         shutil.copy2(SRC/name,internal)
     shutil.copy2(SRC/'w_engine_lookup.json',APP)

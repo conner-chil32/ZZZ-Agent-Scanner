@@ -106,15 +106,40 @@ The account, sign out, background browser and OCR threads are locked during a sc
 
 ### Your own styles
 
-Pick the style you want to start from and click **Customize a copy…**. The app switches to the copy and opens a small window where you can change:
+Pick the style you want to start from in **Settings** and click **Style Editor…**. A built-in style is copied first, so the original stays as it is. Nothing changes in the app until you click **Save Style**.
 
-- **Name**: up to 24 characters. It is also shown on builds and saved pictures.
-- **Colors**: click a color to pick a new one, or type a hex code such as `#5b2bd6`. Dark and light mode have their own set. All but Olive Drab also have a few colors used in both modes. **Reset** brings one color back.
-- **Background picture**: a PNG, WebP, JPG or BMP. It shows behind the dashboard, builds and saved pictures. The slider sets how strong it is.
+**Point and edit**
 
-Changes show straight away and are saved as you make them. **Undo changes** goes back to how the style was when you opened the window. To change it later, select it and click **Edit style…**. The layout always follows the style you started from.
+- Click anything in the preview, or pick it from the list on the left. Click the same spot again to reach the part behind it.
+- Change its color, font, size, background, border and spacing on the right. Some parts also have layouts to choose from, shown as pictures.
+- Agents and buttons can look different when they are picked, flagged or under the mouse. Choose the state above the fields first.
+- The small previews show the same style before a scan, while scanning and with agents to review. **Build** and **Saved picture** show those.
+- **Dark** and **Light** switch modes. Page colors are set separately for each.
+- ↺ beside a field goes back to the style you started from. **Undo** (Ctrl+Z) takes back anything.
 
-To share a style, click **Export…** in the same window and send the `.agentstyle` file. To add one, click **Import style…** in Settings. The file holds the name, colors and background picture, and nothing about you or your scans. Nothing is uploaded.
+**Write the CSS**
+
+The box under the preview holds the CSS of the part you chose. **Open full stylesheet** shows all of it, with checks for mistakes, missing files and text that is hard to read. Your pictures and fonts are listed there too.
+
+Styles use a part of CSS that the app reads itself. Click the book button at the top for everything it supports, with examples to copy. Here is a small one:
+
+```css
+:root {
+  --accent: #4c9dff;
+}
+.agent.picked {
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+.roster {
+  --layout: cards;
+}
+```
+
+After you save a style, **Open folder** lets you edit it in any other program. The editor picks up the changes.
+
+**Share**
+
+Click **Share…** to save the style as one `.agentstyle` file. To add one, click **Import style…** in Settings. The file holds the stylesheet, its pictures and fonts, and your name if you add it. It has nothing about your account or scans, and it cannot run code or go online. Nothing is uploaded.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
 
@@ -150,7 +175,7 @@ Private data is stored in `%LOCALAPPDATA%\AgentScanner` on Windows and `~/AgentS
 | `dashboard.json` | Preferences, including your UID, region and chosen art. Delete it while the app is closed to reset them. |
 | `Portraits` | Cached portraits |
 | `Art` | Copies of the pictures you chose for your agents |
-| `Styles` | Your custom styles, one file each |
+| `Styles` | Your custom styles, one folder each |
 | `Updates` | A downloaded installer. Removed once you have updated. |
 | `last-full-<count>.seconds` | Previous full-scan time, for comparison |
 

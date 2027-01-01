@@ -1,0 +1,96 @@
+/* Night Signal: a control room at night. Thin outlines, a faint grid and one bright cyan. */
+:root {
+  --pages: night-signal;
+  --bg: #091418;
+  --panel: #102329;
+  --text: #edfffd;
+  --quiet: #a6c4ca;
+  --line: #25464e;
+  --accent: #70f8eb;
+  --glow: #68ceff;
+  --screen: #12365c;
+}
+.light {
+  --bg: #e3f2f2;
+  --panel: #f8ffff;
+  --text: #112830;
+  --quiet: #375b64;
+  --line: #bdd9db;
+  --accent: #00665e;
+}
+
+/* Header */
+.titlebar {
+  --layout: pulse;
+}
+.window {
+  --pattern: grid;
+}
+.top {
+  height: 71px;
+  border-bottom: 1px solid var(--line);
+}
+.title {
+  font-size: 30px;
+}
+.title .mark {
+  content: "///";
+}
+.version {
+  display: block;
+}
+.nav a.on {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Agents */
+.dashboard {
+  --scanning: map;
+  grid-template: "roster poster" 1fr / 1fr clamp(236px, 31%, 400px);
+  gap: 12px;
+  padding: 13px 20px 12px;
+}
+.roster {
+  --layout: cards;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 11px;
+  gap: 8px;
+}
+.agent {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.agent.review {
+  border-color: var(--warn);
+}
+.agent.picked {
+  border-color: var(--accent);
+}
+.agent .status {
+  font-family: DM Mono;
+  font-size: 12px;
+}
+
+/* Portrait */
+.poster {
+  --layout: facts;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.poster .info {
+  background: var(--bg);
+}
+.poster h2 {
+  font-size: 40px;
+}
+
+/* Scan bar */
+.scan {
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.meter {
+  --layout: stripes;
+}

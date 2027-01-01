@@ -58,6 +58,28 @@ def open_build(layout,name):
 
 class Build(OliveBuild,ArtPicker):
     def __init__(self,layout,name):
+        self.gather(layout,name)
+        app=layout.a
+        self.back=backdrop(layout.c)
+        self.last=None
+        self.job=None
+        self.previous=app.root.focus_get()
+        self.c=c=tk.Canvas(layout.c,highlightthickness=0,bg=BLACK)
+        c.place(x=0,y=0,relwidth=1,relheight=1)
+        c.bind('<Configure>',self.resize)
+        c.bind('<Escape>',lambda e:self.dismiss())
+        c.bind('<Button-1>',self.click)
+        c.bind('<Motion>',lambda e:c.configure(cursor='hand2' if self.hit(e) else ''))
+        c.bind('<Control-s>',lambda e:self.choose_layout())
+        c.focus_set()
+        c.bind('<Tab>',lambda e:'break')
+        if not self.olive:
+            for key,step in (('Left',-1),('Up',-1),('Right',1),('Down',1)):c.bind(f'<{key}>',lambda e,v=step:self.picking and self.step_art(v))
+        if self.olive:self.prepare()
+        self.poll()
+
+    def gather(self,layout,name):
+        """Everything a build is drawn from, before it has a window."""
         self.layout=layout
         self.name=name
         app=layout.a
@@ -80,24 +102,7 @@ class Build(OliveBuild,ArtPicker):
             for file in sorted(folder.iterdir(),key=lambda p:p.suffix.lower() in ('.jpg','.gif')):
                 if file.suffix.lower() in ('.png','.webp','.jpg','.gif','.jpeg'):
                     self.icons.setdefault(portraits.slug(file.stem),file)
-        self.back=backdrop(layout.c)
         self.detail=None
-        self.last=None
-        self.job=None
-        self.previous=app.root.focus_get()
-        self.c=c=tk.Canvas(layout.c,highlightthickness=0,bg=BLACK)
-        c.place(x=0,y=0,relwidth=1,relheight=1)
-        c.bind('<Configure>',self.resize)
-        c.bind('<Escape>',lambda e:self.dismiss())
-        c.bind('<Button-1>',self.click)
-        c.bind('<Motion>',lambda e:c.configure(cursor='hand2' if self.hit(e) else ''))
-        c.bind('<Control-s>',lambda e:self.choose_layout())
-        c.focus_set()
-        c.bind('<Tab>',lambda e:'break')
-        if not self.olive:
-            for key,step in (('Left',-1),('Up',-1),('Right',1),('Down',1)):c.bind(f'<{key}>',lambda e,v=step:self.picking and self.step_art(v))
-        if self.olive:self.prepare()
-        self.poll()
 
     def colors(self):
         if self.olive:self.bg,self.panel,_,_,_,self.ac=theme.palette('Olive Drab',True)

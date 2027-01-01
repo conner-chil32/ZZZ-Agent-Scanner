@@ -1,0 +1,163 @@
+/* What every style starts from. A style only has to say what it does differently. */
+:root {
+  --pages: cover-story;
+  --bg: #201e1e;
+  --panel: #302c2c;
+  --text: #fff6e6;
+  --quiet: #d3c3b8;
+  --line: #493c3b;
+  --accent: #ff8478;
+  --good: #72d5a9;
+  --warn: #ff9090;
+  --cover: #c51c33;
+  --block: #19181c;
+  --paper: #e7dfcf;
+  --deck: #101012;
+  --label: #fff1ce;
+  --first: #ffac49;
+  --second: #ffadca;
+  --shelf: #8a5a2b;
+  --glow: #68ceff;
+  --screen: #12365c;
+}
+.light {
+  --good: #126443;
+  --warn: #c51c33;
+}
+.window {
+  color: var(--text);
+  background: var(--bg);
+  font-family: Montserrat;
+  font-size: 14px;
+  font-weight: bold;
+}
+.titlebar {
+  --layout: plain;
+}
+.top {
+  --layout: bar;
+  height: 72px;
+  padding: 0 20px;
+}
+.title {
+  content: "AGENT SCANNER";
+  font-family: Barlow Condensed;
+  font-size: 40px;
+}
+.title .mark {
+  color: var(--accent);
+  font-family: DM Mono;
+  font-size: 28px;
+}
+.version {
+  display: none;
+  color: var(--quiet);
+  font-family: DM Mono;
+  font-size: 13px;
+}
+.nav a {
+  font-size: 13px;
+  background: var(--bg);
+  gap: 2px;
+}
+.nav a.on {
+  color: var(--accent);
+}
+.nav a.flagged {
+  color: var(--warn);
+}
+.nav a:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+.dashboard {
+  --scanning: preview;
+  grid-template:
+    "poster headline" auto
+    "poster roster" 1fr / 30% 1fr;
+  gap: 6px 22px;
+  padding: 12px 20px;
+}
+.poster {
+  --layout: cutout;
+  background: var(--panel);
+}
+.poster .info {
+  background: var(--panel);
+}
+.poster .art {
+  background: var(--panel);
+}
+.poster h2 {
+  font-family: Barlow Condensed;
+  font-size: 36px;
+  text-transform: uppercase;
+}
+.poster p {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.count {
+  font-family: Barlow Condensed;
+  font-size: 76px;
+}
+.headline h3 {
+  font-family: Barlow Condensed;
+  font-size: 30px;
+  text-transform: uppercase;
+}
+.headline p {
+  color: var(--quiet);
+}
+.roster {
+  --layout: list;
+}
+.search {
+  color: var(--text);
+  background: var(--line);
+}
+.column {
+  color: var(--text);
+  background: var(--line);
+  font-size: 12px;
+}
+.agent .number {
+  color: var(--quiet);
+  font-family: Barlow Condensed;
+  font-size: 18px;
+}
+.agent .status {
+  font-size: 13px;
+}
+.button {
+  background: var(--line);
+  text-align: center;
+}
+.button:hover {
+  background: var(--accent);
+  color: var(--bg);
+}
+.poster .button {
+  font-size: 13px;
+}
+.scan {
+  --layout: bar;
+}
+.scan p {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.start {
+  color: var(--bg);
+  background: var(--accent);
+}
+.meter {
+  --layout: bar;
+  color: var(--accent);
+  background: var(--line);
+}
+.capture {
+  color: #c0c6c6;
+  background: #1d1e1e;
+  border: 1px solid var(--line);
+}

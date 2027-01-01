@@ -4,7 +4,7 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from agent_scanner.ui import styles, theme
+from agent_scanner.ui import boxes, css, layouts, styles, theme
 from agent_scanner.ui.lettering import FONT_DIR
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
 
@@ -156,8 +156,43 @@ def lettering(size):
 
 def cover(key,w,h,tape):
     """A small picture of a dashboard style. As a tape, it carries the style's name."""
-    style=styles.library.get(key)
-    with theme.using(style):return draw_cover(style.base if style else key,style.name if style else key,w,h,tape)
+    style=styles.find(key) or styles.BUILT_IN[theme.DEFAULT]
+    with theme.using(style):return sketch(style,w,h) if style.id and not tape else draw_cover(style.design,style.name,w,h,tape)
+
+def sketch(style,w,h):
+    """A custom style's dashboard, as blocks in its own colors."""
+    n=2
+    w,h=w*n,h*n
+    bg,card,fg,_,line,accent=theme.palette(style.design,True)
+    im=(theme.wall((w,h),bg) or Image.new('RGB',(w,h),bg)).convert('RGBA')
+    def part(name,x,y,u,v,*states):
+        look=theme.look(name,*states)
+        # Rounded corners and borders shrink with the picture.
+        look=css.Look({**look,'border-radius':(look.border_radius or 0)//4,**{'border-'+s:css.NONE for s in css.AROUND}})
+        box=boxes.paint(look,max(1,round(u)),max(1,round(v)),theme.edges(True),style.picture)
+        im.alpha_composite(box,(max(0,round(x)),max(0,round(y))))
+    pen=ImageDraw.Draw(im)
+    head=h*.16
+    part('.top',0,0,w,head)
+    title=theme.look('.title')
+    pen.rectangle((8*n,head*.35,w*.34,head*.7),theme.solid(title.color))
+    pen.rectangle((w-26*n,head*.4,w-8*n,head*.65),accent)
+    grid=theme.look('.dashboard').grid_template
+    gap=4*n
+    rows=layouts.share(grid.rows,h-head-10*n,gap,[h*.16]*len(grid.rows))
+    columns=layouts.share([('%',.3) if s[0]=='clamp' else s for s in grid.columns],w-16*n,gap,[0]*len(grid.columns))
+    for name,(r,c,deep,wide) in grid.areas.items():
+        x,y=8*n+sum(columns[:c])+gap*c,head+5*n+sum(rows[:r])+gap*r
+        u,v=sum(columns[c:c+wide])+gap*(wide-1),sum(rows[r:r+deep])+gap*(deep-1)
+        if name=='headline':
+            pen.rectangle((x,y+v*.2,x+u*.45,y+v*.7),fg)
+            continue
+        part('.'+name,x,y,u,v)
+        if name=='poster':continue
+        for i in range(int(v//(9*n))):
+            part('.agent',x+2*n,y+2*n+i*9*n,u-4*n,7*n,*(('picked',) if i==1 else ()))
+            pen.rectangle((x+5*n,y+4*n+i*9*n,x+5*n+u*(.4,.55,.34,.48)[i%4],y+6*n+i*9*n),theme.solid(theme.look('.agent .name').color))
+    return im.convert('RGB').resize((w//n,h//n),Image.Resampling.LANCZOS)
 
 def draw_cover(name,title,w,h,tape):
     n=2

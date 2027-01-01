@@ -55,12 +55,13 @@ class App:
         style.configure('Horizontal.TProgressbar',background=TEAL,troughcolor='#d5e0e7')
         self.design=self.prefs.get('design')
         if self.design not in tuple(theme.DESIGNS):self.design=theme.DEFAULT
-        # The custom style in use, or ''. Its layout is always self.design.
+        # The custom style in use, or ''. Its pages come from self.design, which theme.apply() sets.
         styles.load()
         self.style_editor=None
+        # Set when a style is saved during Review, which keeps the colors it opened with.
+        self.restyle_later=False
         self.custom=self.prefs.get('style') or ''
         if self.custom not in styles.library:self.custom=''
-        else:self.design=styles.library[self.custom].base
         self.artwork=self.prefs.get('artwork',True)
         self.windowbar=windowbar.WindowBar(self)
         self.records=Records()
@@ -124,9 +125,9 @@ class App:
         return styles.library[self.custom].name if self.custom else self.design
 
     def choose_style(self,key):
-        style=styles.library.get(key)
-        self.custom=style.id if style else ''
-        self.design=style.base if style else key if key in theme.DESIGNS else theme.DEFAULT
+        style=styles.find(key) or styles.BUILT_IN[theme.DEFAULT]
+        self.custom=style.id
+        self.design=style.design
         self.restyle()
 
     def restyle(self):
@@ -136,13 +137,9 @@ class App:
         if build:build.restyle()
         self.layout.refresh()
         if self.page:self.page.sync()
-        editor=self.style_editor
-        if editor and editor.style.id==self.custom:editor.sync()
-        elif editor:editor.close()
 
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
-        if self.style_editor:self.style_editor.close()
         self.design=theme.DEFAULT
         self.custom=''
         self.artwork=True
@@ -326,8 +323,6 @@ class App:
         """Open Manual review, at one agent's first flag if named."""
         if self.running and not self.paused:return
         if self.session and self.session.queue():
-            # Review keeps the colors it opened with.
-            if self.style_editor:self.style_editor.close()
             if self.page:self.page.close()
             Editor(self,name)
         else:messagebox.showinfo('Review','Nothing in this scan is flagged for review.',parent=self.root)
@@ -551,6 +546,7 @@ class App:
         self.status.set('Stopping after this operation…')
     def close(self):
         if self.closing:return
+        if self.style_editor and not self.style_editor.close():return
         self.closing=True
         self.save_settings()
         self.request_stop()

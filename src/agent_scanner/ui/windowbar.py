@@ -2,11 +2,142 @@
 import sys
 import tkinter as tk
 
-from agent_scanner.ui import lettering, problem_report, theme
+from PIL import Image, ImageFont, ImageTk
+
+from agent_scanner.ui import boxes, lettering, problem_report, theme
 
 HEIGHT = 34
 # Width of the button for reporting a bug.
 REPORT = 112
+
+class Art:
+    """The title bar as pictures, in the style in use. The Style Editor shows the same ones."""
+
+    def __init__(self):
+        look=self.look=theme.look('.titlebar')
+        # The art along the bar, and the shape of its buttons.
+        self.kind=look.get('--layout')
+        dark=theme.mode
+        self.bg,_,_,_,self.line,self.accent=theme.palette(theme.style.design,dark)
+        if look.fill:self.bg=theme.solid(look.fill,self.bg)
+        self.fg=theme.readable(theme.solid(look.color),self.bg)
+        self.accent=theme.readable(self.accent,self.bg)
+        self.cover,self.label,self.first,self.second=(theme.Fixed(theme.token(n)) for n in ('--cover','--label','--first','--second'))
+        self.edges=theme.edges(dark)
+
+    def icon(self,index,hot):
+        im=Image.new('RGB',(144,102),self.bg)
+        pen=theme.Ink(im)
+        fill=self.line
+        ink=self.fg
+        if hot:
+            fill,ink=(self.accent,self.bg) if index else (theme.shade('--cover','#c51c33','#d71a39'),'white')
+        if self.kind=='slashes':
+            if not hot:fill,ink=(self.fg,self.bg) if index else (self.cover,'white')
+            ink=theme.readable(ink if index else '#ffffff',theme.tint(fill))
+            pen.polygon([(21,15),(143,15),(122,87),(0,87)],fill)
+        elif self.kind=='tape':
+            if not hot:fill,ink=(self.label if index else self.first,theme.shade('--deck','#101012','#19151a'))
+            pen.rounded_rectangle((10,14,133,88),36,fill)
+        elif self.kind=='plain':
+            if not hot:fill=self.bg
+            pen.rectangle((39,18,107,86),fill,self.edges[1],3)
+            pen.line((39,86,39,18,107,18),self.edges[0],3)
+        else:
+            if not hot:fill,ink=self.bg,self.accent
+            pen.line([(14,38),(14,17),(36,17),(36,20)],ink,4)
+            pen.line([(130,64),(130,85),(108,85)],ink,4)
+            if hot:pen.rectangle((8,11,136,91),fill)
+        if index:pen.line((53,59,91,59),ink,7)
+        else:
+            for y in (35,67):pen.line((56,y,88,102-y),ink,7)
+        if self.kind=='plain':return im.crop((36,0,111,102)).resize((25,34),Image.Resampling.LANCZOS)
+        return im.resize((48,34),Image.Resampling.LANCZOS)
+
+    def report_icon(self,hot):
+        """A bug and the words beside it, in the shape of the other buttons."""
+        w=REPORT*3
+        im=Image.new('RGB',(w,102),self.bg)
+        pen=theme.Ink(im)
+        fill,ink=(self.accent,self.bg) if hot else (self.line,self.fg)
+        face='Montserrat_700Bold.ttf'
+        if self.kind=='slashes':
+            pen.polygon([(21,15),(w-1,15),(w-22,87),(0,87)],fill)
+        elif self.kind=='tape':
+            face='Montserrat_700Bold_Italic.ttf'
+            pen.rounded_rectangle((4,14,w-5,88),36,fill)
+        elif self.kind=='plain':
+            if not hot:fill=self.bg
+            pen.rectangle((4,18,w-10,86),fill,self.edges[1],3)
+            pen.line((4,86,4,18,w-10,18),self.edges[0],3)
+        else:
+            if not hot:fill,ink=self.bg,self.accent
+            pen.rectangle((4,15,w-10,87),fill,None if hot else self.line,3)
+        # Legs first, so the body covers where they meet.
+        x,y=50,53
+        for side in (-1,1):
+            pen.line((x+side*5,y-14,x+side*12,y-25),ink,4)
+            for reach,start,end in ((21,-6,-14),(23,4,4),(21,13,21)):pen.line((x,y+start,x+side*reach,y+end),ink,4)
+        pen.ellipse((x-9,y-20,x+9,y-4),ink)
+        pen.ellipse((x-14,y-12,x+14,y+24),ink)
+        pen.line((x,y-7,x,y+22),fill,3)
+        try:font=ImageFont.truetype('tahoma.ttf',39) if self.kind=='plain' else None
+        except OSError:font=None
+        pen.text((84,51),'Report bug',ink,font or ImageFont.truetype(str(lettering.FONT_DIR/face),35),anchor='lm')
+        return im.resize((REPORT,34),Image.Resampling.LANCZOS)
+
+    def strip(self,w):
+        """The art along the bar."""
+        im=Image.new('RGB',(4*w,4*HEIGHT),self.bg)
+        look=self.look
+        if look.layers:im=Image.alpha_composite(im.convert('RGBA'),boxes.layers(look,w,HEIGHT,theme.style.picture).resize(im.size,Image.Resampling.BICUBIC)).convert('RGB')
+        pen=theme.Ink(im)
+        def coords(*values):return tuple(round(v*4) for v in values)
+        def rect(x,y,u,v,color):
+            pen.rectangle(coords(x,y,u-.25,v-.25),fill=color)
+        def line(*points,fill,width):
+            pen.line(coords(*points),fill,width*4)
+        if self.kind=='slashes':
+            red=self.cover
+            for x,size,color in [(0,67,red),(73,12,self.fg),(91,6,self.fg)]:
+                pen.polygon(coords(x,5,x+size,5,x+size-7,29,x-7,29),fill=color)
+            rect(111,16,w-121,18,self.fg)
+            for k in range(3):
+                rect(118+k*9,12,122+k*9,22,self.bg)
+            x=w-107
+            for i in (2,1,4,1,2,3,1,1,2,4,1,3,1,2,2,4,1,1,3,1,2,1):
+                rect(x,8,x+i,26,self.fg)
+                x+=i+2
+        elif self.kind=='tape':
+            cream,orange,pink=self.label,self.first,self.second
+            pen.rounded_rectangle(coords(12,6,78,28),44,cream)
+            for x in (24,66):
+                pen.ellipse(coords(x-8,9,x+8,25),theme.shade('--deck','#101012','#211f22'))
+                rect(x-2,15,x+2,19,cream)
+            for k,color in enumerate((pink,orange,cream)):
+                y=11+k*5
+                line(86,y,w-116,y,w-106,y-4,w-90,y-4,fill=color,width=3)
+            for k in range(9):
+                x=w-82+k*8
+                rect(x,12,x+4,23,(cream,orange,pink)[k//3])
+        elif self.kind=='plain':
+            # A lens beside the name, the way old clients put a logo there.
+            pen.ellipse(coords(14,9,30,25),outline=self.fg,width=8)
+            pen.ellipse(coords(19,14,25,20),fill=self.accent)
+        else:
+            a=self.accent
+            for x in (17,24,31,38,45):
+                h=(4,9,6,11,3)[(x-17)//7]
+                rect(x,17-h,x+3,17+h,a)
+            rect(59,17,w-73,18,self.line)
+            for k,x in enumerate(range(65,w-78,12)):
+                h=5 if k%5==0 else 2
+                rect(x,17-h,x+1,18+h,self.line)
+            mid=w//2
+            line(mid-45,17,mid-13,17,mid-7,11,mid,24,mid+6,8,mid+12,17,mid+45,17,fill=a,width=2)
+            for k in range(5):
+                rect(w-61+k*9,22-k*3,w-56+k*9,25,a if k<4 else self.line)
+        return im.resize((w,HEIGHT),Image.Resampling.LANCZOS)
 
 class WindowBar:
     def __init__(self, app):
@@ -97,27 +228,26 @@ class WindowBar:
             cursor={'nw':'top_left','ne':'top_right','sw':'bottom_left','se':'bottom_right'}[k]+'_corner'
         e.widget.configure(cursor=cursor)
 
-    def theme(self, design, palette):
-        self.design=design
-        self.bg,_,self.fg,_,self.line,self.accent=palette
-        self.edges=theme.edges(self.app.dark.get())
+    def theme(self):
+        art=self.art=Art()
+        self.bg=art.bg
         self.bar.config(bg=self.bg)
         self.title.config(bg=self.bg)
         self.paint()
         self.icons={}
-        plain=design=='Olive Drab'
+        plain=art.kind=='plain'
         # Old title bars keep their buttons together, in line with the window below.
         self.controls[0].pack_configure(padx=(0,10 if plain else 0))
         for i,b in enumerate(self.controls):
             for hot in (False,True):
-                self.icons[i,hot]=self.icon(i,hot)
+                self.icons[i,hot]=ImageTk.PhotoImage(art.icon(i,hot),master=self.root)
             b.config(bg=self.bg,activebackground=self.bg,image=self.icons[i,False],width=25 if plain else 48)
             b.bind('<Enter>',lambda e,j=i:self.highlight(j,True))
             b.bind('<Leave>',lambda e,j=i:self.highlight(j,False))
             b.bind('<FocusIn>',lambda e,j=i:self.highlight(j,True))
             b.bind('<FocusOut>',lambda e,j=i:self.highlight(j,False))
 
-        plain,hot=self.report_icon(False),self.report_icon(True)
+        plain,hot=(ImageTk.PhotoImage(art.report_icon(v),master=self.root) for v in (False,True))
         self.icons['report']=plain,hot
         self.report.config(bg=self.bg,activebackground=self.bg,image=plain)
         for event,image in (('<Enter>',hot),('<Leave>',plain),('<FocusIn>',hot),('<FocusOut>',plain)):
@@ -126,127 +256,15 @@ class WindowBar:
     def highlight(self,index,hot):
         self.controls[index].config(image=self.icons[index,hot])
 
-    def icon(self,index,hot):
-        from PIL import Image,ImageTk
-        im=Image.new('RGB',(144,102),self.bg)
-        pen=theme.Ink(im)
-        fill=self.line
-        ink=self.fg
-        if hot:
-            fill,ink=(self.accent,self.bg) if index else ('#d71a39','white')
-        if self.design=='Cover Story':
-            if not hot:fill,ink=(self.fg,self.bg) if index else ('#c51c33','white')
-            ink=theme.readable(ink if index else '#ffffff',theme.tint(fill))
-            pen.polygon([(21,15),(143,15),(122,87),(0,87)],fill)
-        elif self.design=='Random Play':
-            if not hot:fill,ink=('#fff1ce' if index else '#ffac49','#19151a')
-            pen.rounded_rectangle((10,14,133,88),36,fill)
-        elif self.design=='Olive Drab':
-            if not hot:fill=self.bg
-            pen.rectangle((39,18,107,86),fill,self.edges[1],3)
-            pen.line((39,86,39,18,107,18),self.edges[0],3)
-        else:
-            if not hot:fill,ink=self.bg,self.accent
-            pen.line([(14,38),(14,17),(36,17),(36,20)],ink,4)
-            pen.line([(130,64),(130,85),(108,85)],ink,4)
-            if hot:pen.rectangle((8,11,136,91),fill)
-        if index:pen.line((53,59,91,59),ink,7)
-        else:
-            for y in (35,67):pen.line((56,y,88,102-y),ink,7)
-        if self.design=='Olive Drab':return ImageTk.PhotoImage(im.crop((36,0,111,102)).resize((25,34),Image.Resampling.LANCZOS),master=self.root)
-        return ImageTk.PhotoImage(im.resize((48,34),Image.Resampling.LANCZOS),master=self.root)
-
-    def report_icon(self,hot):
-        """A bug and the words beside it, in the shape of the other buttons."""
-        from PIL import Image,ImageFont,ImageTk
-        w=REPORT*3
-        im=Image.new('RGB',(w,102),self.bg)
-        pen=theme.Ink(im)
-        fill,ink=(self.accent,self.bg) if hot else (self.line,self.fg)
-        face='Montserrat_700Bold.ttf'
-        if self.design=='Cover Story':
-            pen.polygon([(21,15),(w-1,15),(w-22,87),(0,87)],fill)
-        elif self.design=='Random Play':
-            face='Montserrat_700Bold_Italic.ttf'
-            pen.rounded_rectangle((4,14,w-5,88),36,fill)
-        elif self.design=='Olive Drab':
-            if not hot:fill=self.bg
-            pen.rectangle((4,18,w-10,86),fill,self.edges[1],3)
-            pen.line((4,86,4,18,w-10,18),self.edges[0],3)
-        else:
-            if not hot:fill,ink=self.bg,self.accent
-            pen.rectangle((4,15,w-10,87),fill,None if hot else self.line,3)
-        # Legs first, so the body covers where they meet.
-        x,y=50,53
-        for side in (-1,1):
-            pen.line((x+side*5,y-14,x+side*12,y-25),ink,4)
-            for reach,start,end in ((21,-6,-14),(23,4,4),(21,13,21)):pen.line((x,y+start,x+side*reach,y+end),ink,4)
-        pen.ellipse((x-9,y-20,x+9,y-4),ink)
-        pen.ellipse((x-14,y-12,x+14,y+24),ink)
-        pen.line((x,y-7,x,y+22),fill,3)
-        try:font=ImageFont.truetype('tahoma.ttf',39) if self.design=='Olive Drab' else None
-        except OSError:font=None
-        pen.text((84,51),'Report bug',ink,font or ImageFont.truetype(str(lettering.FONT_DIR/face),35),anchor='lm')
-        return ImageTk.PhotoImage(im.resize((REPORT,34),Image.Resampling.LANCZOS),master=self.root)
-
     def paint(self,event=None):
-        if not hasattr(self,'design'):return
+        if not hasattr(self,'art'):return
         c=self.title
         c.delete('all')
         w=c.winfo_width()
         if w<200:return
-        from PIL import Image,ImageTk
-        im=Image.new('RGB',(4*w,4*HEIGHT),self.bg)
-        pen=theme.Ink(im)
-        def coords(*values):return tuple(round(v*4) for v in values)
-        def rect(x,y,u,v,color):
-            pen.rectangle(coords(x,y,u-.25,v-.25),fill=color)
-        def line(*points,fill,width):
-            pen.line(coords(*points),fill,width*4)
-        if self.design=='Cover Story':
-            red='#c51c33'
-            for x,size,color in [(0,67,red),(73,12,self.fg),(91,6,self.fg)]:
-                pen.polygon(coords(x,5,x+size,5,x+size-7,29,x-7,29),fill=color)
-            rect(111,16,w-121,18,self.fg)
-            for k in range(3):
-                rect(118+k*9,12,122+k*9,22,self.bg)
-            x=w-107
-            for i in (2,1,4,1,2,3,1,1,2,4,1,3,1,2,2,4,1,1,3,1,2,1):
-                rect(x,8,x+i,26,self.fg)
-                x+=i+2
-        elif self.design=='Random Play':
-            cream,orange,pink='#fff1ce','#ffac49','#ffadca'
-            pen.rounded_rectangle(coords(12,6,78,28),44,cream)
-            for x in (24,66):
-                pen.ellipse(coords(x-8,9,x+8,25),'#211f22')
-                rect(x-2,15,x+2,19,cream)
-            for k,color in enumerate((pink,orange,cream)):
-                y=11+k*5
-                line(86,y,w-116,y,w-106,y-4,w-90,y-4,fill=color,width=3)
-            for k in range(9):
-                x=w-82+k*8
-                rect(x,12,x+4,23,(cream,orange,pink)[k//3])
-        elif self.design=='Olive Drab':
-            # A lens beside the name, the way old clients put a logo there.
-            pen.ellipse(coords(14,9,30,25),outline=self.fg,width=8)
-            pen.ellipse(coords(19,14,25,20),fill=self.accent)
-        else:
-            a=self.accent
-            for x in (17,24,31,38,45):
-                h=(4,9,6,11,3)[(x-17)//7]
-                rect(x,17-h,x+3,17+h,a)
-            rect(59,17,w-73,18,self.line)
-            for k,x in enumerate(range(65,w-78,12)):
-                h=5 if k%5==0 else 2
-                rect(x,17-h,x+1,18+h,self.line)
-            mid=w//2
-            line(mid-45,17,mid-13,17,mid-7,11,mid,24,mid+6,8,mid+12,17,mid+45,17,fill=a,width=2)
-            for k in range(5):
-                rect(w-61+k*9,22-k*3,w-56+k*9,25,a if k<4 else self.line)
-
-        self.strip=ImageTk.PhotoImage(im.resize((w,HEIGHT),Image.Resampling.LANCZOS),master=c)
+        self.strip=ImageTk.PhotoImage(self.art.strip(w),master=c)
         c.create_image(0,0,image=self.strip,anchor='nw')
-        if self.design=='Olive Drab':c.create_text(38,17,text='Agent Scanner',anchor='w',fill=self.fg,font=('Tahoma',-13))
+        if self.art.kind=='plain':c.create_text(38,17,text='Agent Scanner',anchor='w',fill=self.art.fg,font=self.app.header.font_of(self.art.look,13))
 
     def quit(self,event):
         if event.widget.winfo_toplevel()==self.root:

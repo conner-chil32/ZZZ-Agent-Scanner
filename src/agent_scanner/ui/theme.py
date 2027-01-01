@@ -1,28 +1,15 @@
-"""Dashboard styles and their palettes, and the colors of the custom style in use."""
+"""The style in use: what its stylesheet says about each part, and its colors for the code that draws pages and builds."""
+import itertools
 import re
 from contextlib import contextmanager
 from functools import lru_cache
 
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageDraw
 
-from agent_scanner.ui import screens, styles
+from agent_scanner.ui import boxes, css, styles
 
-# Artwork name, heading font, dark and light palettes.
-DESIGNS={
-    'Cover Story':('soldier',('Impact',18),
-        ('#201e1e','#302c2c','#fff6e6','#d3c3b8','#493c3b','#ff8478'),
-        ('#efece1','#fffcf3','#181719','#594e49','#dbd2c5','#b51c2b')),
-    'Random Play':('pop',('Arial Black',15,'italic'),
-        ('#211f22','#302e33','#fff1ce','#dbcaba','#4a4048','#ffac49'),
-        ('#fff0d2','#fffbf2','#211f22','#624935','#ebd1ac','#933c00')),
-    'Night Signal':('night',('Consolas',17,'bold'),
-        ('#091418','#102329','#edfffd','#a6c4ca','#25464e','#70f8eb'),
-        ('#e3f2f2','#f8ffff','#112830','#375b64','#bdd9db','#00665e')),
-    'Olive Drab':('list',('Tahoma',15),
-        ('#4c5844','#3e4637','#f4f7ef','#c3cbb8','#62705a','#dccb5c'),
-        ('#c9d1bf','#e2e8da','#1f251a','#465040','#a9b59c','#5f5300'))
-}
-
+# The built-in styles. Each also names the pages that come with it.
+DESIGNS=tuple(styles.BUILT_IN)
 DEFAULT='Cover Story'
 
 def every():
@@ -32,40 +19,67 @@ def every():
 # Olive Drab's raised boxes, as lit and shaded edges, for dark mode on and off.
 EDGES={True:('#8b957f','#282e22'),False:('#f6f8f2','#78846c')}
 
-# The custom style in use, or None. The drawing code keeps its usual colors, and tint() swaps them on the way out.
+# The style in use.
+style=styles.BUILT_IN[DEFAULT]
+# The same, or None for a built-in one. Those are drawn exactly as they were made, without second thoughts about contrast.
 active=None
-# Goes up with every change, so pictures drawn in the old colors are not reused.
+# Whether the style wants its text colors left alone, however hard they are to read.
+exact=False
+mode=True
+# Different after every change, so pictures drawn in the old colors are not reused.
+_count=itertools.count(1)
 version=0
+# The drawing code for pages and builds keeps its usual colors, and tint() swaps them on the way out.
 _shades={}
 
 class Fixed(str):
     """A color that is already final. The user may pick one that a style also uses for something else."""
 
-def use(style):
-    global active,version
-    active=style
-    version+=1
-    _shades.clear()
-    if style:
-        for key,_,usual,others in styles.OWN[style.base]:
-            new=style.colors['both'].get(key,usual)
-            if new!=usual:_shades.update({c:Fixed(styles.follow(c,usual,new)) for c in (usual,*others.split())})
-    wall.cache_clear()
+def use(chosen,dark=True):
+    global style,active,exact,mode,version,_shades
+    style=chosen or styles.BUILT_IN[DEFAULT]
+    active=None if styles.BUILT_IN.get(style.name) is style else style
+    mode=bool(dark)
+    version=next(_count)
+    exact=style.sheet.setting(':root','--contrast',mode)=='exact'
+    _shades={}
+    for name,usual,others in styles.OWN[style.design]:
+        new=token(name) or usual
+        if new!=usual:_shades.update({c:Fixed(styles.follow(c,usual,new)) for c in (usual,*others.split())})
 
 @contextmanager
-def using(style):
+def using(chosen,dark=True):
     """Draw something in another style, such as its picture in Settings."""
-    global active,_shades
-    before=active,_shades,version
-    _shades={}
-    use(style)
+    global style,active,exact,mode,version,_shades
+    before=style,active,exact,mode,version,_shades
+    use(chosen,dark)
     try:yield
-    finally:_restore(*before)
+    finally:style,active,exact,mode,version,_shades=before
 
-def _restore(style,shades,number):
-    global active,_shades,version
-    active,_shades,version=style,shades,number
-    wall.cache_clear()
+def look(part,*states):
+    """What the stylesheet says about a part."""
+    return style.sheet.look(part,states,mode)
+
+def own(part,name,*states):
+    """Whether the style itself sets a property of a part, and not one of the parts around it."""
+    return any(item.name==name for item in style.sheet.steps(part,frozenset(states),mode))
+
+def special(part,state):
+    """Whether the style has anything to say about a state of a part."""
+    return any(where.part==part and state in where.states for where,_ in style.sheet.entries)
+
+def shade(name,usual,color):
+    """A shade that goes with one of the style's colors. usual is that color in the built-in style it came from."""
+    return Fixed(styles.follow(color,usual,token(name) or usual))
+
+def token(name,dark=None):
+    return style.sheet.token(name,mode if dark is None else bool(dark))
+
+def solid(rgba,back=None):
+    """A color as Tk takes it. A see-through one is mixed into what is behind it."""
+    if rgba[3]==255:return Fixed(css.hexa(rgba))
+    back=css.color(str(back or token('--bg')))
+    return Fixed(css.hexa([round(a*rgba[3]/255+b*(1-rgba[3]/255)) for a,b in zip(rgba,back)]))
 
 def tint(color):
     """What the style in use shows for one of the built-in colors."""
@@ -73,21 +87,18 @@ def tint(color):
 
 def palette(design,dark):
     """Background, panels, text, quiet text, lines and accent."""
-    colors=DESIGNS[design][2 if dark else 3]
-    if not active:return colors
-    own=active.colors['dark' if dark else 'light']
-    return tuple(Fixed(own.get(key,color)) for (key,_),color in zip(styles.PALETTE,colors))
+    page=style.sheet.look('.window',(),bool(dark)).get('fill')
+    return (solid(page,token('--bg',dark)) if page else Fixed(token('--bg',dark)),)+tuple(Fixed(token(name,dark)) for name in css.PALETTE[1:])
 
 def edges(dark):
-    """The lit and shaded edges of a raised box in Olive Drab."""
-    pair=EDGES[bool(dark)]
-    if not active:return pair
-    usual=DESIGNS['Olive Drab'][2 if dark else 3][0]
-    return tuple(Fixed(styles.follow(c,usual,active.colors['dark' if dark else 'light'].get('bg',usual))) for c in pair)
+    """The lit and shaded edges of a raised box."""
+    usual=styles.BUILT_IN['Olive Drab'].sheet.token('--bg',bool(dark))
+    back=token('--bg',dark)
+    return tuple(Fixed(token(name,dark) or styles.follow(c,usual,back)) for name,c in zip(('--edge-light','--edge-dark'),EDGES[bool(dark)]))
 
 def readable(color,back):
     """The color, or black or white when it could not be read on top of back. Built-in styles are left alone."""
-    if not active or not re.fullmatch('#[0-9a-fA-F]{6}',color or '') or not re.fullmatch('#[0-9a-fA-F]{6}',back or ''):return color
+    if not active or exact or not re.fullmatch('#[0-9a-fA-F]{6}',color or '') or not re.fullmatch('#[0-9a-fA-F]{6}',back or ''):return color
     if styles.contrast(color,back)>=2.6:return color
     return Fixed(max(('#ffffff','#101012'),key=lambda c:styles.contrast(c,back)))
 
@@ -126,44 +137,57 @@ class Ink(ImageDraw.ImageDraw):
 
 # The background picture
 
-@lru_cache(6)
 def wall(size,back):
-    """The style's picture filling a size, faded into the background color. None if it has no picture."""
-    image=active.image() if active else None
-    if image is None or min(size)<1:return None
-    return Image.blend(Image.new('RGB',size,back),ImageOps.fit(image,size,Image.Resampling.LANCZOS),active.strength/100)
+    """What the style puts behind everything, over the page color. None if that is only a color."""
+    if min(size)<1 or not look('.window').get('layers'):return None
+    return _wall(version,tuple(size),str(back))
+
+@lru_cache(8)
+def _wall(number,size,back):
+    window=look('.window')
+    page=Image.new('RGBA',size,back)
+    small=size
+    # Large cards are drawn at three times their size. The picture does not need that.
+    while small[0]*small[1]>4_000_000:small=small[0]//2,small[1]//2
+    art=boxes.layers(window,*small,style.picture)
+    if small!=size:art=art.resize(size,Image.Resampling.BILINEAR)
+    page=Image.alpha_composite(page,art).convert('RGB')
+    strength=window.get('--picture-strength',1)
+    return page if strength>=1 else Image.blend(Image.new('RGB',size,back),page,strength)
 
 def apply(app):
+    from agent_scanner.ui import lettering, screens
     dark=app.dark.get()
-    use(styles.library.get(app.custom))
-    font=DESIGNS[app.design][1]
+    use(styles.find(app.style_key),dark)
+    lettering.register_style(style)
+    app.design=style.design
     colors=palette(app.design,dark)
     bg,card,fg,muted,line,accent=colors
     ink=ink_for(colors,dark)
     app.log.configure(bg=card,fg=fg,selectbackground=accent,selectforeground=ink)
     app.root.configure(bg=bg)
-    app.windowbar.theme(app.design,colors)
+    app.windowbar.theme()
     root=app.root
-    style=app.style
-    style.configure('Title.TLabel',font=font,foreground=accent)
-    style.configure('.',background=bg,foreground=fg,fieldbackground=card,
+    ttk=app.style
+    ttk.configure('Title.TLabel',foreground=accent)
+    ttk.configure('.',background=bg,foreground=fg,fieldbackground=card,
                     bordercolor=line,lightcolor=line,darkcolor=line,troughcolor=bg,
                     insertcolor=fg,arrowcolor=fg)
-    style.configure('Small.TLabel',foreground=muted)
-    style.configure('Clock.TLabel',foreground=accent)
-    style.configure('TButton',background=line,foreground=fg)
+    ttk.configure('Small.TLabel',foreground=muted)
+    ttk.configure('Clock.TLabel',foreground=accent)
+    ttk.configure('TButton',background=line,foreground=fg)
     for kind in ('TButton','TCheckbutton','TRadiobutton','TNotebook.Tab','TCombobox','TSpinbox','TEntry','Treeview.Heading'):
-        style.map(kind,background=[('active',card),('selected',card)],
+        ttk.map(kind,background=[('active',card),('selected',card)],
                   foreground=[('disabled',muted),('active',accent)],fieldbackground=[('disabled',bg),('readonly',card)])
-    style.configure('Primary.TButton',background=accent,foreground=ink)
-    style.map('Primary.TButton',background=[('disabled',line),('active',fg)],foreground=[('disabled',muted),('!disabled',ink)])
+    ttk.configure('Primary.TButton',background=accent,foreground=ink)
+    ttk.map('Primary.TButton',background=[('disabled',line),('active',fg)],foreground=[('disabled',muted),('!disabled',ink)])
     for kind in ('TCheckbutton','TRadiobutton'):
-        style.map(kind,indicatorbackground=[('selected',accent),('!selected',card)],indicatorforeground=[('selected',ink)])
-    style.configure('Horizontal.TProgressbar',background=accent,troughcolor=line)
-    style.configure('Treeview',fieldbackground=card,background=card,foreground=fg)
-    style.map('Treeview',background=[('selected',accent)],foreground=[('selected',ink)])
+        ttk.map(kind,indicatorbackground=[('selected',accent),('!selected',card)],indicatorforeground=[('selected',ink)])
+    ttk.configure('Horizontal.TProgressbar',background=accent,troughcolor=line)
+    ttk.configure('Treeview',fieldbackground=card,background=card,foreground=fg)
+    ttk.map('Treeview',background=[('selected',accent)],foreground=[('selected',ink)])
     # Clam gives scrollbars the page color, which hides them on Olive Drab's flat green.
-    style.configure('TScrollbar',background=line if app.design=='Olive Drab' else bg)
+    ttk.configure('TScrollbar',background=line if app.design=='Olive Drab' else bg)
     root.option_add('*Text.background',card)
     root.option_add('*Text.foreground',fg)
     root.option_add('*Text.insertBackground',fg)

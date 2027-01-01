@@ -1,0 +1,114 @@
+/* Olive Drab: an early 2000s game client. Flat olive, one-pixel edges and small plain text. */
+:root {
+  --pages: olive-drab;
+  --bg: #4c5844;
+  --panel: #3e4637;
+  --text: #f4f7ef;
+  --quiet: #c3cbb8;
+  --line: #62705a;
+  --accent: #dccb5c;
+  --warn: #ffb98c;
+}
+.light {
+  --bg: #c9d1bf;
+  --panel: #e2e8da;
+  --text: #1f251a;
+  --quiet: #465040;
+  --line: #a9b59c;
+  --accent: #5f5300;
+  --warn: #96121f;
+}
+
+/* Old windows used one small system font, and let you press anything with an edge. */
+.window {
+  font-family: Tahoma, DejaVu Sans;
+  font-size: 13px;
+  font-weight: normal;
+}
+.button {
+  background: var(--bg);
+  border: 1px outset;
+  text-align: left;
+  font-size: 13px;
+}
+.button:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.titlebar {
+  --layout: plain;
+}
+.top {
+  --layout: tabs;
+  height: 36px;
+}
+.nav a {
+  border: 1px outset;
+  gap: 1px;
+}
+.nav a:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.nav a.on {
+  color: var(--accent);
+  background: var(--bg);
+}
+
+/* Agents */
+.dashboard {
+  --scanning: same;
+  grid-template: "roster poster" 1fr / 1fr clamp(236px, 31%, 384px);
+  gap: 14px;
+  padding: 11px 24px 8px;
+}
+.roster {
+  --layout: table;
+  background: var(--panel);
+  border: 1px inset;
+}
+.search {
+  background: var(--panel);
+  border: 1px inset;
+}
+.column {
+  background: var(--bg);
+  border: 1px outset;
+}
+.agent.picked {
+  background: #282e22;
+}
+.light .agent.picked {
+  background: var(--line);
+}
+.agent .name {
+  font-size: 13px;
+}
+
+/* Portrait */
+.poster {
+  --layout: sheet;
+  background: none;
+}
+.poster .art {
+  background: radial-gradient(var(--line), var(--panel) 70%);
+  border: 1px inset;
+}
+.poster .info {
+  background: none;
+}
+
+/* Scan bar */
+.scan {
+  --layout: fields;
+}
+.start {
+  color: var(--text);
+  background: var(--bg);
+  font-weight: bold;
+}
+.meter {
+  --layout: blocks;
+  background: var(--panel);
+  border: 1px inset;
+}

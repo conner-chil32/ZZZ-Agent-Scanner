@@ -1,11 +1,12 @@
 """Drawing shared by the dashboard and the header above every other page."""
+import math
 import tkinter as tk
 from tkinter import font
 
 from PIL import Image, ImageTk
 
 from agent_scanner import VERSION
-from agent_scanner.ui import theme
+from agent_scanner.ui import boxes, css, lettering, theme
 
 BLACK='#101012'
 WHITE='#fffaf1'
@@ -38,15 +39,20 @@ class Painter:
         self.view=None
         self.panes={}
         self.shown_panes=set()
+        self.usual=SANS
+        self.usual_bold=True
 
     def start(self):
         """Clear the canvas and take the current size and colors."""
         a=self.a
         self.w,self.h=self.c.winfo_width(),self.c.winfo_height()
         self.bg,self.card,self.fg,self.muted,self.line,self.accent=theme.palette(a.design,a.dark.get())
-        self.warn='#ff9090' if a.dark.get() else RED
+        self.warn=theme.Fixed(theme.token('--warn'))
         self.plain=a.design=='Olive Drab'
-        if self.plain:self.warn='#ffb98c' if a.dark.get() else '#96121f'
+        # The font of everything that has none of its own.
+        window=theme.look('.window')
+        self.usual=self.face(window)
+        self.usual_bold=window.font_weight
         # The lit and shaded edges of a raised box.
         self.edges=theme.edges(a.dark.get())
         self.c.configure(bg=self.bg)
@@ -56,8 +62,12 @@ class Painter:
         self.shown_panes=set()
         self.background()
 
+    def photo(self,im):
+        """A picture the canvas can show."""
+        return ImageTk.PhotoImage(im,master=self.c)
+
     def background(self):
-        """Put a custom style's picture behind the page. It lines up between the header and the page under it."""
+        """Put the style's picture behind the page. It lines up between the header and the page under it."""
         root=self.a.root
         view=theme.wall((root.winfo_width(),root.winfo_height()),self.bg) if self.w>1 and self.h>1 else None
         if view is None:
@@ -70,28 +80,35 @@ class Painter:
     def pane(self,x,y,w,h,color=None,solid=0):
         """Part of the background picture, with a color over it."""
         x,y,w,h=map(int,(x,y,w,h))
-        key=theme.version,self.w,self.h,x,y,w,h,color,solid
-        if key not in self.panes:
+        def draw():
             piece=self.view.crop((x,y,x+w,y+h))
-            if color:piece=Image.blend(piece,Image.new('RGB',piece.size,color),solid)
-            self.panes[key]=ImageTk.PhotoImage(piece,master=self.c)
+            return Image.blend(piece,Image.new('RGB',piece.size,color),solid) if color else piece
+        self.piece((theme.version,self.w,self.h,x,y,w,h,color,solid),draw,x,y)
+
+    def piece(self,key,draw,x,y):
+        """A picture that is kept until the page is drawn without it."""
+        if key not in self.panes:self.panes[key]=self.photo(draw())
         self.shown_panes.add(key)
         self.c.create_image(x,y,image=self.panes[key],anchor='nw')
 
     def fill(self,x,y,w,h,color,outline=''):
         """A plain box. Large ones let some of the background picture through."""
         color=theme.tint(color)
-        if theme.active and color:self.plates.append((x,y,x+w,y+h,color))
+        if color:self.plates.append((x,y,x+w,y+h,color))
         if self.view is not None and color in (self.bg,self.card) and w>=150 and h>=90:
             self.pane(x,y,w,h,color,.35 if color==self.bg else .8)
             color=''
         self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=theme.tint(outline))
 
+    def under(self,x,y):
+        """The color at a spot, or None on a picture."""
+        return next((c for l,t,r,b,c in reversed(self.plates) if l<=x<=r and t<=y<=b),self.bg)
+
     def readable(self,color,x,y):
         """A text color that can be read on whatever is drawn at this spot."""
         color=theme.tint(color)
         if not theme.active:return color
-        return theme.readable(color,next((c for l,t,r,b,c in reversed(self.plates) if l<=x<=r and t<=y<=b),self.bg))
+        return theme.readable(color,self.under(x,y) or '')
 
     def finish(self):
         """Hide the buttons this drawing did not use."""
@@ -102,9 +119,12 @@ class Painter:
     def box(self,x,y,w,h,color,edge='',r=0):
         if r:
             color,edge=theme.tint(color),theme.tint(edge)
-            if theme.active and color:self.plates.append((x,y,x+w,y+h,color))
-            self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
+            if color:self.plates.append((x,y,x+w,y+h,color))
+            self.round_box(x,y,w,h,color,edge,r)
         else:self.fill(x,y,w,h,color,edge)
+
+    def round_box(self,x,y,w,h,color,edge,r):
+        self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
 
     def bevel(self,x,y,w,h,up=True,color=None):
         """A raised box, or a sunken one, with one pixel edges."""
@@ -114,66 +134,167 @@ class Painter:
         self.c.create_line(x,y+h-1,x,y,x+w,y,fill=light)
         self.c.create_line(x,y+h-1,x+w-1,y+h-1,x+w-1,y-1,fill=dark)
 
+    # Parts, drawn the way the stylesheet says
+
+    def mark(self,part,x,y,w,h):
+        """Called with where each part was drawn. The Style Editor uses it to find what was clicked."""
+
+    def part(self,part,x,y,w,h,*states):
+        """A part's background and border. Returns the room inside them, as (x, y, width, height)."""
+        look=theme.look(part,*states)
+        x,y,w,h=map(round,(x,y,w,h))
+        self.mark(part,x,y,w,h)
+        if look.display is not False and w>0 and h>0:self.dress(look,(part,states),x,y,w,h)
+        top,right,bottom,left=boxes.sides(look)
+        pad=[look.get('padding-'+s,0) for s in css.AROUND]
+        return tuple(map(round,(x+left.width+pad[3],y+top.width+pad[0],w-left.width-right.width-pad[1]-pad[3],h-top.width-bottom.width-pad[0]-pad[2])))
+
+    def dress(self,look,key,x,y,w,h):
+        fill=look.fill
+        if not boxes.simple(look):
+            # Text on a picture is left to the style, since any color could be under it.
+            self.piece((theme.version,key,w,h),lambda:boxes.paint(look,w,h,self.edges,theme.style.picture),x,y)
+            self.plates.append((x,y,x+w,y+h,theme.solid(fill,self.under(x+w/2,y+h/2)) if fill and not look.layers else None))
+            return
+        if fill and fill[3]:self.fill(x,y,w-1,h-1,theme.Fixed(css.hexa(fill)))
+        for (a,b,u,v),color in boxes.border(look,w,h,self.edges):
+            if u>a and v>b:self.c.create_rectangle(x+a,y+b,x+u-1,y+v-1,fill=css.hexa(color),outline='',width=0) if u-a>1 and v-b>1 else self.c.create_line(x+a,y+b,x+u-(u-a==1),y+v-(v-b==1),fill=css.hexa(color))
+
+    def face(self,look):
+        """The first of a part's fonts that this PC has."""
+        have=installed(self.c)
+        return next((name for name in look.font_family or () if name.casefold() in have),SANS)
+
+    def font_of(self,look,size=None):
+        size=size or look.font_size or 14
+        face=self.face(look)
+        # The bundled DM Mono only comes in one weight.
+        return self.font_named(face,size,look.font_weight and face!=MONO,bool(look.font_style))
+
+    def font_named(self,face,size,bold,italic):
+        key=(face,-size,('bold' if bold else 'normal')+(' italic' if italic else ''))
+        if key not in self.fonts:self.fonts[key]=font.Font(root=self.c,font=key)
+        return self.fonts[key]
+
+    def font(self,size,italic=False,face=None,bold=False):
+        face=face or self.usual
+        return self.font_named(face,size,face!=MONO and (bold or face!=self.usual or self.usual_bold),italic)
+
+    def case(self,look,value):
+        value=str(value).replace('\n',' ')
+        return value.upper() if look.text_transform=='uppercase' else value.lower() if look.text_transform=='lowercase' else value
+
+    def size_of(self,part,value,*states):
+        """The width of some text in a part's font."""
+        look=theme.look(part,*states)
+        return 0 if look.display is False else self.font_of(look).measure(self.case(look,value))
+
+    def say(self,part,x,y,value,*states,width=None,anchor='w',angle=0,size=None,color=None,shrink=False):
+        """Text in the look of a part. Returns its width."""
+        look=theme.look(part,*states)
+        if look.display is False:return 0
+        value=self.case(look,value)
+        size=size or look.font_size or 14
+        f=self.font_of(look,size)
+        if shrink and width and f.measure(value)>width:
+            size=max(12,int(size*width/f.measure(value)))
+            f=self.font_of(look,size)
+        value=self.cut(value,f,width)
+        x+=look.get('padding-left',0)-look.get('padding-right',0)
+        y+=(look.get('padding-top',0)-look.get('padding-bottom',0))/2
+        wide=f.measure(value)
+        left={'w':x,'e':x-wide}.get(anchor,x-wide/2)
+        if angle:self.mark(part,x-size*.7,y,size*1.4,wide)
+        else:self.mark(part,left,y-size*.65,wide,size*1.3)
+        self.write(x,y,value,f,color or theme.solid(look.color),anchor,angle)
+        return wide
+
+    def cut(self,value,f,width):
+        """The text, shortened to fit a width."""
+        if not width or f.measure(value)<=width:return value
+        low,high=0,len(value)
+        while low<high:
+            mid=(low+high+1)//2
+            if f.measure(value[:mid]+'…')<=width:low=mid
+            else:high=mid-1
+        return value[:low]+'…'
+
+    def write(self,x,y,value,f,color,anchor,angle=0):
+        near=0 if angle or anchor=='center' else -4 if anchor=='e' else 4
+        self.c.create_text(x,y,anchor=anchor,text=value,font=f,fill=self.readable(color,x+near,y),angle=angle)
+
+    def text(self,x,y,value,size=15,color=None,face=None,width=None,italic=False,anchor="w",angle=0,bold=False):
+        f=self.font(size,italic,face,bold)
+        self.write(x,y,self.cut(str(value).replace('\n',' '),f,width),f,color or self.fg,anchor,angle)
+
+    def measure(self,value,size,italic=False,face=None,bold=False):
+        return self.font(size,italic,face,bold).measure(value)
+
+    # Controls
+
     def segments(self,x,y,w,h,part):
         """A progress bar made of blocks."""
-        self.bevel(x,y,w,h,False)
+        look=theme.look('.meter')
+        self.part('.meter',x,y,w,h)
         gap=2 if h<18 else 3
-        for i in range(int((w-2*gap)*part/10+.5)):self.box(x+gap+1+i*10,y+gap,6,h-2*gap-1,self.accent)
+        for i in range(int((w-2*gap)*part/10+.5)):self.box(x+gap+1+i*10,y+gap,6,h-2*gap-1,theme.solid(look.color))
 
     def tick(self,x,y,on):
         self.bevel(x,y,14,14,False)
         if on:self.c.create_line(x+3,y+6,x+6,y+10,x+11,y+3,fill=self.accent,width=2)
 
-    def font(self,size,italic=False,face=None,bold=False):
-        face=face or (PLAIN if self.plain else SANS)
-        key=(face,-size,'normal' if face==MONO or face==PLAIN and not bold else 'bold italic' if italic else 'bold')
-        if key not in self.fonts:self.fonts[key]=font.Font(root=self.c,font=key)
-        return self.fonts[key]
-
-    def measure(self,value,size,italic=False,face=None,bold=False):
-        return self.font(size,italic,face,bold).measure(value)
-
-    def text(self,x,y,value,size=15,color=None,face=None,width=None,italic=False,anchor="w",angle=0,bold=False):
-        f=self.font(size,italic,face,bold)
-        value=str(value).replace('\n',' ')
-        if width and f.measure(value)>width:
-            low,high=0,len(value)
-            while low<high:
-                mid=(low+high+1)//2
-                if f.measure(value[:mid]+'…')<=width:low=mid
-                else:high=mid-1
-            value=value[:low]+'…'
-        near=0 if angle or anchor=='center' else -4 if anchor=='e' else 4
-        self.c.create_text(x,y,anchor=anchor,text=value,font=f,fill=self.readable(color or self.fg,x+near,y),angle=angle)
-
-    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None):
-        if key not in self.buttons:
-            self.buttons[key]=tk.Button(self.c,command=lambda:self.commands[key](),relief='flat',borderwidth=0,highlightthickness=1,padx=0,pady=0)
-        b=self.buttons[key]
-        color=theme.tint(bg or self.line)
-        fg=theme.readable(theme.tint(fg or self.fg),color)
+    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None,part='.button',states=()):
+        look,hot=theme.look(part,*states),theme.look(part,*states,'hover')
+        if look.display is False:return
+        x,y,w,h=map(round,(x,y,w,h))
+        self.mark(part,x,y,w,h)
+        text=self.case(look,text)
+        behind=self.under(x+w/2,y+h/2) or self.bg
+        skins=None
+        inset=[0,0,0,0]
+        if bg is None and not boxes.simple(look):
+            # Drawn as a picture of the whole button, one at rest and one under the mouse.
+            def skin(one):
+                back=Image.new('RGBA',(w,h),str(behind))
+                if self.view is not None:back.paste(self.view.crop((x,y,x+w,y+h)))
+                return Image.alpha_composite(back,boxes.paint(one,w,h,self.edges,theme.style.picture)).convert('RGB')
+            skins=[]
+            for name,one in (('rest',look),('hot',hot)):
+                at=theme.version,part,states,name,w,h,str(behind),(x,y) if self.view is not None else None
+                if at not in self.panes:self.panes[at]=self.photo(skin(one))
+                self.shown_panes.add(at)
+                skins.append(self.panes[at])
+            color=theme.solid(look.fill,behind) if look.fill else behind
+        else:
+            color=theme.tint(bg) if bg else theme.solid(look.fill,behind) if look.fill else behind
+            around=boxes.sides(look)
+            if any(s.width for s in around):
+                inset=[s.width for s in around]
+                self.dress(css.Look({**look,'layers':(),'fill':css.color(str(color)),'border-radius':0,'opacity':None}),(part,states,'edge',str(color)),x,y,w,h)
+        fg=theme.readable(theme.tint(fg) if fg else theme.solid(look.color,color),color)
+        face=self.font_of(look,look.font_size or size or (14 if w>=100 else 13))
+        # Words start on the left only when there is room to tell.
+        left=look.text_align=='left' and not skins and w>=face.measure(text)+34
+        warm=theme.solid(hot.fill,color) if hot.fill else color
         self.commands[key]=fn
-        if self.plain:
-            self.plain_button(b,x,y,w,h,text,bg,fg,enabled,size or 13)
-            self.used.add(key)
-            return
-        b.configure(anchor='center',padx=0,text=text,bg=color,fg=fg or self.fg,
-                    disabledforeground=self.muted,highlightbackground=color,highlightcolor=self.fg,
-                    activebackground=self.accent,activeforeground=self.bg,
-                    font=(SANS,-size if size else -14 if w>=100 else -13,'bold italic' if self.a.design=='Random Play' else 'bold'),cursor='hand2' if enabled else '',
-                    state='normal' if enabled else 'disabled')
-        b.place(x=x,y=y,width=w,height=h)
+        self.place_button(key,x+inset[3],y+inset[0],w-inset[1]-inset[3],h-inset[0]-inset[2],dict(
+            text=text,font=face,bg=color,fg=fg,activebackground=warm,activeforeground=theme.readable(theme.solid(hot.color,warm),warm),
+            disabledforeground=self.muted,highlightbackground=color,highlightcolor=self.accent if left else self.fg,
+            anchor='w' if left else 'center',padx=8 if left else 0,cursor='hand2' if enabled else '',state='normal' if enabled else 'disabled'),skins)
         self.used.add(key)
 
-    def plain_button(self,b,x,y,w,h,text,bg,fg,enabled,size):
-        """Olive Drab's buttons: raised, with the words on the left when there is room."""
-        color=bg or self.bg
-        self.bevel(x,y,w,h,color=color)
-        wide=w>=self.measure(text,size)+34
-        b.configure(anchor='w' if wide else 'center',padx=8 if wide else 0,text=text,bg=color,fg=fg or self.fg,disabledforeground=self.muted,
-                    highlightbackground=color,highlightcolor=self.accent,activebackground=self.line,activeforeground=self.fg,
-                    font=self.font(size),cursor='hand2' if enabled else '',state='normal' if enabled else 'disabled')
-        b.place(x=x+1,y=y+1,width=w-2,height=h-2)
+    def place_button(self,key,x,y,w,h,options,skins):
+        b=self.buttons.get(key)
+        if b is None:
+            b=self.buttons[key]=tk.Button(self.c,command=lambda:self.commands[key](),relief='flat',borderwidth=0,pady=0)
+            b.skins=None
+            def turn(hot):
+                if b.skins and str(b['state'])!='disabled':b.configure(image=b.skins[hot])
+            b.bind('<Enter>',lambda e:turn(1))
+            b.bind('<Leave>',lambda e:turn(0))
+        b.skins=skins
+        b.configure(image=skins[0] if skins else '',compound='center' if skins else 'none',highlightthickness=0 if skins else 1,**options)
+        b.place(x=x,y=y,width=w,height=h)
 
     def check_button(self,key,x,y,w,text,on,fn):
         """A checkbox and its words, as one button."""
@@ -207,60 +328,136 @@ class Painter:
         links+=[('settings','Settings',a.settings,free),('import','Import',a.show_import,free),
                ('export','Export',a.export_scan,free and not a.running and bool(a.records.path))]
         # Only there once a new version has been found.
-        if a.updates.release:links.append(('new_version','Update app' if self.plain else 'Update',a.updates.show,free))
+        if a.updates.release:links.append(('new_version','Update app' if theme.look('.top').get('--layout')=='tabs' else 'Update',a.updates.show,free))
         return links
+
+    # The header
+
+    def top_height(self):
+        """How much room the header takes."""
+        look=theme.look('.top')
+        kind=look.get('--layout')
+        if kind=='tabs':return TABS
+        unit,value=look.height or ('px',72)
+        tall=round(value if unit=='px' else value*self.h)
+        # Leave enough of a small window for everything else.
+        if kind=='banner':return max(92,min(tall,self.h-506))
+        return max(56,min(tall if unit=='px' else 72,160,self.h-470))
 
     def tabs(self):
         """Page links as a row of tabs. The open one joins the page below it."""
         x=14
+        self.part('.top',0,0,self.w,TABS)
         self.box(12,TABS-1,self.w-24,0,'',self.edges[0])
         for key,text,fn,enabled in self.links():
             here=key==self.here
-            width=self.measure(text,13)+24
-            flags=key=='review' and self.a.records.queue and enabled
+            states=self.link_state(key,enabled)
+            width=self.size_of('.nav a',text,*states)+24
             y=5 if here else 8
-            self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if here or key=='new_version' else self.warn if flags else self.fg,enabled,13)
-            if here:
-                # Covers the line under it.
-                self.buttons[key].configure(disabledforeground=self.accent,activeforeground=self.accent)
-                self.buttons[key].place(height=TABS-y+1)
-            x+=width+1
+            self.button(key,x,y,width,TABS-y-(0 if here else 1),text,fn,None,self.accent if key=='new_version' else None,enabled,part='.nav a',states=states)
+            if here:self.open_tab(key,x,y,width)
+            x+=width+(theme.look('.nav a').gap or (1,1))[1]
 
-    def nav(self,y):
+    def open_tab(self,key,x,y,w):
+        """Covers the line under the open tab."""
+        b=self.buttons[key]
+        b.configure(disabledforeground=b['fg'],activeforeground=b['fg'])
+        b.place(height=TABS-y)
+
+    def link_state(self,key,enabled):
+        if key==self.here:return ('on',)
+        return ('flagged',) if key=='review' and self.a.records.queue and enabled else ()
+
+    def nav(self,middle):
         """Page links, right aligned. Returns the left edge."""
-        a=self.a
-        pop=a.design=='Random Play'
-        night=a.design=='Night Signal'
-        flags=len(a.records.queue)
-        items=self.links()
-        widths=[self.measure(t,13,pop)+(24 if self.w>=1000 else 18) for _,t,_,_ in items]
-        gap=6 if pop else 2
+        items=[(*item,self.link_state(item[0],item[3])) for item in self.links()]
+        widths=[self.size_of('.nav a',t,*s)+(24 if self.w>=1000 else 18) for _,t,_,_,s in items]
+        gap=(theme.look('.nav a').gap or (2,2))[1]
         x=left=self.w-20-sum(widths)-gap*(len(items)-1)
-        for (key,text,fn,enabled),width in zip(items,widths):
-            here=key==self.here
-            bg=(ORANGE if here else BLACK) if pop else self.fg if here and not night else self.bg
-            fg=(BLACK if here else WHITE) if pop else self.accent if here and night else self.bg if here else self.fg
-            if key=='review' and flags and enabled and not here:fg=PINK if pop else self.warn
-            if key=='new_version':fg=ORANGE if pop else self.accent
-            self.button(key,x,y,width,34,text,fn,bg,fg,enabled,13)
-            if pop and not enabled:self.buttons[key].configure(disabledforeground='#a89c8c')
-            if here and not enabled:self.buttons[key].configure(disabledforeground=self.buttons[key]['fg'])
-            if here and night:self.box(x,y+35,width,2,self.accent)
+        y=round(middle-17)
+        for (key,text,fn,enabled,states),width in zip(items,widths):
+            look=theme.look('.nav a',*states)
+            fg=None
+            if key=='new_version':fg=theme.token('--first' if theme.look('.top').get('--layout')=='banner' else '--accent')
+            self.button(key,x,y,width,34,text,fn,None,theme.Fixed(fg) if fg else None,enabled,part='.nav a',states=states)
+            if not enabled:
+                # Quiet text is made for the page, and may not show on a link with a color of its own.
+                own=look.fill and css.hexa(look.fill)!=self.bg
+                color=theme.solid(look.color)
+                self.dim(key,color if key==self.here else blend(color,theme.solid(look.fill),.62) if own else self.muted)
             x+=width+gap
         return left
 
-    def masthead(self):
-        """App name, page links and a rule, for the styles where the dashboard and pages share them."""
+    def dim(self,key,color):
+        """The text color of a button that cannot be pressed."""
+        self.buttons[key].configure(disabledforeground=color)
+
+    def masthead(self,height):
+        """App name and page links."""
         w=self.w
-        if self.a.design=='Cover Story':
-            self.box(0,0,w,8,RED)
-            left=self.nav(20)
-            self.text(20,39,'AGENT SCANNER',min(50,int((left-34)/5.6)),self.fg,'Barlow Condensed',left-30,True)
-            self.box(20,66,w-40,4,self.fg)
-        elif self.plain:self.tabs()
+        look=theme.look('.top')
+        if look.get('--layout')=='tabs':
+            self.tabs()
+            return
+        over=theme.look('.window').border_top
+        over=over.width if over else 0
+        self.part('.top',look.get('margin-left',0),0,w-look.get('margin-left',0)-look.get('margin-right',0),height)
+        if over:self.box(0,0,w,over,theme.solid(theme.look('.window').border_top.color or look.color))
+        under=look.border_bottom.width if look.border_bottom else 0
+        middle=(over+height-under)/2
+        self.app_name(20,middle,self.nav(middle))
+
+    def app_name(self,x,y,end):
+        """The name on the left, with whatever the style puts in front of it and after it."""
+        look=theme.look('.title')
+        words=look.content if 'content' in look else 'AGENT SCANNER'
+        if look.display is False or not words:return
+        mark=theme.look('.title .mark').content
+        if mark:x+=self.say('.title .mark',x,y,mark)+12
+        room=end-x-14
+        boxed=bool(look.fill or look.layers or any(s.width for s in boxes.sides(look)))
+        size=look.font_size
+        wide=self.font_of(look).measure(self.case(look,words))
+        if wide>room:
+            size=max(16,int(size*room/wide))
+            wide=self.font_of(look,size).measure(self.case(look,words))
+        if look.text_align=='center':x=max(x,(self.w-wide)/2 if (self.w+wide)/2<end else x+(room-wide)/2)
+        elif look.text_align=='right':x+=max(0,room-wide)
+        angle=look.transform or 0
+        pad=[look.get('padding-'+s,0) for s in css.AROUND]
+        f=self.font_of(look,size)
+        if boxed or angle:
+            tall=size+6+pad[0]+pad[2]
+            self.turned(look,x,y-tall/2,wide+pad[1]+pad[3],tall,angle,self.case(look,words),f,pad)
+        else:self.say('.title',x,y,words,size=size,width=room)
+        if theme.look('.version').display and x+wide+90<end:self.say('.version',x+wide+14,y+2,'V'+VERSION)
+
+    def turned(self,look,x,y,w,h,angle,words,f,pad):
+        """The app name on its own box, at an angle."""
+        self.mark('.title',x,y,w,h)
+        turn=math.radians(angle)
+        mx,my=x+w/2,y+h/2
+        def at(a,b):return mx+(a-mx)*math.cos(turn)-(b-my)*math.sin(turn),my+(a-mx)*math.sin(turn)+(b-my)*math.cos(turn)
+        if boxes.simple(look) and not any(s.width for s in boxes.sides(look)):
+            if look.fill:self.c.create_polygon(*at(x,y),*at(x+w,y),*at(x+w,y+h),*at(x,y+h),fill=css.hexa(look.fill),outline='')
         else:
-            left=self.nav(17)
-            self.text(20,36,'///',28,self.accent,MONO)
-            self.text(80,36,'AGENT SCANNER',30 if left>300 else 24,self.fg,'Barlow Condensed',left-88)
-            if left>390:self.text(272,38,'V'+VERSION,13,self.muted,MONO)
-            self.box(0,70,w,1,self.line)
+            def draw():return boxes.paint(look,w*2,h*2,self.edges,theme.style.picture).rotate(-angle,Image.Resampling.BICUBIC,expand=True).reduce(2) if angle else boxes.paint(look,w,h,self.edges,theme.style.picture)
+            key=theme.version,'title',round(w),round(h)
+            if key not in self.panes:self.panes[key]=self.photo(draw())
+            self.shown_panes.add(key)
+            self.c.create_image(mx,my,image=self.panes[key])
+        back=css.hexa(look.fill) if look.fill and not look.layers else ''
+        self.c.create_text(*at(x+pad[3]+(w-pad[1]-pad[3])/2,y+pad[0]+(h-pad[0]-pad[2])/2),text=words,font=f,angle=-angle,anchor='center',fill=theme.readable(theme.solid(look.color),back))
+
+def blend(a,b,share):
+    """A color between two others."""
+    return theme.Fixed(css.hexa([round(x*share+y*(1-share)) for x,y in zip(css.color(str(a)),css.color(str(b)))]))
+
+_installed=None
+def installed(widget):
+    """The fonts on this PC, in lower case. Asked for again after a style brings its own."""
+    global _installed
+    if _installed is None or _installed[0]!=lettering.added:
+        # Names that start with @ are for vertical text.
+        _installed=lettering.added,{name.casefold() for name in font.families(widget)}
+    return _installed[1]

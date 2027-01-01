@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 
 from agent_scanner import updates
 from agent_scanner.paths import BROWSER_PROFILE, STARTUP_LOG, USER_DATA
-from agent_scanner.ui import styles
+from agent_scanner.ui import lettering, styles
 from agent_scanner.ui.widgets import btn, label
 
 # On Linux, USER_DATA is ~/AgentScanner, where someone may also have extracted the
@@ -25,13 +25,16 @@ def remove_login():
 
 def remove_cache():
     """Delete cached portraits, pictures added for agents, custom styles, scan times, downloaded installers and the last startup error."""
-    folders=[USER_DATA/'Portraits',USER_DATA/'Art',styles.FOLDER]
+    folders=[USER_DATA/'Portraits',USER_DATA/'Art',styles.FOLDER,lettering.CACHE]
     files=[p for folder in folders for p in folder.glob('*.png') if re.fullmatch('[0-9a-f]{64}',p.stem)]
-    files+=styles.files()
-    styles.library.clear()
+    styles.delete_all()
     files+=[p for p in USER_DATA.glob('last-full-*.seconds') if re.fullmatch(r'last-full-\d+',p.stem)]
     for path in files+[STARTUP_LOG]:path.unlink(missing_ok=True)
     updates.tidy(True)
+    # Copies of the fonts in styles. Windows holds on to the ones in use until the app closes.
+    for path in lettering.CACHE.glob('*'):
+        try:path.unlink()
+        except OSError:continue
     for folder in folders:
         if folder.is_dir() and not any(folder.iterdir()):folder.rmdir()
 
@@ -73,6 +76,8 @@ def show(app):
             app.prefs.update(uid='',region='')
             done.append('UID and region')
         if settings.get():
+            # The style being edited goes too.
+            if app.style_editor:app.style_editor.shut()
             app.reset_settings()
             attempt('Settings and cached files',remove_cache)
         # Also overwrites the saved UID and region.

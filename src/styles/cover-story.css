@@ -1,0 +1,107 @@
+/* Cover Story: every screen is a magazine page. One slash, one strong red, very large headlines. */
+:root {
+  --pages: cover-story;
+  --bg: #201e1e;
+  --panel: #302c2c;
+  --text: #fff6e6;
+  --quiet: #d3c3b8;
+  --line: #493c3b;
+  --accent: #ff8478;
+  --cover: #c51c33;
+  --block: #19181c;
+  --paper: #e7dfcf;
+}
+.light {
+  --bg: #efece1;
+  --panel: #fffcf3;
+  --text: #181719;
+  --quiet: #594e49;
+  --line: #dbd2c5;
+  --accent: #b51c2b;
+  --warn: var(--cover);
+}
+
+/* Header */
+.titlebar {
+  --layout: slashes;
+}
+.window {
+  border-top: 8px solid var(--cover);
+}
+.top {
+  height: 70px;
+  margin: 0 20px;
+  border-bottom: 4px solid var(--text);
+}
+.title {
+  font-size: 50px;
+  font-style: italic;
+  padding-top: 4px;
+}
+.nav a.on {
+  background: var(--text);
+  color: var(--bg);
+}
+
+/* Portrait */
+.dashboard {
+  grid-template:
+    "poster headline" auto
+    "poster roster" 1fr / 30% 1fr;
+  gap: 0 22px;
+  padding: 14px 20px 12px;
+}
+.poster {
+  background: linear-gradient(146deg,
+    var(--paper) 52%, var(--block) 52% 54%, var(--cover) 54% 65%, var(--block) 65%);
+}
+.poster .info {
+  color: #fffaf1;
+  background: #101012;
+}
+.poster h2 {
+  font-style: italic;
+}
+.poster p {
+  color: #d3c3b8;
+}
+.poster .button {
+  color: #fffaf1;
+  background: #493c3b;
+}
+
+/* Agents */
+.count,
+.headline h3 {
+  font-style: italic;
+}
+.roster {
+  --layout: list;
+}
+.agent {
+  border-top: 1px solid var(--line);
+}
+.agent.picked {
+  border-top: 3px solid var(--cover);
+}
+.agent .name {
+  font-family: Barlow Condensed;
+  font-size: 27px;
+  text-transform: uppercase;
+}
+.agent .number {
+  font-style: italic;
+}
+
+/* Scan bar */
+.scan {
+  margin: 0 20px;
+  border-top: 4px solid var(--text);
+}
+.start {
+  color: #fffaf1;
+  background: var(--cover);
+}
+.meter {
+  color: var(--cover);
+}

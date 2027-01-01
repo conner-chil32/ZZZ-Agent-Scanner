@@ -4,7 +4,7 @@ import tkinter as tk
 from PIL import ImageTk
 
 from agent_scanner.ui import lettering, theme
-from agent_scanner.ui.painter import BLACK, ORANGE, TABS, Painter
+from agent_scanner.ui.painter import TABS, Painter
 
 class Header(Painter):
     def __init__(self,app):
@@ -23,6 +23,11 @@ class Header(Painter):
         self.c.pack(fill='x')
         self.refresh()
 
+    def head_height(self):
+        """The same height as on the dashboard, which a tall canvas would otherwise be measured against."""
+        unit,value=theme.look('.top').height or ('px',72)
+        return max(56,min(160,round(value))) if unit=='px' else 72
+
     def hide(self):
         self.visible=False
         self.c.pack_forget()
@@ -34,15 +39,15 @@ class Header(Painter):
         self.job=None
         if not self.visible or self.c.winfo_width()<100:return
         self.start()
-        height=TABS if self.plain else 72
+        kind=theme.look('.top').get('--layout')
+        height=TABS if kind=='tabs' else 72 if kind=='banner' else max(72,self.head_height())
         if int(self.c['height'])!=height:self.c.configure(height=height)
-        if self.a.design=='Random Play':
-            self.box(0,0,self.w,self.h,BLACK)
+        if kind=='banner':
+            self.part('.top',0,0,self.w,72)
             if not self.sticker or self.version!=theme.version:
                 self.version=theme.version
                 self.sticker=ImageTk.PhotoImage(lettering.sticker(112),master=self.c)
             self.c.create_image(20,3,image=self.sticker,anchor='nw')
-            self.nav(17)
-            self.box(0,69,self.w,3,ORANGE)
-        else:self.masthead()
+            self.nav(34)
+        else:self.masthead(self.head_height())
         self.finish()

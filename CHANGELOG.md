@@ -4,6 +4,9 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 1.0.1
 
+- **A Style Editor.** Make a style by clicking any part of the app and changing its colors, fonts, borders and layout, or by writing its CSS. Everything shows in a live preview before, during and after a scan. Open it from **Settings**.
+- **Mix the layouts.** Put the tape shelf beside a cover portrait, or the sortable table under the key art. Every header, portrait, agent list and scan view from the four styles can be combined.
+- **Styles can hold pictures and fonts**, and one file shares them all. Styles you made or exported with 1.0.0 still work.
 - **New Save image layouts.** Choose **Landscape**, or **Portrait** for phones. Both show the agent's full stats, and each Drive Disc now appears once, with its substats.
 - **Updated W-Engines:** Requiem Araneae.
 

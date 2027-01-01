@@ -1,34 +1,21 @@
-"""Olive Drab dashboard: every agent in one sortable list, in the look of a 2003 game client."""
-from PIL import Image, ImageOps
-
+"""Two pieces of the dashboard: a sortable table of agents, and the framed portrait that goes with it."""
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.ui import portraits
+from agent_scanner.ui import portraits, theme
 from agent_scanner.ui.formatting import SLOTS, describe
-from agent_scanner.ui.painter import MONO, TABS
-from agent_scanner.ui.scan_bar import BAR
+from agent_scanner.ui.painter import MONO
 
 ROW=24
 # Headings of the list, in the order they appear.
 GROUPS={'scanning':'Reading','review':'Needs review','failed':'Needs review','complete':'Saved','pending':'Waiting'}
 
-class OliveDrab:
+class Table:
     """Drawing for Layout. Uses its state and the shared pieces of ScanBar."""
 
-    def olive(self):
-        w,h=self.w,self.h
-        self.masthead()
-        # The tab's page runs down to the status line.
-        self.bevel(12,TABS-1,w-24,h-TABS-27)
-        y=TABS+11
-        height=h-BAR-8-y
-        side=max(236,min(384,int(w*.3)))
-        width=w-48-side-14
-        if self.live:self.follow()
+    def table(self,x,y,w,h):
+        """Every agent in one sortable list, with search and filters under it."""
         self.match()
-        self.agent_list(24,y,width,height-38)
-        self.filters(24,y+height-28,width)
-        self.inspector(w-24-side,y,side,height)
-        self.scan_bar()
+        self.agent_list(x,y,w,h-38)
+        self.filters(x,y+h-28,w)
 
     # The list
 
@@ -75,14 +62,14 @@ class OliveDrab:
     def agent_list(self,x,y,w,h):
         inner=w-20
         columns=self.columns(inner-8)
-        self.bevel(x,y+ROW,w,h-ROW,False)
+        self.part('.roster',x,y+ROW,w,h-ROW)
         xx=x
         for i,(key,title,width) in enumerate(columns):
             # Headings start 8 pixels before the values under them.
             width+=1 if i==0 else w-(xx-x)-width if i==len(columns)-1 else 0
-            self.bevel(xx,y,width,ROW)
+            self.part('.column',xx,y,width,ROW)
             on=self.sort[0]==key
-            self.text(xx+8,y+12,title+(' ▾' if self.sort[1] else ' ▴') if on else title,12,self.fg,width=width-12)
+            self.say('.column',xx+8,y+12,title+(' ▾' if self.sort[1] else ' ▴') if on else title,width=width-12)
             if self.names and key!='state':self.areas.append((xx,y,width,ROW,('sort',key)))
             xx+=width
         top=y+ROW+3
@@ -98,9 +85,7 @@ class OliveDrab:
             self.focus=None
         self.top=max(0,min(self.top,len(lines)-fits))
         if len(lines)>fits:
-            self.list_scroll.place(x=x+w-17,y=y+ROW+1,width=16,height=h-ROW-2)
-            self.list_scroll.set(self.top/len(lines),(self.top+fits)/len(lines))
-            self.used.add('list_scroll')
+            self.scrollbar(x+w-17,y+ROW+1,16,h-ROW-2,self.top/len(lines),(self.top+fits)/len(lines))
         for i,(kind,name,extra) in enumerate(lines[self.top:self.top+fits]):
             yy=top+i*ROW
             if kind=='group':
@@ -115,7 +100,8 @@ class OliveDrab:
 
     def agent_row(self,n,state,x,y,w,columns):
         picked=n==self.shown
-        if picked:self.box(x,y,w-1,ROW-1,self.edges[1] if self.a.dark.get() else self.line)
+        states=self.look_state(n,state)
+        self.part('.agent',x,y,w,ROW,*states)
         cells=self.cells(n)
         xx=x+8
         for key,_,width in columns:
@@ -129,13 +115,14 @@ class OliveDrab:
                 if photo:self.image(('row',n),photo,left,y+2,19,19,center=portraits.center(photo))
                 left+=27
             if key=='state':
-                if state=='scanning' and not self.a.paused:self.segments(left,y+4,min(118,width-14),15,self.part)
+                if state=='scanning' and not self.a.paused:self.segments(left,y+4,min(118,width-14),15,self.reading)
                 else:
                     word={'review':'! Needs review','failed':'! Failed','complete':'Saved','scanning':'Paused'}.get(state,'Waiting' if self.live else 'Not saved')
-                    self.text(left,y+12,word,13,self.warn if word[0]=='!' else self.muted if state=='pending' else self.fg,width=width-8)
+                    self.say_status(left,y+12,word,states,self.warn if word[0]=='!' else self.muted if state=='pending' else self.fg,width=width-8)
             else:
                 plain=key in ('level','mind')
-                self.text(left,y+12,cells[key],12 if plain else 13,self.fg if key=='name' or picked or plain else self.muted,MONO if plain else None,xx+width-left-8)
+                if key=='name':self.say('.agent .name',left,y+12,cells[key],*states,size=min(17,theme.look('.agent .name',*states).font_size or 13),width=xx+width-left-8)
+                else:self.text(left,y+12,cells[key],12 if plain else 13,self.fg if picked or plain else self.muted,MONO if plain else None,xx+width-left-8)
             xx+=width
         self.areas.append((x,y,w,ROW,n))
 
@@ -160,11 +147,8 @@ class OliveDrab:
         self.text(x,y+14,'Find agent',13,self.muted)
         xx=x+self.measure('Find agent',13)+10
         width=min(210,int(w*.34))
-        self.bevel(xx,y,width,28,False)
-        self.entry.configure(bg=self.card,fg=self.fg,insertbackground=self.fg,font=self.font(13))
-        self.entry.place(x=xx+6,y=y+3,width=width-10,height=22)
-        self.hint.place_forget()
-        self.used_entry=True
+        self.part('.search',xx,y,width,28)
+        self.search_field(xx+5,y+2,width-9,24,False)
         xx+=width+16
         size=self.measure('Flagged only',13)+34
         if xx+size<=x+w:
@@ -176,30 +160,25 @@ class OliveDrab:
                         lambda:self.a.select_all(not clear,self.choices))
         elif not self.live:
             count=len(self.names)
-            note=f"{count} agent{'' if count==1 else 's'}. {self.headline()}".strip()
+            note=f"{count} agent{'' if count==1 else 's'}. {self.saved()}".strip()
             if self.measure(note,13)<x+w-xx:self.text(x+w,y+14,note,13,self.muted,anchor='e')
 
     # The agent beside it
 
-    def glow(self):
-        """A soft light behind the portrait."""
-        key=self.card,self.line
-        if self.light is None or self.light[0]!=key:
-            shade=Image.radial_gradient('L').resize((160,160))
-            self.light=key,ImageOps.colorize(shade,self.line,self.card,mid=self.card,midpoint=150)
-        return self.light[1]
-
-    def inspector(self,x,y,w,h):
+    def sheet(self,x,y,w,h):
+        """A framed picture, with what is saved about the agent under it."""
         n=self.active if self.live else self.shown
         if not n:
-            self.bevel(x,y,w,h,False)
+            self.part('.poster .art',x,y,w,h)
             self.text(x+16,y+26,'Getting ready…' if self.live else 'No agent selected',14,self.muted,width=w-32)
             return
         rec=self.a.records.cache.get(('characters',n),({},))[0]
         eq=rec.get('equipment') or {}
+        # The capture is already on screen when the rest of the page shows it.
+        small=self.live and theme.look('.dashboard').get('--scanning')=='same'
         if self.live:
             facts=[]
-            foot=max(150,min(int(w*.62),h-300))
+            foot=max(150,min(int(w*.62),h-300)) if small else 0
         else:
             cells=self.cells(n)
             discs=sum(bool(eq.get(k)) and eq[k].get('status')!='missing' for k in SLOTS)
@@ -210,22 +189,22 @@ class OliveDrab:
         tall=h-foot-words
         figure=self.a.records.assets.figure(n) if self.a.artwork else None
         if tall>110 and figure is not None:
-            self.bevel(x,y,w,tall,False)
-            self.image('glow',self.glow(),x+1,y+1,w-2,tall-2)
+            self.part('.poster .art',x,y,w,tall)
             self.image('featured',figure,x+8,y+8,w-16,tall-16,False)
             yy=y+tall
         else:yy=y;foot=h-words if self.live else foot
-        self.text(x,yy+27,ck.display(n).upper(),36,self.fg,'Barlow Condensed',w)
+        self.part('.poster .info',x,yy,w,y+h-yy)
+        self.say('.poster h2',x,yy+27,ck.display(n),width=w)
         if self.live:
-            self.text(x,yy+55,'Paused' if self.a.paused else self.step or 'Getting ready',13,self.accent,width=w)
-            self.capture(x,yy+words,w-1,y+h-yy-words-1)
+            self.say('.poster p',x,yy+55,'Paused' if self.a.paused else self.step or 'Getting ready',width=w,color=self.accent)
+            if small:self.capture(x,yy+words,w,y+h-yy-words)
             return
         yy+=words
         for i,(title,value) in enumerate(facts):
-            self.text(x,yy+13+i*26,title,13,self.muted)
-            self.text(x+w,yy+13+i*26,value,13,self.fg,width=w-96,anchor='e')
+            self.say('.poster p',x,yy+13+i*26,title)
+            self.say('.poster p',x+w,yy+13+i*26,value,width=w-96,anchor='e',color=theme.solid(theme.look('.poster .info').color))
             self.box(x,yy+25+i*26,w,1,self.line)
         half=(w-8)//2
         base=y+h-30
         self.open_button(x,base,half,30)
-        self.button('update',x+w-half,base,half,30,'Update',lambda:self.a.update_agent(n),enabled=not self.a.running and n in self.a.checks)
+        self.button('update',x+w-half,base,half,30,'Update',lambda:self.a.update_agent(n),enabled=not self.a.running and n in self.a.checks,part='.poster .button')

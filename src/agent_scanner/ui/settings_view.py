@@ -232,7 +232,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
 
     def style_buttons(self,row):
         app=self.app
-        self.push(row,'customize','Edit style…' if app.custom else 'Customize a copy…',lambda:style_editor.customize(app)).pack(side='left')
+        self.push(row,'customize','Style Editor…',lambda:style_editor.open_editor(app)).pack(side='left')
         self.push(row,'import style','Import style…',lambda:style_editor.bring_in(app)).pack(side='left',padx=(8,0))
 
     def look(self,parent):

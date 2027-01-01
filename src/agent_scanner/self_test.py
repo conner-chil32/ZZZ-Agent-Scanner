@@ -8,7 +8,7 @@ def check():
     import tkinter as tk
     from PIL import Image
     from playwright.sync_api import sync_playwright
-    from agent_scanner.ui import desktop, lettering
+    from agent_scanner.ui import desktop, lettering, style_editor
     from agent_scanner.scanning import scanner, persistent_ocr
     from agent_scanner.gamedata import engine_catalog, disc_catalog
     from agent_scanner.paths import ROOT, TESS, FROZEN
@@ -50,6 +50,12 @@ def check():
         app.settings()
         root.update()
         app.layout.show()
+        style_editor.open_editor(app)
+        root.update()
+        app.style_editor.draw()
+        app.style_editor.toggle_full()
+        root.update()
+        app.style_editor.shut()
     check_window(main_window)
     with sync_playwright() as p:
         for hidden in (True,False):check_browser(p.chromium,hidden)

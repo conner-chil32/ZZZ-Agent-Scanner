@@ -37,7 +37,7 @@ class Pen:
     def __init__(self,size,scale,dark):
         self.z=scale
         self.bg,self.card,self.fg,self.muted,self.line,self.accent=theme.palette('Olive Drab',dark)
-        self.warn='#ffb98c' if dark else '#96121f'
+        self.warn=theme.Fixed(theme.token('--warn',dark))
         self.edges=theme.edges(dark)
         # Selected rows are dark in dark mode and a deeper green in light mode.
         self.picked=self.edges[1] if dark else self.line

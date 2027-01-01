@@ -51,7 +51,7 @@ class Editor(OliveReview,controls.Kit):
         self.deck=controls.tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
         self.label_card=controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
-        if self.plain:self.bad='#ffb98c' if app.dark.get() else '#96121f'
+        if self.plain:self.bad=theme.Fixed(theme.token('--warn'))
         self.focusable={}
         self.sheets={}
         self.inputs=[]
@@ -722,6 +722,9 @@ class Editor(OliveReview,controls.Kit):
         if self.preview_job is not None:self.win.after_cancel(self.preview_job)
         self.win.destroy()
         self.app.editor=None
+        if self.app.restyle_later:
+            self.app.restyle_later=False
+            self.app.restyle()
         self.app.layout.show()
         self.app.meta.set(f'{len(self.session.queue())} items for review')
         if self.app.paused:self.app.pause_status()
