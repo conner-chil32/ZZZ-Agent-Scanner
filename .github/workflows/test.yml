@@ -1,0 +1,79 @@
+# Runs on every pull request. Full packages are only built by build.yml.
+name: Test
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    name: Code and release notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ruff==0.17.8
+      # Only real mistakes, such as syntax errors and undefined names. Style is not checked.
+      - run: ruff check --select E9,F --ignore F841 --output-format github .
+      # Fails if CHANGELOG.md has no section for VERSION.
+      - if: '!cancelled()'
+        run: python tools/release_notes.py >> "$GITHUB_STEP_SUMMARY"
+  test:
+    name: App (${{ matrix.system }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: Linux, os: ubuntu-24.04, python: '3.12'}
+          - {system: Windows, os: windows-2022, python: '3.12'}
+          - {system: Windows, os: windows-2022, python: '3.13'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x64
+          cache: pip
+          cache-dependency-path: requirements-build.txt
+      - run: python -m pip install -r requirements-build.txt
+      - name: Unit tests
+        run: python -m unittest -v
+      - if: runner.os == 'Linux'
+        name: Install Tesseract and Chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng xvfb xauth
+          python -m playwright install --with-deps chromium
+      - if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-tesseract-ocr
+      - if: runner.os == 'Windows'
+        name: Find Tesseract
+        shell: msys2 {0}
+        run: |
+          test -f /ucrt64/bin/tesseract.exe
+          echo "TESSERACT_CMD=$(cygpath -w /ucrt64/bin/tesseract.exe)" >> "$(cygpath -u "$GITHUB_ENV")"
+          echo "TESSDATA_PREFIX=$(cygpath -w "$GITHUB_WORKSPACE")\\tools\\tessdata" >> "$(cygpath -u "$GITHUB_ENV")"
+      - if: runner.os == 'Windows'
+        name: Install Chromium
+        run: python -m playwright install chromium
+      # Opens the app, reads with Tesseract and starts Chromium. Never signs in.
+      - if: runner.os == 'Linux'
+        name: Self-test
+        run: xvfb-run -a python src/launch.py --self-test
+      - if: runner.os == 'Windows'
+        name: Self-test
+        run: python src/launch.py --self-test

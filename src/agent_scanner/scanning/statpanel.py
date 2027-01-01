@@ -127,6 +127,7 @@ def read_rows(page,found,area,record,folder,shot,clean,ocr,captures,agent=''):
     pitch=(area[3]-area[1])*63/1846
     seen=set()
     expected=10
+    prev=target=0
     try:
         for step in range(20):
             for attempt in range(3):

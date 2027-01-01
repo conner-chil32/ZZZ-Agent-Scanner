@@ -51,6 +51,10 @@ bash build-linux.sh --install-browser-deps
 
 ## Checks
 
+Every pull request runs the **Test** workflow: a check for coding mistakes, the unit tests in `tests/`, and the app's self-test on Windows and Linux. It also checks that `CHANGELOG.md` has notes for `VERSION`. Pull requests that change the packaging run **Build AgentScanner** too.
+
+To run the unit tests yourself, install `requirements-build.txt` and run `python -m unittest` from the main folder.
+
 Before creating the archive, the builder runs the packaged app with `--self-test`. This checks OCR, equipment icons, dashboard startup, and Chromium in visible and headless modes. If it fails, check the build log and `AgentScanner-startup.log` in your home folder. Share only the output of a successful build.
 
 ## Files the builder expects

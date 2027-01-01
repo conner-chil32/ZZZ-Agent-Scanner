@@ -3,6 +3,17 @@ on:
   workflow_dispatch:
   # Used by release.yml.
   workflow_call:
+  # Pull requests that change the packaging. test.yml covers the rest.
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - build.py
+      - requirements-build.txt
+      - installer/**
+      - tools/tessdata/**
+      - src/launch.py
+      - src/agent_scanner/paths.py
+      - src/agent_scanner/self_test.py
 permissions:
   contents: read
 jobs:
