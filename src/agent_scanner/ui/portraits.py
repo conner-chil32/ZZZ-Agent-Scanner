@@ -154,6 +154,7 @@ class Store:
         self.folder=Path(folder)
         self.files,self.figures=catalog(self.folder)
         self.usual_figure.cache_clear()
+        self.opened.cache_clear()
         self.sources.clear()
         self.custom.clear()
 
@@ -161,6 +162,23 @@ class Store:
         """The full picture to show for an agent."""
         art=self.art(name)
         return art[0] if art else self.usual_figure(name)
+
+    @lru_cache(maxsize=2)
+    def opened(self,path):return load(path,original=True)
+
+    def large(self,name):
+        """The same picture at its full size, and the name of its file without the folders above the agent's."""
+        key=ck.key(name)
+        if self.art(name):
+            look=self.looks[key]
+            if look==OWN:return self.opened(own_path(name)),''
+            path=skin_catalog.INDEX[key][look]
+            return self.opened(path),f'{key}/{path.stem}'
+        for path in (self.figures.get(slug(key)),FIGURES.get(slug(key))):
+            im=self.opened(path) if path else None
+            # Only the app's own art is known well enough to have a name.
+            if im is not None:return im,key if path==FIGURES.get(slug(key)) else ''
+        return None,''
 
     def source(self,name,scan=None):
         """The small picture to show for an agent. A scan can hand over the one it just captured."""

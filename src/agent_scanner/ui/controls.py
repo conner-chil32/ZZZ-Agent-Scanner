@@ -1,10 +1,11 @@
 """Form controls drawn to match the dashboard styles."""
 import tkinter as tk
 from collections import namedtuple
+from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from agent_scanner.ui import boxes, css, layouts, scenery, styles, theme
+from agent_scanner.ui import boxes, css, layouts, portraits, scenery, styles, theme
 from agent_scanner.ui.lettering import FONT_DIR
 from agent_scanner.ui.pages import Widgets
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
@@ -121,6 +122,7 @@ class Toggle(tk.Canvas):
         # Olive Drab has checkboxes instead.
         self.box=design=='Olive Drab'
         if self.box:self.W=self.H=15
+        if design=='The Stage':self.W,self.H=46,26
         self.words=None
         super().__init__(parent,width=self.W,height=self.H,bg=tone.bg,highlightthickness=2,highlightbackground=tone.bg,
                          highlightcolor=tone.fg,bd=0,takefocus=1,cursor='hand2')
@@ -130,6 +132,7 @@ class Toggle(tk.Canvas):
         self.round=design=='Random Play'
         self.hollow=design=='Night Signal'
         self.thread=design=='Wanted'
+        self.starry=design=='The Stage'
         self.enabled=True
         for key in ('<Button-1>','<space>','<Return>'):self.bind(key,self.flip)
         self.trace=variable.trace_add('write',lambda *a:self.draw())
@@ -168,6 +171,14 @@ class Toggle(tk.Canvas):
             pen.ellipse((x-r*.55,y-r*.6,x,y-r*.05),scenery.mix('#ffffff',str(color),.6))
             self.place_photo(im)
             return
+        if self.starry:
+            # A moon that goes across.
+            pen.rounded_rectangle((n//2,n//2,w-n//2-1,h-n//2-1),h//2,color if on else t.field,color,round(1.5*n))
+            x=w-13*n if on else 13*n
+            r=10*n if on else 9*n
+            pen.ellipse((x-r,h/2-r,x+r,h/2+r),t.ink if on and self.enabled else color if not on else t.muted)
+            self.place_photo(im)
+            return
         if self.hollow:pen.rectangle((n,n,w-n-1,h-n-1),outline=color,width=n)
         else:pen.rounded_rectangle((0,0,w-1,h-1),r,fill=color if on or not self.enabled else t.line)
         gap=5*n
@@ -195,10 +206,10 @@ class Toggle(tk.Canvas):
 def lettering(size):
     return ImageFont.truetype(str(FONT_DIR/'BarlowCondensed_700Bold_Italic.ttf'),size)
 
-def cover(key,w,h,tape):
-    """A small picture of a dashboard style. As a tape, it carries the style's name."""
+def cover(key,w,h):
+    """A small picture of a dashboard style."""
     style=styles.find(key) or styles.BUILT_IN[theme.DEFAULT]
-    with theme.using(style):return sketch(style,w,h) if style.id and not tape else draw_cover(style.design,style.name,w,h,tape)
+    with theme.using(style):return sketch(style,w,h) if (style.id or style.name!=style.design) else draw_cover(style.design,w,h)
 
 def sketch(style,w,h):
     """A custom style's dashboard, as blocks in its own colors."""
@@ -235,23 +246,11 @@ def sketch(style,w,h):
             pen.rectangle((x+5*n,y+4*n+i*9*n,x+5*n+u*(.4,.55,.34,.48)[i%4],y+6*n+i*9*n),theme.solid(theme.look('.agent .name').color))
     return im.convert('RGB').resize((w//n,h//n),Image.Resampling.LANCZOS)
 
-def draw_cover(name,title,w,h,tape):
+def draw_cover(name,w,h):
     n=2
     w,h=w*n,h*n
     bg,card,_,muted,line,accent=theme.palette(name,True)
-    colors={'Cover Story':(theme.tint(RED),'#ffffff'),'Random Play':(theme.tint(ORANGE),BLACK),'Night Signal':(accent,bg),'Olive Drab':(bg,'#ffffff'),
-        'Wanted':(theme.Fixed(theme.token('--poster')),'#2b1d10'),'Step Out':(theme.Fixed(theme.token('--lit')),theme.Fixed(theme.token('--agent-dark'))),'The Lineup':(theme.Fixed(theme.token('--photo')),'#1d1118')}
-    if tape:
-        im=Image.new('RGB',(w,h),colors[name][0])
-        pen=theme.Ink(im)
-        pen.rectangle((0,0,10*n,h),fill=BLACK)
-        words=title.upper().split()
-        if len(words)>2:words=[words[0],' '.join(words[1:])]
-        # A narrow shelf needs smaller lettering.
-        size=next((s for s in range(28,12,-1) if max(lettering(s*n).getlength(word) for word in words)<=w-24*n),12)
-        while len(words)>1 and lettering(size*n).getlength(words[-1])>w-24*n:words[-1]=words[-1][:-2].rstrip()+'…'
-        pen.multiline_text(((20 if size==28 else 15)*n,(8+28-size)*n),'\n'.join(words),fill=colors[name][1],font=lettering(size*n),spacing=0)
-    elif name in ('Wanted','Step Out','The Lineup'):
+    if name in ('Wanted','Step Out','The Lineup'):
         im=theme.wall((w,h),bg).convert('RGBA')
         pen=ImageDraw.Draw(im)
         lit,photo=(theme.token(n) for n in ('--lit','--photo'))
@@ -282,6 +281,7 @@ def draw_cover(name,title,w,h,tape):
                     pen.rectangle((x-6*n,y,x+6*n,y+h*.3),photo)
                     pen.rectangle((x-5*n,y+n,x+5*n,y+h*.2),theme.token('--depth'))
         im=im.convert('RGB')
+    elif name=='The Stage':im=starry_cover(w,h,bg,line,accent)
     elif name=='Cover Story':
         im=Image.new('RGB',(w,h),theme.tint('#e7dfcf'))
         pen=theme.Ink(im)
@@ -307,6 +307,30 @@ def draw_cover(name,title,w,h,tape):
         for y in range(0,h,16*n):pen.line((0,y,w,y),line,n)
         pen.line((0,h*.6,w*.4,h*.6,w*.47,h*.25,w*.55,h*.8,w*.61,h*.6,w,h*.6),accent,2*n)
     return im.resize((w//n,h//n),Image.Resampling.LANCZOS)
+
+@lru_cache(2)
+def stand_in(tall):
+    """Someone to stand on the small picture of The Stage."""
+    im=portraits.load(portraits.FIGURES['kafka'])
+    im=im.crop(im.getbbox())
+    return im.resize((round(im.width*tall/im.height),round(tall)),Image.Resampling.LANCZOS)
+
+def starry_cover(w,h,bg,line,accent):
+    im=theme.wall((w,h),bg).convert('RGBA')
+    pen=ImageDraw.Draw(im)
+    k=w/1310
+    face=css.color(theme.token('--face') or str(line))
+    for i in range(20):
+        x,y=(60+i%4*72)*k,(190+i//4*100)*k
+        if y+30*k<h:pen.ellipse((x-27*k,y-27*k,x+27*k,y+27*k),face,css.color(str(accent if i==5 else line)),max(1,round(3*k)))
+    cx,cy=w/2,h-130*k
+    for rx,ry in ((280,46),(420,68)):pen.ellipse((cx-rx*k,cy-ry*k,cx+rx*k,cy+ry*k),None,css.color(theme.token('--rim')),max(1,round((5 if rx<300 else 2)*k)))
+    who=stand_in(h*.74)
+    im.alpha_composite(who,(round(cx-who.width/2),max(0,round(cy+8*k-who.height))))
+    pen.rounded_rectangle((w-290*k,h*.26,w-90*k,h*.26+34*k),8*k,css.color(theme.token('--text')))
+    for i in range(4):pen.rectangle((w-290*k,h*(.4+i*.07),w-(40+i%2*50)*k,h*(.4+i*.07)+5*k),css.color(str(line)))
+    pen.rounded_rectangle((w-290*k,h*.72,w-30*k,h*.72+56*k),28*k,css.color(theme.token('--go') or str(accent)))
+    return im.convert('RGB')
 
 def barcode(w,h,bg):
     """Decoration only. It is the same for everyone and holds no account details."""

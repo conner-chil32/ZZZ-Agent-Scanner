@@ -21,6 +21,7 @@ from agent_scanner.ui.records import Records
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.settings_view import SettingsView
 from agent_scanner.ui.steady import steady
+from agent_scanner.ui.styles_view import StylesView
 from agent_scanner.ui.update_dialog import Updates
 from agent_scanner.ui.widgets import open_path, set_icon
 
@@ -56,13 +57,13 @@ class App:
         style.configure('Horizontal.TProgressbar',background=TEAL,troughcolor='#d5e0e7')
         self.design=self.prefs.get('design')
         if self.design not in tuple(theme.DESIGNS):self.design=theme.DEFAULT
-        # The custom style in use, or ''. Its pages come from self.design, which theme.apply() sets.
+        # The custom style in use, a built-in one that borrows its pages, or ''. The pages come from self.design, which theme.apply() sets.
         styles.load()
         self.style_editor=None
         # Set when a style is saved during Review, which keeps the colors it opened with.
         self.restyle_later=False
         self.custom=self.prefs.get('style') or ''
-        if self.custom not in styles.library:self.custom=''
+        if not styles.find(self.custom):self.custom=''
         self.artwork=self.prefs.get('artwork',True)
         # Whether Kafka may speak, and the line to play at the next safe moment.
         self.voices=bool(self.prefs.get('voices',True))
@@ -112,6 +113,9 @@ class App:
     def settings(self):
         self.open_page(SettingsView)
 
+    def show_styles(self):
+        self.open_page(StylesView)
+
     def open_page(self,kind):
         """Switch to a page. Returns it, or None while Manual review is open."""
         if self.editor:return
@@ -127,11 +131,11 @@ class App:
 
     @property
     def style_name(self):
-        return styles.library[self.custom].name if self.custom else self.design
+        return styles.find(self.style_key).name
 
     def choose_style(self,key):
         style=styles.find(key) or styles.BUILT_IN[theme.DEFAULT]
-        self.custom=style.id
+        self.custom=style.id or (style.name if style.name!=style.design else '')
         self.design=style.design
         self.restyle()
 

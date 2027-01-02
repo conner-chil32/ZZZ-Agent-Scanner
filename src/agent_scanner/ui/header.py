@@ -7,6 +7,8 @@ from agent_scanner.ui import lettering, theme
 from agent_scanner.ui.painter import TABS, Painter
 
 class Header(Painter):
+    low=True
+
     def __init__(self,app):
         super().__init__(app,tk.Canvas(app.root,highlightthickness=0,bd=0,height=72))
         self.sticker=None
@@ -46,7 +48,7 @@ class Header(Painter):
 
     def tall(self):
         kind=theme.look('.top').get('--layout')
-        return TABS if kind=='tabs' else 72 if kind=='banner' else max(72,self.head_height())
+        return TABS if kind=='tabs' else 72 if kind=='banner' else self.head_height() if kind=='icons' else max(72,self.head_height())
 
     def links_and_name(self):
         kind=theme.look('.top').get('--layout')

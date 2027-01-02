@@ -77,7 +77,7 @@ Click **Save image** (or press Ctrl+S) on a build, then choose **Landscape**, or
 
 Click **Activity** to see how long a scan took and why, the full log and the latest screenshot. You can start, pause or stop a scan there too. **Copy** copies the lines you have selected, or the whole log. Escape goes back.
 
-While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. Click a saved agent to open their build. In Random Play, the cassette reels turn until the scan ends, and stop while it is paused.
+While a scan runs, the dashboard shows the agent being read, the latest screenshot and the agents just saved. Night Signal shows the whole roster as a map instead. The Stage keeps its dashboard: a line passes behind the agent being read, the ring on the floor fills up, and agents still to come are gray. Click a saved agent to open their build. In Random Play, the cassette reels turn until the scan ends, and stop while it is paused.
 
 Agent statuses are shown as words or colors. Random Play marks agents that need review in pink. Cover Story leaves out **Saved**.
 
@@ -93,7 +93,7 @@ Agent statuses are shown as words or colors. Random Play marks agents that need 
 
 **Settings** opens in the main window. Changes apply and save straight away. The links at the top take you to any other page, and Escape returns to the dashboard. In Cover Story, pick a section from the contents on the left.
 
-- **Dashboard style**: Cover Story, Random Play, Night Signal or Olive Drab, each with light and dark modes and optional artwork. New installs start in Cover Story. You can also [make your own](#your-own-styles).
+- **Style**: click **Change Style** to see every style as a small dashboard, and click one to use it. Each has light and dark modes and optional artwork. New installs start in Cover Story. You can also [make your own](#your-own-styles).
 - **Portrait folder**: use your own images. Name each file after its agent, such as `Soldier 11.png` or `Jane Doe/portrait.png`. PNG, JPG, WebP and BMP work, and wide face crops look best. Restart after adding images to the same folder.
 - **HoYoLAB account**: the UID and region to scan. They are saved on your PC, not in exports or packages. **Sign in** opens your agent list to log in or check that your login still works. Settings shows when it last worked.
 - **Sign out**: remove your HoYoLAB login, UID and region from this PC, and optionally your settings, custom styles and cached files. Your scans are kept. Do this before giving the PC to someone else. Uninstalling the app does not remove this data.
@@ -106,7 +106,7 @@ The account, sign out, background browser and OCR threads are locked during a sc
 
 ### Your own styles
 
-Pick the style you want to start from in **Settings** and click **Style Editor…**. A built-in style is copied first, so the original stays as it is. Nothing changes in the app until you click **Save Style**.
+In **Settings**, click **Change Style**, pick the style you want to start from and click **Style Editor…**. A built-in style is copied first, so the original stays as it is. Nothing changes in the app until you click **Save Style**.
 
 **Point and edit**
 
@@ -114,7 +114,7 @@ Pick the style you want to start from in **Settings** and click **Style Editor�
 - Change its color, font, size, background, border and spacing on the right. Some parts also have layouts to choose from, shown as pictures.
 - Agents and buttons can look different when they are picked, flagged or under the mouse. Choose the state above the fields first.
 - The small previews show the same style before a scan, while scanning and with agents to review.
-- The button beside **Redo** chooses the page to change: **Dashboard**, **Activity**, **Import**, **Settings**, **Review**, **Build**, something a build opens or a saved picture. The pages show made-up scans, and nothing in them is yours. On **Settings** and **Review**, backgrounds are plain colors and corners are square. **Export** has no page to change, as it only asks where to save. Its link is part of the header.
+- The button beside **Redo** chooses the page to change: **Dashboard**, **Activity**, **Import**, **Settings**, **Styles**, **Review**, **Build**, something a build opens or a saved picture. The pages show made-up scans, and nothing in them is yours. On **Settings** and **Review**, backgrounds are plain colors and corners are square. **Export** has no page to change, as it only asks where to save. Its link is part of the header.
 - **Build**, **Saved picture** and **Phone picture** are a build and the pictures that **Save image** makes of it. Click their parts to change them as well. Saved pictures follow the build, but what you change on a saved picture stays there. Where things go is fixed.
 - **Stats + Skills**, **W-Engine**, **Drive Disc** and **Choose art** are what a build opens. The first three share their parts, so a change to one shows on all of them. Their font, text color, section titles and stat boxes follow the build until you change them here. The plain text behind **Details +** uses the same fonts and colors, but has no preview.
 - **Updates**, **Report a problem**, **HoYoLAB account** and **Sign out** are the small windows. They share their parts, so a change to one shows on all four. They have plain colors and square corners, and nothing on them can be hidden. The bar along their top belongs to Windows.
@@ -143,7 +143,7 @@ After you save a style, **Open folder** lets you edit it in any other program. T
 
 **Share**
 
-Click **Share…** to save the style as one `.agentstyle` file. To add one, click **Import style…** in Settings. The file holds the stylesheet, its pictures and fonts, and your name if you add it. It has nothing about your account or scans, and it cannot run code or go online. Nothing is uploaded.
+Click **Share…** to save the style as one `.agentstyle` file. To add one, click **Change Style** in Settings, then **Import style…**. The file holds the stylesheet, its pictures and fonts, and your name if you add it. It has nothing about your account or scans, and it cannot run code or go online. Nothing is uploaded.
 
 To add equipment artwork when running from source, put square images named after the item in `src/equipment`, such as `Catty Luck.png`.
 

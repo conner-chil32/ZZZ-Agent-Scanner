@@ -31,6 +31,9 @@ def card(build):
     if build.wanted:
         from agent_scanner.ui import wanted_build
         return wanted_build.stats(build)
+    if build.starry:
+        from agent_scanner.ui import planet_build
+        return planet_build.stats(build)
     rec=build.record
     stats=attributes(rec)
     raw=rec.get('skills') or {}

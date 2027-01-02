@@ -1,8 +1,6 @@
 """Olive Drab's settings: grouped form fields, like the dialogs of an old game client."""
 import tkinter as tk
 
-from PIL import Image, ImageTk
-
 from agent_scanner.paths import SCANS
 from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, theme
 from agent_scanner.ui.pages import around
@@ -22,7 +20,7 @@ class OliveSettings:
         left,right=(self.frame(page,self.base) for _ in range(2))
         left.grid(row=0,column=0,sticky='new',padx=(0,18))
         right.grid(row=0,column=1,sticky='new')
-        self.form(left,'Display',self.style_list,self.checks,self.portrait_field)
+        self.form(left,'Display',self.style_field,self.checks,self.portrait_field)
         self.form(left,'Scanner',self.scan_fields)
         self.form(right,'Account',self.account_fields)
         self.form(right,'Tools',self.tool_menu)
@@ -81,25 +79,17 @@ class OliveSettings:
         t=parent.tone
         return self.wear(tk.Label(parent,bg=t.bg,fg=t.muted,font=(PLAIN,-12),**options),'.note',source=options.get('textvariable'))
 
-    def style_list(self,form):
+    def style_field(self,form):
         t=form.tone
         row=self.name(form,'Style')
         box=self.well(form)
-        box.grid(row=row,column=1,columnspan=2,sticky='ew',pady=4)
-        self.photos={}
-        picked=theme.edges(True)[1] if self.app.dark.get() else t.line
-        for key,name in theme.every():
-            on=key==self.app.style_key
-            back=picked if on else t.field
-            photo=self.photos[key]=ImageTk.PhotoImage(self.cover(key,92,46).resize((40,20),Image.Resampling.LANCZOS),master=box)
-            line=self.focusable[key]=tk.Radiobutton(box,text='  '+name,image=photo,compound='left',value=key,variable=self.design,command=self.apply,indicatoron=False,
-                anchor='w',padx=6,pady=1,relief='flat',offrelief='flat',bd=0,cursor='hand2',bg=back,fg=t.accent if on else t.fg,selectcolor=picked,
-                activebackground=t.line,activeforeground=t.fg,highlightthickness=1,highlightbackground=back,highlightcolor=t.accent,font=(PLAIN,-13))
-            line.pack(fill='x')
-            self.wear(line,'.choice',('on',) if on else ())
-        row=self.frame(form,t)
-        row.grid(row=form.grid_size()[1],column=1,columnspan=2,sticky='w',pady=(2,6))
-        self.style_buttons(row)
+        box.grid(row=row,column=1,sticky='ew',pady=4)
+        words=tk.Label(box,text=self.app.style_name,width=1,anchor='w',bg=t.field,fg=t.fg,font=(PLAIN,-13),padx=6,pady=3)
+        words.pack(fill='x')
+        self.wear(words,'.field',sides=False)
+        box.configure(bg=words.cget('bg'))
+        self.trim(box,theme.look(words.part),words.cget('bg'))
+        self.style_button(form).grid(row=row,column=2,sticky='ew',padx=(8,0))
 
     def checks(self,form):
         self.check(form,'dark','Dark mode',self.dark,self.apply)

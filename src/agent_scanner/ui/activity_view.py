@@ -7,6 +7,7 @@ from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.pages import BORDERS, TEXT, Canvas
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, PLAIN, RED
+from agent_scanner.ui.planet_pages import PlanetActivity
 from agent_scanner.ui.scan_bar import BAR, ScanBar
 from agent_scanner.ui.wanted_pages import WantedActivity
 
@@ -47,7 +48,7 @@ class ActivityView(Page):
         self.board.stop()
         super().close(restore)
 
-class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
+class Board(OliveActivity,WantedActivity,PlanetActivity,Canvas,ScanBar):
     page_area='.activity'
 
     def __init__(self,app,canvas):
@@ -127,9 +128,10 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
         # The color of each kind of work in the chart.
         self.colors={part:theme.Fixed(theme.token('--chart-'+part.lower())) for part in timing.PARTS}
         page=self.bg
+        self.thin=6 if a.design=='The Stage' else 16
         self.bar_style('Vertical.TScrollbar')
         self.behind(self.h-BAR)
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted}.get(a.design,self.cover)()
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted,'The Stage':self.planet}.get(a.design,self.cover)()
         self.bg=page
         self.scan_bar()
         self.finish()
@@ -244,7 +246,8 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
                 if part=='Other' and d.parts[part]<.05:continue
                 size=self.wide('.note',part,13)
                 if xx+size+19>x+w:break
-                self.box(xx,y+4,11,11,self.colors[part])
+                if kind=='round':self.dot(xx,y+10,self.colors[part])
+                else:self.box(xx,y+4,11,11,self.colors[part])
                 self.words('.note',xx+17,y+10,part,13,muted)
                 xx+=size+(34 if w>430 else 26)
             y+=26;h-=26
@@ -253,7 +256,7 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
         else:
             rows=d.steps
             longest=rows[0][1]
-        size=38 if kind in ('photo','print') and self.by=='agent' else 34
+        size=38 if kind in ('photo','print') and self.by=='agent' else 40 if kind=='round' else 34
         room=h-24
         self.fits=max(1,room//size)
         size=min(size+6,room/self.fits)
@@ -263,10 +266,10 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
         self.list=(x,y,w,room)
         if last:
             w-=22
-            self.row_scroll.place(x=x+w+6,y=y,width=16,height=room)
+            self.row_scroll.place(x=x+w+22-self.thin,y=y,width=self.thin,height=room)
             self.used.add('row_scroll')
             self.row_scroll.set(self.first/len(rows),(self.first+self.fits)/len(rows))
-        names=min(190,max(92,int(w*.27)))
+        names=min(190,max(132 if kind=='round' else 92,int(w*.27)))
         if self.by=='step':names=min(280,int(w*.5))
         start=x+names
         value=104 if self.by=='step' else 58
@@ -279,14 +282,15 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
             middle=yy+size/2
             hot=('hover',) if self.over==i else ()
             self.put('.row',x-6,yy+1,w+12,size-1,rule if hot else '',states=hot)
-            self.rule(x,yy,w,2 if kind=='number' else 1,rule)
+            if kind!='round':self.rule(x,yy,w,2 if kind=='number' else 1,rule)
             if kind=='grid':
                 for j in range(1,9):self.c.create_line(start+j*length/8,yy+5,start+j*length/8,yy+size-4,fill=theme.tint(muted if self.over==i else rule))
             left=x
             if self.by=='step':
                 name,seconds,share,calls=row
                 self.words('.row .name',left,middle,name,13,ink,width=names-10,states=hot)
-                self.box(start,middle-6,max(2,length*seconds/longest),12,self.colors[timing.part(name)])
+                if kind=='round':self.colored(start,middle,length*seconds/longest,[(length,self.colors[timing.part(name)])])
+                else:self.box(start,middle-6,max(2,length*seconds/longest),12,self.colors[timing.part(name)])
                 self.words('.row .value',x+w,middle,f'{seconds:.1f} s {share:4.0%}',12,ink,MONO,anchor='e',states=hot)
             else:
                 if kind=='number':
@@ -297,16 +301,22 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
                     if photo and kind=='print':self.printed(('row',row.agent),photo,left,yy+3,44,int(size)-5)
                     elif photo:self.image(('row',row.agent),photo,left,yy+3,44,int(size)-5,center=portraits.center(photo))
                     if names>140 or photo:left+=52
+                elif kind=='round':
+                    photo=self.a.records.assets.source(row.agent) if row.agent else None
+                    face=min(36,int(size)-6)
+                    if photo:self.round_photo(photo,left,middle-face/2,face)
+                    left+=face+12
                 self.words('.row .name',left,middle,row.title,13,self.red if kind=='print' and d.slowest and row is d.slowest else ink if row.agent else muted,'Cinzel' if kind=='print' else None,start-left-8,kind=='number',states=hot)
                 xx=start
-                for part in timing.PARTS:
+                if kind=='round':self.colored(start,middle,length*row.total/longest,[(length*row.parts[p]/longest,self.colors[p]) for p in timing.PARTS if length*row.parts[p]/longest>=.8])
+                for part in timing.PARTS if kind!='round' else ():
                     piece=length*row.parts[part]/longest
                     if piece<.8:continue
                     self.box(xx,middle-7,max(1,piece-1.5),14,self.colors[part])
                     xx+=piece
                 self.words('.row .value',x+w,middle,timing.clock(row.total) if kind=='number' and row.total>=60 else f'{row.total:.1f} s',12,ink,MONO,anchor='e',states=hot)
             self.areas.append((yy,yy+size,i))
-        self.rule(x,y+self.fits*size,w,1,rule)
+        if kind!='round':self.rule(x,y+self.fits*size,w,1,rule)
         self.words('.note',x,foot,self.detail(rows),12,muted,width=w)
 
     def no_timing(self,x,y,w,ink=None,muted=None):
@@ -360,7 +370,7 @@ class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
         self.used.add('log')
         first,last=self.log.yview()
         if first>0 or last<1:
-            self.log_scroll.place(x=x+w-16,y=y,width=16,height=h)
+            self.log_scroll.place(x=x+w-self.thin,y=y,width=self.thin,height=h)
             self.used.add('log_scroll')
 
     def bar_style(self,name):

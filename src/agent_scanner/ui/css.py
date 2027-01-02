@@ -103,7 +103,7 @@ OPENED=(
         ('.skill .name','Name','.skill','',''),
         ('.skill .value','Level','.skill','',''),
         ('.steps','Skill blocks','-','One for each level. Only has a color. Not on every page.',''),
-        ('.panel','Panel','','Only on Console and Old game client pages.',''),
+        ('.panel','Panel','','Only on Console, Old game client and Under the stars pages.',''),
         ('.column','Column title','','Only on Old game client pages.',''),
         ('.choice','Choice','','An Overclock level, or a disc in a list. These always show.','on'),
         ('.text','Effect','','What an item or set does.',''),
@@ -158,7 +158,6 @@ PAGES=(
         ('.link','Section link','','Only on Magazine and Bounty board pages.','on'),
         ('h3','Section title','','',''),
         ('.panel','Panel','','The boxes around some sections.',''),
-        ('.choice','Style','','A style to choose from.','on'),
         ('.name','Name of a setting','','',''),
         ('.note','Note','','Small text under a setting.',''),
         ('.switch','Switch','-','Its color is what it has while it is on.',''),
@@ -166,9 +165,17 @@ PAGES=(
         ('.button','Button','','','hover'),
         ('.line','Lines','-','Between the settings. Only has a color.',''),
     )),
+    ('.styles','Styles','Everything behind the page. Its font and color pass down to the text on it.',(
+        ('h2','Title','','',''),
+        ('.note','Note','','Small text beside the title.',''),
+        ('.choice','Style','','A style to choose from.','on'),
+        ('.choice .name','Name','.choice','','on'),
+        ('.choice .note','Note','.choice','Which one is in use, and which are yours.','on'),
+        ('.button','Button','.button','Settings, Import style and Style Editor.','hover'),
+    )),
     ('.review','Review','Everything behind the page. Its font and color pass down to the text on it.',(
         ('h2','Large title','','Only on Magazine, Video shop and Bounty board pages.',''),
-        ('.panel','Panel','','The boxes the page is made of. Only on Video shop, Console and Bounty board pages.',''),
+        ('.panel','Panel','','The boxes the page is made of. Only on Video shop, Console, Bounty board and Under the stars pages.',''),
         ('.column','Column title','','Only on Old game client pages.',''),
         ('.flag','Flag','','Something to check.','on'),
         ('.flag .name','Name','.flag','','on'),
@@ -204,12 +211,12 @@ for _root,_name,_note,_parts in (*OPENED,*PAGES):
     PARTS+=[Part(f'{_root} {part}',name,'' if up=='-' else up if up=='.button' else f'{_root} {up}'.strip(),note,states) for part,name,up,note,states in _parts]
 PART={p.selector:p for p in PARTS}
 # Parts that start with one of these are not on the dashboard.
-AREAS=('.build','.share','.detail','.picker','.activity','.import','.settings','.review','.dialog')
+AREAS=('.build','.share','.detail','.picker','.activity','.import','.settings','.styles','.review','.dialog')
 # Made of Tk's own widgets, which only have plain colors and square corners.
 FLAT={p for p in PART if p.startswith(('.settings','.review','.dialog'))}|{'.activity .log'}
 # On those pages, only boxes, titles, notes and lines can be hidden. The rest is what the page is for.
-HIDES={p for p in PART if p.startswith(('.activity ','.import ','.settings ','.review ')) and p.split()[-1] in ('h2','h3','.note','.line','.panel','.well','.time','.fact','.column','.flags') and p not in ('.settings .panel','.review .panel','.review .column')}
-ALWAYS={p for p in PART if p.startswith(('.activity','.import','.settings','.review','.dialog'))}-HIDES
+HIDES={p for p in PART if p.startswith(('.activity ','.import ','.settings ','.styles ','.review ')) and p.split()[-1] in ('h2','h3','.note','.line','.panel','.well','.time','.fact','.column','.flags') and p not in ('.settings .panel','.review .panel','.review .column')}
+ALWAYS={p for p in PART if p.startswith(('.activity','.import','.settings','.styles','.review','.dialog'))}-HIDES
 
 def area(part):
     """Which of AREAS a part is in, or '' for the dashboard and what is around it."""
@@ -273,26 +280,26 @@ Setting=namedtuple('Setting','name parts choices note')
 # Our own properties. CSS starts the names of these with two dashes.
 SETTINGS=[Setting(*s) for s in (
     ('--pages',':root',{'cover-story':'Magazine','random-play':'Video shop','night-signal':'Console','olive-drab':'Old game client',
-        'wanted':'Bounty board','step-out':'Row of slots','lineup':'Photos on a thread'},
+        'wanted':'Bounty board','step-out':'Row of slots','lineup':'Photos on a thread','the-stage':'Under the stars'},
         'How Settings, Review, Activity, Import, builds and saved pictures are laid out. Only works in :root.'),
     ('--contrast',':root',{'auto':'Fix text that cannot be read','exact':'Use my colors as they are'},
         'auto turns text black or white where its own color would disappear. Only works in :root.'),
     ('--layout','.titlebar',{'slashes':'Slashes and a barcode','tape':'A tape and its stripes','pulse':'A heartbeat','plain':'The app name',
-        'thread':'A spider on its thread','slats':'Slanted blocks','pegs':'Photos pegged to a thread'},''),
-    ('--layout','.top',{'bar':'Name on the left, links on the right','banner':'Key art behind a sticker','tabs':'A row of tabs','center':'Links in the middle'},''),
+        'thread':'A spider on its thread','slats':'Slanted blocks','pegs':'Photos pegged to a thread','pills':'Round buttons'},''),
+    ('--layout','.top',{'bar':'Name on the left, links on the right','banner':'Key art behind a sticker','tabs':'A row of tabs','center':'Links in the middle','icons':'Icons in the middle'},''),
     ('--layout','.poster',{'cutout':'Figure over a caption','facts':'Name, figure, then facts','sheet':'Framed picture, then facts','deck':'A wide tape deck',
-        'wanted':'Wanted, with a bounty','stage':'Stepping out of the row below','hung':'At the end of the threads'},''),
-    ('--layout','.headline',{'count':'How many agents','name':'The agent’s name in 3D'},''),
+        'wanted':'Wanted, with a bounty','stage':'Stepping out of the row below','hung':'At the end of the threads','planet':'Standing on a planet, across the whole window'},''),
+    ('--layout','.headline',{'count':'How many agents','name':'The agent’s name in 3D','details':'The agent’s name and what is saved'},''),
     ('--layout','.roster',{'list':'Lines','cards':'Cards','shelf':'Tapes on a shelf','table':'A table you can sort',
-        'wings':'Wanted posters on both sides','slats':'A row of slots','photos':'Photos on threads'},'The wings go on both sides of a portrait that is beside them.'),
+        'wings':'Wanted posters on both sides','slats':'A row of slots','photos':'Photos on threads','faces':'Round portraits'},'The wings go on both sides of a portrait that is beside them.'),
     ('--columns','.roster','1 to 8','For the list and cards layouts. Leave it out to fit the window.'),
     ('--scanning','.dashboard',{'preview':'Portrait beside the capture','map':'Map, capture and event log','tape':'A turning tape','same':'Same as before the scan'},
         'What takes over while a scan runs.'),
     ('--layout','.scan',{'bar':'Large buttons','fields':'Form fields over a status line',
-        'torn':'Torn paper and ink stamps','slots':'A slot for every agent','tags':'Paper tags on a thread'},''),
-    ('--layout','.meter',{'bar':'Solid','stripes':'Striped','blocks':'Blocks'},''),
-    ('--pattern','.window',{'none':'None','grid':'Grid lines','dots':'Dotted lines','threads':'Threads across the page','scene':'Where the agent is from'},
-        'Grids and lines are only on the dashboard. A scene is behind every page, and builds and saved pictures too.'),
+        'torn':'Torn paper and ink stamps','slots':'A slot for every agent','tags':'Paper tags on a thread','floating':'Round buttons on the page'},''),
+    ('--layout','.meter',{'bar':'Solid','stripes':'Striped','blocks':'Blocks','thin':'A thin line'},''),
+    ('--pattern','.window',{'none':'None','grid':'Grid lines','dots':'Dotted lines','threads':'Threads across the page','scene':'Where the agent is from','space':'Stars and a planet'},
+        'Grids and lines are only on the dashboard. A scene and stars are behind every page, and builds and saved pictures too.'),
     ('--picture-strength','.window','5% to 100%','How much of the background picture shows through the page color.'),
 )]
 
@@ -310,6 +317,8 @@ TOKENS=[Token(*t) for t in (
     ('--poster','Poster paper','Wanted'),('--ink','Stamp ink','Wanted'),('--gold','Bounties','Wanted'),('--photo','Photos and tags','The Lineup'),
     ('--chart-waiting','Waiting','Activity chart'),('--chart-capture','Capture','Activity chart'),('--chart-reading','Reading','Activity chart'),
     ('--chart-retries','Retries','Activity chart'),('--chart-other','Other','Activity chart'),
+    ('--sky','Top of the sky','Stars and a planet'),('--dusk','Bottom of the sky','Stars and a planet'),('--nebula','Right cloud','Stars and a planet'),('--haze','Left cloud','Stars and a planet'),
+    ('--planet','Planet','Stars and a planet'),('--ground','Planet, nearer','Stars and a planet'),('--shade','Planet, nearest','Stars and a planet'),('--rim','Edge and rings','Stars and a planet'),
     ('--glow','Glow','Night Signal builds and saved pictures'),('--screen','Screen','Night Signal builds and saved pictures'),
 )]
 # The colors of a page, in the order the drawing code takes them.

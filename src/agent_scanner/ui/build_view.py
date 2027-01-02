@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk, ImageFilter
 
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
 from agent_scanner.paths import ASSETS, ROOT
-from agent_scanner.ui import card_export, portraits, theme, wanted_build
+from agent_scanner.ui import card_export, planet_build, portraits, theme, wanted_build
 from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.art_picker import ArtPicker
 from agent_scanner.ui.cassette_label import paste_label
@@ -93,6 +93,8 @@ class Build(OliveBuild,ArtPicker):
         self.olive=app.design=='Olive Drab'
         # Wanted keeps the click areas, but draws its own card. See wanted_build.
         self.wanted=app.design=='Wanted'
+        # So does The Stage. See planet_build.
+        self.starry=app.design=='The Stage'
         # The portrait is the usual artwork. The figure is what the build shows, which can be a skin.
         self.figure=self.portrait=self.records.assets.usual_figure(name) or self.records.assets.usual_source(name)
         # Choose art takes over the right side of the card.
@@ -113,6 +115,9 @@ class Build(OliveBuild,ArtPicker):
         self.ink,self.on=WHITE,BLACK
         if self.wanted:
             colors=self.bg,self.panel,self.ink,_,_,self.ac=theme.palette('Wanted',theme.mode)
+            self.on=theme.ink_for(colors,theme.mode)
+        elif self.starry:
+            colors=self.bg,self.panel,self.ink,_,_,self.ac=theme.palette('The Stage',theme.mode)
             self.on=theme.ink_for(colors,theme.mode)
         elif self.olive:self.bg,self.panel,_,_,_,self.ac=theme.palette('Olive Drab',True)
         else:
@@ -332,6 +337,7 @@ class Build(OliveBuild,ArtPicker):
     def paint(self):
         """Draw the card. See share_card for the picture to share."""
         if self.wanted:return wanted_build.paint(self)
+        if self.starry:return planet_build.paint(self)
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)

@@ -18,12 +18,12 @@ from agent_scanner.ui.widgets import open_path
 KINDS=[('Agent Scanner style','*'+styles.SUFFIX),('All files','*.*')]
 ADDABLE=[('Pictures and fonts','*.png *.jpg *.jpeg *.webp *.ttf *.otf')]
 WORDS={'idle':'Before a scan','scanning':'While scanning','flagged':'Agents to review'}
-PAGES=(('dashboard','Dashboard'),('activity','Activity'),('import','Import'),('settings','Settings'),('review','Review'),('build','Build'),('stats','Stats + Skills'),('engine','W-Engine'),('disc','Drive Disc'),('picker','Choose art'),('share','Saved picture'),('phone','Phone picture'),
+PAGES=(('dashboard','Dashboard'),('activity','Activity'),('import','Import'),('settings','Settings'),('styles','Styles'),('review','Review'),('build','Build'),('stats','Stats + Skills'),('engine','W-Engine'),('disc','Drive Disc'),('picker','Choose art'),('share','Saved picture'),('phone','Phone picture'),
        ('updates','Updates'),('report','Report a problem'),('account','HoYoLAB account'),('signout','Sign out'))
 # These are windows, which have the same parts.
 WINDOWS=('updates','report','account','signout')
 # The part that holds all the others on a page. Both saved pictures have the same ones.
-ROOTS={'dashboard':'','activity':'.activity','import':'.import','settings':'.settings','review':'.review','build':'.build','stats':'.detail','engine':'.detail','disc':'.detail','picker':'.picker','share':'.share','phone':'.share',**dict.fromkeys(WINDOWS,'.dialog')}
+ROOTS={'dashboard':'','activity':'.activity','import':'.import','settings':'.settings','styles':'.styles','review':'.review','build':'.build','stats':'.detail','engine':'.detail','disc':'.detail','picker':'.picker','share':'.share','phone':'.share',**dict.fromkeys(WINDOWS,'.dialog')}
 
 def open_editor(app):
     """Edit the style in use. A built-in one is copied, so it can always be gone back to."""
@@ -33,7 +33,7 @@ def open_editor(app):
         old.win.lift()
         old.win.focus_set()
         return
-    app.style_editor=StyleEditor(app,styles.copy(app.style_key) if not app.custom else styles.library[app.custom].twin())
+    app.style_editor=StyleEditor(app,styles.library[app.custom].twin() if app.custom in styles.library else styles.copy(app.style_key))
 
 def bring_in(app):
     """Add a style from a file someone shared, and use it."""
@@ -312,7 +312,7 @@ class StyleEditor:
         if w<60 or h<60:return
         view=self.view(self.state)
         try:
-            if self.page in ('activity','import','settings','review',*WINDOWS):
+            if self.page in ('activity','import','settings','styles','review',*WINDOWS):
                 page=self.page_view()
                 page.render(self.shown,self.dark,w,h)
                 self.took(page.marks,page.usual)
@@ -779,7 +779,7 @@ class Share:
         win.resizable(False,False)
         draft=editor.draft
         text(win,'Share '+draft.name,size=18,bold=True).pack(anchor='w')
-        text(win,'Saves everything to one file. Anyone can open it with Import style in Settings.',quiet=True,wraplength=400).pack(anchor='w',pady=(4,12))
+        text(win,'Saves everything to one file. Anyone can open it with Import style, under Change Style in Settings.',quiet=True,wraplength=400).pack(anchor='w',pady=(4,12))
         pictures=sum(f.startswith('images/') for f in draft.files)
         fonts=len(draft.files)-pictures
         held=['The stylesheet']+([f"{pictures} picture{'' if pictures==1 else 's'}"] if pictures else [])+([f"{fonts} font{'' if fonts==1 else 's'}"] if fonts else [])

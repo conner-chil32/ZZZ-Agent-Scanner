@@ -59,6 +59,9 @@ def title_bar(kind):
         elif kind=='pegs':
             line(4,23,59,27,114,23,color=accent,w=1.5)
             for i in range(7):box(10+i*15,26,9,(11,8,12,9,10,8,11)[i],accent if i==1 else HIGH);box(13+i*15,22,3,6,MID)
+        elif kind=='pills':
+            box(8,26,34,5,accent)
+            for x,w in ((58,26),(87,11),(101,11)):box(x,23,w,12,MID,6)
         elif kind=='pulse':line(8,29,46,29,51,22,57,37,62,25,66,29,110,29,color=accent,w=1.5)
         else:
             ring(14,29,5,HIGH,2);box(24,26,40,5,HIGH)
@@ -81,6 +84,10 @@ def top(kind):
             for i in range(5):line(50+i*16,38,70+i*16,0,color=MID,w=4)
             box(8,8,34,11,HIGH);box(8,19,40,11,accent)
             box(8,42,102,16)
+        elif kind=='icons':
+            box(8,18,22,8,HIGH)
+            for i in range(4):box(40+i*15,14,7,7,MID if i else accent,1);box(38+i*15,24,11,3,MID if i else accent)
+            line(38,30,49,30,color=accent)
         else:
             for i in range(4):box(8+i*23,16 if i else 13,21,11,MID if i else accent,1)
             line(0,26,W,26,color=HIGH)
@@ -104,6 +111,11 @@ def poster(kind):
                 for i in range(4):box(8+i*14,y+4,9,11,HIGH)
             person(88,4,26,HIGH)
             for i in range(3):box(72,42+i*5,34,2,MID)
+        if kind=='planet':
+            box(6,3,106,52,LOW)
+            for r in range(30):line(59-r*1.7,46+r*r*.008,59+r*1.7,46+r*r*.008,color=accent if r==11 else MID,w=1)
+            box(6,55,106,3,BACK)
+            person(59,7,23,HIGH)
             return
         box(37,3,44,52,LOW)
         if kind=='wanted':
@@ -129,6 +141,10 @@ def roster(kind):
             for i in range(9):
                 x,y=7+i%3*35,5+i//3*17
                 box(x,y,32,14,accent if not i else LOW);box(x+1,y+1,30,12,BACK);box(x+3,y+3,9,8,MID);box(x+15,y+4,13,3,HIGH);box(x+15,y+9,8,2,MID)
+        elif kind=='faces':
+            for i in range(10):
+                x,y=19+i%5*20,15+i//5*26
+                ring(x,y,8,accent if i==1 else MID,2);box(x-3,y-3,6,6,MID,3);box(x-7,y+11,14,2.5,HIGH)
         elif kind=='shelf':
             for i in range(12):box(8+i*8.5,8+i%3,7,37-i%3,HIGH if i!=3 else accent);box(8+i*8.5,8+i%3,7,10,MID)
             box(5,45,108,4,MID)
@@ -189,12 +205,17 @@ def scan(kind):
         elif kind=='tags':
             line(0,17,59,21,W,17,color=accent,w=1.5);box(8,20,20,18,HIGH);box(32,20,20,18,HIGH);box(82,20,28,18,accent)
             for x in (17,41,95):box(x,16,3,7,MID)
+        elif kind=='floating':
+            box(7,22,30,14,MID,7);box(56,27,18,4,HIGH);box(78,20,33,18,accent,9)
         else:
             box(7,18,18,4,MID);box(28,15,26,10,LOW);line(28,15,54,15,color=MID);box(84,15,27,10,accent);line(7,33,111,33);box(7,39,44,3,MID)
     return draw
 
 def meter(kind):
     def draw(box,line,ring,person,accent):
+        if kind=='thin':
+            box(9,28,100,3,MID,1);box(9,28,58,3,accent,1)
+            return
         box(9,24,100,11)
         if kind=='blocks':
             for i in range(8):box(11+i*7,26,5,7,accent)
@@ -215,6 +236,10 @@ def pattern(kind):
         elif kind=='scene':
             ring(86,20,6,accent,6);box(6,42,106,10,MID)
             for i in range(8):box(10+i*13,(30,24,34,20,32,27,35,26)[i],8,20,MID)
+        elif kind=='space':
+            for x,y in ((14,12),(30,20),(52,11),(70,24),(88,14),(103,22),(42,28),(20,33),(95,31)):box(x,y,1.6,1.6,HIGH)
+            for r in range(26):line(59-r*2,40+r*r*.012,59+r*2,40+r*r*.012,color=accent if r>23 else MID,w=1.2)
+            box(6,40,106,12,MID)
         elif kind=='dots':
             for y in range(10,50,6):
                 for x in range(10,110,6):box(x,y,1.4,1.4,MID)
@@ -241,6 +266,10 @@ def pages(kind):
         elif kind=='step-out':
             roster('slats')(box,line,ring,person,accent);person(77,4,30,HIGH);line(8,20,52,13,color=accent,w=8)
         elif kind=='lineup':poster('hung')(box,line,ring,person,accent)
+        elif kind=='the-stage':
+            line(8,47,38,47,color=accent,w=2);person(23,7,26,HIGH)
+            box(46,8,64,18,MID,5);box(46,30,64,22,MID,5)
+            for i in range(4):ring(56+i*15,41,4,w=1)
         else:
             for i in range(3):box(8+i*20,8,18,8,MID if i else HIGH)
             box(8,16,102,36);line(8,16,110,16,color=HIGH)
@@ -250,6 +279,10 @@ def pages(kind):
 def headline(kind):
     def draw(box,line,ring,person,accent):
         if kind=='count':box(10,16,26,26,accent);box(42,19,44,8,HIGH);box(42,33,60,4,MID)
+        elif kind=='details':
+            box(36,6,34,8,HIGH);box(36,17,18,3,accent)
+            for i in range(3):box(36,25+i*6,18,2.5,MID);box(70,25+i*6,12,2.5,accent if i else HIGH)
+            box(36,45,46,8,MID,4)
         else:
             for i in range(5):line(14+i*18,40-i,20+i*18,18-i,color=MID,w=9);line(12+i*18,37-i,18+i*18,15-i,color=accent,w=8)
     return draw

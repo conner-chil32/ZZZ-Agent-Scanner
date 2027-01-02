@@ -4,12 +4,14 @@ Notable changes to Agent Scanner, condensed from the original release notes.
 
 ## 1.0.1
 
-- **A Style Editor.** Make a style by clicking any part of the app and changing its colors, fonts, borders and layout, or by writing its CSS. Everything shows in a live preview before, during and after a scan. Open it from **Settings**.
+- **A Style Editor.** Make a style by clicking any part of the app and changing its colors, fonts, borders and layout, or by writing its CSS. Everything shows in a live preview before, during and after a scan. Open it from **Settings** > **Change Style**.
 - **Style builds and saved pictures too.** Click any part of a build or a **Save image** picture to change its colors, fonts, background and border, or hide it. Saved pictures follow the build unless you change them on their own. **Stats + Skills**, W-Engines, Drive Discs and **Choose art** can be changed the same way.
-- **Style Activity, Import, Settings and Review.** Choose the page at the top of the Style Editor, then click its parts to change them. The colors of the Activity chart are in **Colors and pages**.
+- **A page for styles.** **Change Style** in Settings shows every style as a small dashboard. Click one to use it.
+- **Style Activity, Import, Settings, Styles and Review.** Choose the page at the top of the Style Editor, then click its parts to change them. The colors of the Activity chart are in **Colors and pages**.
 - **Style the small windows.** Updates, Report a problem, HoYoLAB account, and Sign out and clear data share their parts, so one change shows on all four.
 - **Mix the layouts.** Put the tape shelf beside a cover portrait, or the sortable table under the key art. Every header, portrait, agent list and scan view from the four styles can be combined.
 - **Styles can hold pictures and fonts**, and one file shares them all. Styles you made or exported with 1.0.0 still work.
+- **A new style: The Stage.** The agent you pick stands on the edge of a planet under the stars, with a shadow and a reflection on the floor and everyone else in round portraits beside them. Settings, Activity, Import, Review, builds and **Save image** have see-through panels under the same sky.
 - **New Save image layouts.** Choose **Landscape**, or **Portrait** for phones. Both show the agent's full stats, and each Drive Disc now appears once, with its substats.
 - **Updated W-Engines:** Requiem Araneae.
 

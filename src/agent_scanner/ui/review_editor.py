@@ -11,6 +11,7 @@ from agent_scanner.ui import boxes, controls, css, portraits, theme
 from agent_scanner.ui.formatting import SLOTS, label
 from agent_scanner.ui.olive_review import ROW as LINE, OliveReview
 from agent_scanner.ui.pages import BORDERS, TEXT, around
+from agent_scanner.ui.planet_forms import PlanetReview
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS, WHITE
 from agent_scanner.ui.review_sheet import Sheet
 from agent_scanner.ui.wanted_forms import WantedReview
@@ -31,7 +32,7 @@ def picture_title(path):
     if kind in ('stats','skins') and number.isdecimal():return f'{kind.capitalize()} {int(number)+(kind=="stats")}'
     return {'details':'Agent page','potential-vision':'Potential Vision','stats-bottom':'End of stats'}.get(stem,stem.replace('-',' ').capitalize())
 
-class Editor(OliveReview,WantedReview,controls.Kit):
+class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
     page_area='.review'
 
     def __init__(self,app,name=None):
@@ -46,6 +47,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         self.night=app.design=='Night Signal'
         self.plain=app.design=='Olive Drab'
         self.wanted=app.design=='Wanted'
+        self.starry=app.design=='The Stage'
         # Height of a line in the list of flags.
         self.row=LINE if self.plain else ROW
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
@@ -61,6 +63,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
         if self.plain:self.bad=theme.Fixed(theme.token('--warn'))
         if self.wanted:self.bad=theme.Fixed(theme.token('--ink'))
+        if self.starry:self.bad=theme.Fixed(theme.token('--warn'))
         self.focusable={}
         self.sheets={}
         self.inputs=[]
@@ -75,7 +78,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         self.body=self.frame(self.win,self.base)
         self.body.pack(fill='both',expand=True,padx=24 if self.plain else 20,pady=12)
         self.body.rowconfigure(0,weight=1)
-        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page,'Wanted':self.posters}.get(app.design,self.proofs)()
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page,'Wanted':self.posters,'The Stage':self.planet}.get(app.design,self.proofs)()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
 
@@ -153,6 +156,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
     def bar(self):
         if self.plain:return self.buttons_row()
         if self.wanted:return self.torn_bar()
+        if self.starry:return self.sky_bar()
         tone=self.deck if self.pop else self.raised if self.night else self.base
         if not self.pop and not self.night:
             foot=self.frame(self.win,tone)
@@ -184,6 +188,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         """A scrollbar that hides when everything fits. Its space stays, so showing it never changes the
         layout, which could otherwise show and hide it forever."""
         bar=ttk.Scrollbar(parent,command=canvas.yview)
+        self.slim_bar(bar,parent.tone)
         gutter=tk.Frame(parent,bg=parent.cget('bg'),width=bar.winfo_reqwidth()+4)
         gutter.pack(side='right',fill='y')
         bar.lift()
@@ -218,6 +223,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
     def draw_list(self):
         if self.plain:return self.draw_table()
         if self.wanted:return self.draw_cards()
+        if self.starry:return self.draw_flags()
         c=self.list
         t=c.tone
         c.delete('all')
@@ -509,7 +515,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
     def wrap(self,width):
         """Fit names, and the columns of a new build, to the space there is."""
         for words,share in self.names:
-            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night or self.wanted else 105)))
+            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night or self.wanted or self.starry else 105)))
 
     def see(self,widget):
         """Focus an input and scroll it into view."""
@@ -534,7 +540,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         """Rows of values. Ones that passed every check stay locked until clicked."""
         t,form=self.tone,self.form
         build=self.key=='build'
-        both=self.night or self.plain or self.wanted or build
+        both=self.night or self.plain or self.wanted or self.starry or build
         if any(not x.long for x in lines) and both:
             for i,title in enumerate(('Saved','New') if build else ('Scan','Save as'),1):
                 self.wear(tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else self.face(-12)),'.note').grid(row=self.at,column=i,sticky='w',padx=(12 if self.plain else 8,0))
@@ -607,17 +613,19 @@ class Editor(OliveReview,WantedReview,controls.Kit):
         if line.group=='skins' and line.open:
             return self.box(parent,line,'name',16,-13,PLAIN if self.plain else MONO)[1]
         if line.open and line.choices and not line.fixed:
+            def names(b):
+                menu=b.menu=tk.Menu(b,tearoff=0,font=self.face(-13,False),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
+                for name in line.choices:menu.add_command(label=label(name),command=lambda n=name:self.rename(line,b,n))
+                menu.add_separator()
+                menu.add_command(label='Remove this row',command=lambda:self.remove(line))
+                return menu
+            if self.starry:return self.round_choice(parent,line,names)
             b=tk.Menubutton(parent,text=(line.title or 'Choose a stat')+' ▾',relief='flat',bd=0,padx=6,pady=3,cursor='hand2',bg=t.line,fg=self.bad if line.flagged and self.pop else t.fg,
                 activebackground=t.accent,activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,takefocus=1,font=self.face(-13),anchor='w')
             if self.plain:
                 b.configure(bg=t.field,fg=self.color(line),activebackground=t.line,activeforeground=t.fg,highlightbackground=t.field,pady=2)
                 self.edge(b,t,False)
-            menu=tk.Menu(b,tearoff=0,font=self.face(-13,False),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
-            for name in line.choices:menu.add_command(label=label(name),command=lambda n=name:self.rename(line,b,n))
-            menu.add_separator()
-            menu.add_command(label='Remove this row',command=lambda:self.remove(line))
-            b.configure(menu=menu)
-            b.menu=menu
+            b.configure(menu=names(b))
             if self.plain:return self.wear(b,'.field',states,css.Edge(1,'inset',None))
             return self.wear(b,'.button')
         color=t.muted if quiet and not line.flagged else self.color(line)
@@ -655,6 +663,7 @@ class Editor(OliveReview,WantedReview,controls.Kit):
     def box(self,parent,line,part,width,size,face=MONO):
         """A bordered text box tied to a line's name or value."""
         t=self.tone
+        if self.starry:return self.round_box(parent,line,part,width,size)
         edge=tk.Frame(parent,bg=(theme.tint(PINK) if self.pop and t is self.deck else self.bad if not self.night else t.accent) if line.flagged else t.line)
         var=tk.StringVar(edge,getattr(line,part))
         def typed(*a):

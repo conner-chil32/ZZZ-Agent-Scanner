@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 
 from agent_scanner import updates
 from agent_scanner.paths import BROWSER_PROFILE, STARTUP_LOG, USER_DATA
-from agent_scanner.ui import dialogs, lettering, styles
+from agent_scanner.ui import dialogs, lettering, space, styles
 from agent_scanner.ui.widgets import btn, label
 
 # On Linux, USER_DATA is ~/AgentScanner, where someone may also have extracted the
@@ -24,8 +24,8 @@ def remove_login():
         if re.fullmatch('signout-[0-9a-f]{4}',folder.name):shutil.rmtree(folder)
 
 def remove_cache():
-    """Delete cached portraits, pictures added for agents, custom styles, scan times, downloaded installers and the last startup error."""
-    folders=[USER_DATA/'Portraits',USER_DATA/'Art',styles.FOLDER,lettering.CACHE]
+    """Delete cached portraits and shadows, pictures added for agents, custom styles, scan times, downloaded installers and the last startup error."""
+    folders=[USER_DATA/'Portraits',USER_DATA/'Art',styles.FOLDER,lettering.CACHE,space.CACHE]
     files=[p for folder in folders for p in folder.glob('*.png') if re.fullmatch('[0-9a-f]{64}',p.stem)]
     styles.delete_all()
     files+=[p for p in USER_DATA.glob('last-full-*.seconds') if re.fullmatch(r'last-full-\d+',p.stem)]

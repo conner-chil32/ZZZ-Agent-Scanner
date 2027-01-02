@@ -8,12 +8,12 @@ from PIL import ImageTk
 from agent_scanner import VERSION
 from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
-from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, style_editor, theme, voice_lines
+from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, theme, voice_lines
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
-from agent_scanner.ui.pages import BORDERS, around
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, ORANGE, PLAIN, RED, SANS
+from agent_scanner.ui.planet_forms import PlanetSettings
 from agent_scanner.ui.wanted_forms import WantedSettings
 from agent_scanner.ui.widgets import label
 
@@ -21,7 +21,7 @@ WIDTH=1120
 THREADS=tuple(map(str,range(1,17)))
 SECTIONS=('Appearance','Scanning','Account','Folders','Help and data')
 
-class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
+class SettingsView(OliveSettings,WantedSettings,PlanetSettings,Page,controls.Kit):
     title='Settings'
     key='settings'
     page_area='.settings'
@@ -29,7 +29,6 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
     def build(self):
         self.syncing=True
         self.section=SECTIONS[0]
-        self.design=tk.StringVar()
         self.dark=tk.BooleanVar()
         self.art=tk.BooleanVar()
         self.voices=tk.BooleanVar()
@@ -80,12 +79,13 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.focusable={}
         self.short={}
         self.canvas.configure(bg=bg)
+        self.slim_bar(self.scroll,self.base)
         self.canvas.delete('all')
         self.page=self.frame(self.canvas,self.base,padx=20,pady=7)
         self.page.part=self.page_area
         self.item=self.canvas.create_window(self.canvas.winfo_width()//2,0,window=self.page,anchor='n',width=self.width or 740)
         self.page.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=(0,0,1,self.page.winfo_reqheight())))
-        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog,'Wanted':lambda:self.posters(self.groups())}.get(app.design,self.contents)()
+        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog,'Wanted':lambda:self.posters(self.groups()),'The Stage':self.planet}.get(app.design,self.contents)()
         self.bind_wheel(self.page)
         self.notes()
         self.sweep()
@@ -156,7 +156,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         return self.app.palette[5]
 
     def shop(self):
-        """Random Play: a membership card, and the styles on a shelf."""
+        """Random Play: a membership card beside everything else."""
         self.page.columnconfigure(1,weight=1)
         side=self.frame(self.page,self.base)
         side.grid(row=0,column=0,sticky='n',padx=(0,24))
@@ -178,8 +178,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.tools(desk)
         main=self.frame(self.page,self.base)
         main.grid(row=0,column=1,sticky='new')
-        self.styles(main)
-        for title,group in (('Look',(self.look,self.portraits)),('Scanner',(self.scanner,self.scans))):
+        for title,group in (('Look',(self.styles,self.look,self.portraits)),('Scanner',(self.scanner,self.scans))):
             self.heading(main,title)
             for part in group:part(main)
 
@@ -200,6 +199,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
 
     def row(self,parent,title,note='',last=False):
         """A setting's name on the left. Returns its line, for the control on the right, and its title."""
+        if self.app.design=='The Stage':return self.round_row(parent,title,note,last)
         line=self.frame(parent,parent.tone)
         line.pack(fill='x',pady=3)
         words=self.frame(line,parent.tone)
@@ -224,71 +224,10 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         return switch
 
     def styles(self,parent):
-        t=parent.tone
-        if self.night:
-            line,_=self.row(parent,'Style')
-            box=self.frame(line,t)
-            box.grid(row=0,column=1)
-        else:
-            box=self.frame(parent,t)
-            box.pack(fill='x')
-        self.photos={}
-        for i,(key,name) in enumerate(theme.every()):
-            on=key==self.app.style_key
-            # The frame around each style marks the one in use. Tk draws no border on this kind of button.
-            edge=tk.Frame(box,bg=t.bg,bd=0)
-            card=self.focusable[key]=tk.Radiobutton(edge,text=name,value=key,variable=self.design,command=self.apply,indicatoron=False,relief='flat',offrelief='flat',
-                bd=0,cursor='hand2',bg=t.bg,fg=t.fg,selectcolor=t.bg,activebackground=t.bg,activeforeground=t.fg,font=(SANS,-14,'bold'))
-            if self.night:
-                edge.configure(bg=t.accent if on else t.line)
-                card.configure(text=name.split()[0] if key in theme.DESIGNS and len(name.split()[0])>4 else name,padx=10,pady=3,fg=t.accent if on else t.fg,font=(SANS,-13,'bold'))
-                card.pack(padx=1,pady=1,fill='x')
-                edge.grid(row=i//4,column=i%4,sticky='ew',padx=(6,0),pady=(0,4))
-                self.wear_choice(card,edge,on,t.line)
-                self.outline(card,edge,t)
-                continue
-            mark=theme.tint(CREAM if self.app.dark.get() else BLACK) if self.pop else t.accent
-            edge.configure(bg=mark if on else t.bg)
-            card.configure(width=1,pady=0)
-            if self.pop:card.configure(text='')
-            else:card.configure(compound='top',pady=3,fg=self.warm() if on else t.fg)
-            card.pack(fill='x',padx=3,pady=3)
-            self.wear_choice(card,edge,on)
-            self.outline(card,edge,t)
-            box.columnconfigure(i%4,weight=1,uniform='style')
-            edge.grid(row=i//4,column=i%4,sticky='sew',padx=(0 if i%4==0 else 5,0 if i%4==3 else 5))
-            def fit(event,name=key,card=card,on=on):
-                width=event.width-4
-                if width<30 or self.photos.get(name,(0,))[0]==width:return
-                height=(80 if on else 70) if self.pop else 92
-                photo=ImageTk.PhotoImage(self.cover(name,width,height),master=card)
-                self.photos[name]=width,photo
-                card.configure(image=photo)
-            card.bind('<Configure>',fit)
-        if self.pop:
-            tk.Frame(parent,bg=theme.tint('#c98a3c'),height=2).pack(fill='x')
-            tk.Frame(parent,bg=theme.tint('#8a5a2b'),height=6).pack(fill='x')
-        row=self.frame(parent,t)
-        row.pack(anchor='e' if self.night else 'w',pady=(4 if self.night else 10,12))
-        self.style_buttons(row)
+        line,_=self.row(parent,'Style',self.app.style_name)
+        self.style_button(line).grid(row=0,column=1,padx=(12,0))
 
-    def wear_choice(self,card,edge,on,line=None):
-        """Give a style to choose from its look. edge is the frame that marks the one in use."""
-        states=('on',) if on else ()
-        self.wear(card,'.choice',states,sides=False)
-        if not on:self.usually('.choice',around(line))
-        look=theme.look(self.named('.choice'),*states)
-        if look.fill and not on and not line or any(b in look for b in BORDERS):edge.configure(bg=card.cget('bg'))
-        self.trim(edge,look,card.cget('bg'))
-
-    def cover(self,key,width,height):
-        """A small picture of a style."""
-        return controls.cover(key,width,height,self.pop)
-
-    def style_buttons(self,row):
-        app=self.app
-        self.push(row,'customize','Style Editor…',lambda:style_editor.open_editor(app)).pack(side='left')
-        self.push(row,'import style','Import style…',lambda:style_editor.bring_in(app)).pack(side='left',padx=(8,0))
+    def style_button(self,parent):return self.push(parent,'styles','Change Style',self.app.show_styles)
 
     def look(self,parent):
         self.toggle(parent,'dark','Dark mode',self.dark,self.apply)
@@ -306,6 +245,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.scanner_controls+=self.thread_field(box)
 
     def thread_field(self,box):
+        if self.app.design=='The Stage':return self.round_threads(box)
         less=self.push(box,'less','−',lambda:self.step(-1))
         entry=self.focusable['threads']=tk.Entry(box,textvariable=self.threads,width=3,justify='center',**self.field(box.tone))
         more=self.push(box,'more','+',lambda:self.step(1))
@@ -379,15 +319,17 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         row=self.frame(parent,t)
         row.pack(anchor='w')
         self.sign_in=self.push(row,'sign in','Sign in',self.app.sign_in)
-        self.sign_out=self.push(row,'sign out','Sign out…',lambda:clear_data.show(self.app))
+        self.sign_out=self.push(row,'sign out','Sign out…',self.forget_account)
         for button in (self.sign_in,self.sign_out):button.pack(side='left',padx=(0,6))
         self.scanner_controls+=[entry,choice,self.sign_out]
 
+    def forget_account(self):clear_data.show(self.app)
+
     def region_choice(self,parent,**look):
         t=parent.tone
-        look={'relief':'flat','bd':0,'font':(SANS,-14,'bold'),'pady':6,**look}
-        choice=self.focusable['region']=self.region_button=tk.Menubutton(parent,anchor='w',padx=8,cursor='hand2',bg=t.field,fg=t.fg,activebackground=t.line,
-            activeforeground=t.fg,disabledforeground=t.muted,highlightthickness=1,highlightbackground=t.line,highlightcolor=t.accent,takefocus=1,width=22,**look)
+        look={'relief':'flat','bd':0,'font':(SANS,-14,'bold'),'pady':6,'padx':8,'highlightthickness':1,'activebackground':t.line,'activeforeground':t.fg,**look}
+        choice=self.focusable['region']=self.region_button=tk.Menubutton(parent,anchor='w',cursor='hand2',bg=t.field,fg=t.fg,
+            disabledforeground=t.muted,highlightbackground=t.line,highlightcolor=t.accent,takefocus=1,width=22,**look)
         menu=tk.Menu(choice,tearoff=0,font=(PLAIN if self.plain else SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink,selectcolor=t.fg)
         for name in REGIONS:menu.add_radiobutton(label=name,value=name,variable=self.region)
         choice.configure(menu=menu)
@@ -399,12 +341,14 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         if not hasattr(self,'account_note'):self.account_note=Note(self.win)
         return self.account_note.text
 
-    def tools(self,parent):
+    def tools(self,parent):self.tools_in(parent,parent)
+
+    def tools_in(self,*parents):
         app=self.app
-        for last,key,title,note,text,command in (
+        for parent,(last,key,title,note,text,command) in zip(parents,(
                 (False,'updates','Updates','You have version '+VERSION+'.','Check',app.updates.show),
-                (True,'report','Report a problem','','Open',lambda:problem_report.show(app))):
-            line,_=self.row(parent,title,note,last)
+                (True,'report','Report a problem','','Open',lambda:problem_report.show(app)))):
+            line,_=self.row(parent,title,note,last or parents[0] is not parents[1])
             self.push(line,key,text,command).grid(row=0,column=1,padx=(12,0))
 
     # State
@@ -413,7 +357,6 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         """Show the app's current settings, colors and scan lock."""
         app=self.app
         self.syncing=True
-        self.design.set(app.style_key)
         self.dark.set(app.dark.get())
         self.art.set(app.artwork)
         self.voices.set(app.voices)
@@ -457,7 +400,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.lock_note.configure(text='Scanner and account options unlock after the scan.' if running else 'Changes are saved automatically.')
 
     def resize(self,event):
-        width=min(event.width,WIDTH)
+        width=min(event.width,WIDTH if self.app.design!='The Stage' else 1440)
         self.canvas.coords(self.item,event.width//2,0)
         if width!=self.width:
             self.width=width
@@ -477,7 +420,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         app.dark.set(self.dark.get())
         app.artwork=self.art.get()
         # Draws this page again too.
-        app.choose_style(self.design.get())
+        app.restyle()
         app.save_settings()
 
     def set_output(self,folder):

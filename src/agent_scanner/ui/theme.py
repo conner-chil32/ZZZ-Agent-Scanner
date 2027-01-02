@@ -7,7 +7,7 @@ from functools import lru_cache
 from PIL import Image, ImageDraw
 
 from agent_scanner.gamedata import agent_catalog
-from agent_scanner.ui import boxes, css, scenery, styles
+from agent_scanner.ui import boxes, css, scenery, space, styles
 
 # The built-in styles. Each also names the pages that come with it.
 DESIGNS=tuple(styles.BUILT_IN)
@@ -89,6 +89,11 @@ def shade(name,usual,color):
 def token(name,dark=None):
     return style.sheet.token(name,mode if dark is None else bool(dark))
 
+def clear(name):
+    """A color by name as (red, green, blue, solid), for one that may be see-through. None if there is none."""
+    try:return css.color(style.sheet.fill_in(f'var({name})',mode))
+    except css.Bad:return None
+
 def solid(rgba,back=None):
     """A color as Tk takes it. A see-through one is mixed into what is behind it."""
     if rgba[3]==255:return Fixed(css.hexa(rgba))
@@ -151,26 +156,33 @@ class Ink(ImageDraw.ImageDraw):
 
 # The background picture
 
-def wall(size,back):
-    """What the style puts behind everything, over the page color. None if that is only a color."""
+def wall(size,back,low=False):
+    """What the style puts behind everything, over the page color. None if that is only a color. low is for pages other than the dashboard."""
     window=look('.window')
-    if min(size)<1 or not window.get('layers') and window.get('--pattern') not in ('scene','threads'):return None
-    return _wall(version,tuple(size),str(back))
+    if min(size)<1 or not window.get('layers') and window.get('--pattern') not in ('scene','threads','space'):return None
+    return _wall(version,tuple(size),str(back),low and window.get('--pattern')=='space')
 
 @lru_cache(8)
-def _wall(number,size,back):
+def _wall(number,size,back,low):
     window=look('.window')
     small=size
     # Large cards are drawn at three times their size. The picture does not need that.
     while small[0]*small[1]>4_000_000:small=small[0]//2,small[1]//2
-    page=scenery.scene(place,small).convert('RGBA') if window.get('--pattern')=='scene' else Image.new('RGBA',small,back)
+    pattern=window.get('--pattern')
+    if pattern=='scene':page=scenery.scene(place,small).convert('RGBA')
+    elif pattern=='space':
+        # A small picture shows all of it, instead of a corner at its usual size.
+        k=max(1,812/size[0])
+        small=round(small[0]*k),round(small[1]*k)
+        page=space.sky(small,[css.color(str(token(name)))[:3] for name in space.COLORS],mode,css.color(back)[:3] if low else None).convert('RGBA')
+    else:page=Image.new('RGBA',small,back)
     page=Image.alpha_composite(page,boxes.layers(window,*small,style.picture)).convert('RGB')
     strength=window.get('--picture-strength',1)
     if strength<1:page=Image.blend(Image.new('RGB',small,back),page,strength)
     if window.get('--pattern')=='threads':
         lines=scenery.loose_threads(small,token('--accent'))
         page.paste(lines,(0,0),lines)
-    return page if small==size else page.resize(size,Image.Resampling.BILINEAR)
+    return page if small==size else page.resize(size,Image.Resampling.BILINEAR,reducing_gap=3)
 
 def apply(app):
     from agent_scanner.ui import lettering

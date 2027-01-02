@@ -30,11 +30,27 @@
   --chart-reading: #8b7fd0;
   --chart-retries: #5fb389;
   --chart-other: #8c8c8c;
+  --sky: #070a1e;
+  --dusk: #1a2050;
+  --nebula: #33408f;
+  --haze: #4b3a93;
+  --planet: #7f8ff0;
+  --ground: #2f3a8c;
+  --shade: #0d1233;
+  --rim: #cfe0ff;
 }
 .light {
   --gold: #7d5a14;
   --good: #126443;
   --warn: #c51c33;
+  --sky: #dfe7fb;
+  --dusk: #c5d1f5;
+  --nebula: #ffffff;
+  --haze: #e6d9fb;
+  --planet: #ffffff;
+  --ground: #d5def9;
+  --shade: #b9c8f2;
+  --rim: #6f86d8;
 }
 .window {
   color: var(--text);

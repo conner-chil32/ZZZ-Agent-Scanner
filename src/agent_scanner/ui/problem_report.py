@@ -9,7 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from agent_scanner import VERSION
 from agent_scanner.paths import FROZEN, STARTUP_LOG
-from agent_scanner.ui import dialogs
+from agent_scanner.ui import dialogs, styles
 from agent_scanner.ui.scan_bar import MODES
 from agent_scanner.ui.widgets import btn, label
 
@@ -36,7 +36,7 @@ def build(app):
     add('System',platform.platform())
     add('Python',platform.python_version()+' / Tk '+str(app.root.tk.call('info','patchlevel')))
     add('Screen',f'{app.root.winfo_screenwidth()}x{app.root.winfo_screenheight()}, scaling {float(app.root.tk.call("tk","scaling")):.2f}')
-    add('Style',('Custom, based on ' if app.custom else '')+app.design+(', dark' if app.dark.get() else ', light'))
+    add('Style',('Custom, based on '+styles.library[app.custom].base if app.custom in styles.library else app.style_name)+(', dark' if app.dark.get() else ', light'))
     add('Region',app.prefs.get('region') or 'not set')
     add('Mode',MODES[app.mode.get()])
     add('Background browser','on' if app.hidden.get() else 'off')

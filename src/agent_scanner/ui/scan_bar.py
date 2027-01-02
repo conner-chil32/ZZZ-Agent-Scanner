@@ -7,7 +7,7 @@ from agent_scanner import VERSION
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import USER_DATA
 from agent_scanner.scanning.scan_time import last_full
-from agent_scanner.ui import css, theme
+from agent_scanner.ui import css, space, theme
 from agent_scanner.ui.formatting import SLOTS
 from agent_scanner.ui.painter import MONO, RED, SANS, Painter
 from agent_scanner.ui.stage_bar import PICTURED, StageBar
@@ -112,6 +112,13 @@ class ScanBar(StageBar,Painter):
     def meter(self,x,y,w,bg=None,fill=None):
         look=theme.look('.meter')
         kind=look.get('--layout')
+        if kind=='thin':
+            y+=4
+            filled=round(w*self.fraction)
+            self.mark('.meter',x,y,w,5)
+            self.box(x,y,w,5,theme.solid(look.fill) if look.fill else self.line,r=2)
+            if filled>4:self.box(x,y,filled,5,fill or theme.solid(look.color),r=2)
+            return
         if kind=='blocks':
             self.segments(x,y,w,28 if fill is None else 13,self.fraction)
             return
@@ -132,6 +139,9 @@ class ScanBar(StageBar,Painter):
             return
         if look.get('--layout') in PICTURED:
             self.pictured_bar(look.get('--layout'),self.h-BAR,BAR)
+            return
+        if look.get('--layout')=='floating':
+            self.floating_bar()
             return
         w,y=self.w,self.h-BAR
         right=w-20-235
@@ -164,6 +174,60 @@ class ScanBar(StageBar,Painter):
         if past:self.say('.scan p',x,y+49,past,size=13,width=right-14-x)
         title,ready=self.action()
         self.button('run',right,y+16,235,44,title,a.begin,None if ready else self.line,enabled=ready,part='.start')
+
+    def floating_bar(self):
+        """Round buttons straight on the page, under whatever is above them."""
+        a=self.a
+        w,y=self.w,self.h-41
+        if self.view is not None and not self.scene:
+            # Keeps the words clear of whatever the background picture has here.
+            low=space.fade(w,BAR+12,css.color(str(self.bg)))
+            self.view=self.view.copy()
+            self.view.paste(low,(0,self.h-low.height),low)
+            self.piece((theme.version,'low',w),lambda:low,0,self.h-low.height)
+        self.part('.scan',0,self.h-BAR,w,BAR)
+        right=w-28
+        wide=268 if w>=1100 else 200
+        if a.running:
+            x=24
+            self.button('stop',right-wide*.56,y-23,wide*.56,46,'Stop safely',a.cancel_run,part='.start')
+            pause=right-wide
+            self.button('run',pause,y-23,wide*.44-14,46,'Resume' if a.paused else 'Pause',a.toggle_pause,enabled=a.can_pause,size=16)
+            if a.signing_in:
+                self.say('.scan',x,y,self.status,width=pause-24-x)
+                return
+            clock=a.clock
+            known=self.live and clock and clock.total and ('•' in self.status or a.paused)
+            text=f'Agent {min(clock.done+1,clock.total)} of {clock.total}' if known else self.status
+            if known and a.paused:text='Paused. '+text
+            left=a.remaining.get()
+            note=a.elapsed.get()+' so far'+(f', {left} left' if left[:1].isdigit() else '. '+left if left not in ('','—') else '')
+            room=300 if w>=1100 else 224
+            self.say('.scan',x,y-11,text,width=room-8)
+            self.say('.scan p',x,y+11,note,width=room-8)
+            self.meter(x+room,y-6,pause-16-x-room)
+            return
+        x=24
+        x+=self.say('.scan p',x,y,'Mode')+12
+        width=self.measure(self.mode+' ▾',13)+34
+        self.button('mode',x,y-20,width,40,self.mode+' ▾',self.choose_mode,size=13)
+        x+=width+22
+        if self.limited:
+            x+=self.say('.scan p',x,y,'Agent limit')+12
+            look=theme.look('.button')
+            back=theme.solid(look.fill,self.bg) if look.fill else self.bg
+            edge=theme.tint(RED) if not a.limit_valid() else self.accent if self.limit_focus else None
+            if edge:look=css.Look({**look,**{'border-'+s:css.Edge(2,'solid',css.color(str(edge))) for s in css.AROUND}})
+            self.dress(look,('.button','limit',str(edge)),x,y-20,70,40)
+            self.place_limit(x+15,y-11,40,22,0,back,back,theme.solid(look.color,back),theme.solid(look.color,back),self.font_of(look,13))
+            self.used.add('limit')
+            x+=92
+        title,ready=self.action()
+        self.button('run',right-wide,y-25,wide,50,title,a.begin,enabled=ready,part='.start' if ready else '.button',size=18)
+        past=self.last_scan() if a.mode.get()==0 else ''
+        end=right-wide-24
+        self.say('.scan',end,y-(10 if past else 0),self.status,width=end-x,anchor='e')
+        if past:self.say('.scan p',end,y+11,past,width=end-x,anchor='e')
 
     def action(self):
         """What the start button says, and whether it can be used."""

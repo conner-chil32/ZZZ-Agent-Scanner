@@ -23,8 +23,8 @@ class Item:
         item=gear.get(key) or {}
         self.disc=key in SLOTS
         self.slot=SLOTS.index(key)+1 if self.disc else 0
-        self.pop,self.night,self.wanted=build.pop,build.night,build.wanted
-        self.ac=build.ac if self.pop or self.wanted else theme.tint('#68eeff' if self.night else '#ff5263')
+        self.pop,self.night,self.wanted,self.starry=build.pop,build.night,build.wanted,build.starry
+        self.ac=build.ac if self.pop or self.wanted or self.starry else theme.tint('#68eeff' if self.night else '#ff5263')
         name=item.get('name') or ''
         self.name,ref=(disc_catalog if self.disc else engine_catalog).find(name)
         ref=ref or {}
@@ -75,6 +75,9 @@ def render(m,tall=0):
     if m.wanted:
         from agent_scanner.ui import wanted_build
         return wanted_build.item(m,tall)
+    if m.starry:
+        from agent_scanner.ui import planet_build
+        return planet_build.item(m,tall)
     # Render at twice logical size, then downsample once at the window scale.
     pop,night,ac=m.pop,m.night,m.ac
     cover=not (pop or night)

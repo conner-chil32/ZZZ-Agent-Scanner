@@ -9,7 +9,7 @@ from PIL import ImageTk
 from agent_scanner.scanning import performance as perf
 from agent_scanner.scanning.scanner import REGIONS
 from agent_scanner.paths import ASSETS
-from agent_scanner.ui import account_dialog, activity_view, clear_data, css, dialogs, header, import_view, playback, portraits, problem_report, review_editor, settings_view, theme, timing, update_dialog
+from agent_scanner.ui import account_dialog, activity_view, clear_data, css, dialogs, header, import_view, playback, portraits, problem_report, review_editor, settings_view, styles_view, theme, timing, update_dialog
 from agent_scanner.ui.controls import cover
 from agent_scanner.ui.formatting import SLOTS
 from agent_scanner.ui.painter import Painter
@@ -43,7 +43,7 @@ class Above(Drawn,header.Header):
         self.here=here
 
 class Board(Drawn):
-    """What the previews of Activity and Import have in common."""
+    """What the previews of Activity, Import and Styles have in common."""
     def __init__(self,app,stage):
         self.screen=stage
         self.marks,self.written=[],{}
@@ -55,7 +55,8 @@ class Board(Drawn):
         self.first=0
         self.fits=1
         # Skips the constructors that make widgets.
-        super(activity_view.Board if isinstance(self,activity_view.Board) else import_view.Board,self).__init__(app,stage)
+        real=next(k for k in (activity_view.Board,import_view.Board,styles_view.Board) if isinstance(self,k))
+        super(real,self).__init__(app,stage)
 
     def finish(self):pass
 
@@ -95,6 +96,30 @@ class Import(Board,import_view.Board):
         self.picked=app.records.path if app.design!='Olive Drab' else self.scans[1][1].resolve()
 
     def contents(self,path,stamp):return self.inside[path]
+
+class Styles(Board,styles_view.Board):
+    covers={}
+
+    def __init__(self,app,stage):
+        super().__init__(app,stage)
+        self.bar=Bar(self)
+
+    def is_focused(self,key):return False
+
+    def tidy(self,shown):pass
+
+    def picture(self,key,x,y,w,h):
+        # These only change with the styles on this PC, so making them once is enough.
+        at=key,w,h
+        if at not in self.covers:
+            if len(self.covers)>200:self.covers.clear()
+            self.covers[at]=cover(*at)
+        self.screen.create_image(x,y,image=self.keep(self.covers[at]),anchor='nw')
+
+    def keep(self,im):
+        """A picture that lasts as long as this does."""
+        self.shown=getattr(self,'shown',[])+[self.photo(im)]
+        return self.shown[-1]
 
 class Copied:
     """Real widgets, made where nobody sees them. paint() then copies them to a Stage."""
@@ -218,8 +243,6 @@ class Copied:
         page.screen.create_image(x,y,image=self.photos_shown[-1],anchor=anchor)
 
 class Settings(Copied,settings_view.SettingsView):
-    covers={}
-
     def __init__(self,app,parent,width,height):
         self.app=app
         self.win=self.hide(parent,width,height,theme.token('--bg'))
@@ -232,14 +255,6 @@ class Settings(Copied,settings_view.SettingsView):
             for i,(name,sheet) in enumerate(self.sheets.items()):sheet.grid(row=i,column=1,sticky='new',pady=(0,18))
             self.page.grid_slaves(column=0)[0].grid(rowspan=len(self.sheets))
         self.settle()
-
-    def cover(self,key,width,height):
-        # These only change with the styles on this PC, so making them once is enough.
-        at=key,width,height,self.pop
-        if at not in self.covers:
-            if len(self.covers)>200:self.covers.clear()
-            self.covers[at]=cover(key,width,height,self.pop)
-        return self.covers[at]
 
     def needs(self):return self.page.winfo_reqheight()+self.footer.winfo_reqheight()
 
@@ -434,6 +449,9 @@ class WindowPreview:
                 stage.scale,stage.left,stage.top=scale,left,top
                 stage.shared=True
                 board=Above(a,stage,None)
+                # The picture behind the pages is not behind these windows.
+                board.view=None
+                board.background=nothing
                 board.start()
                 # The bar that Windows puts on top, which no style can change.
                 stage.create_rectangle(0,-self.HEAD,wide,0,fill='#e9ebef',outline='')
@@ -451,7 +469,7 @@ class WindowPreview:
 
 class PagePreview:
     """One of the pages, under the title bar and the header, on a canvas."""
-    DRAWN={'activity':Activity,'import':Import}
+    DRAWN={'activity':Activity,'import':Import,'styles':Styles}
     # Made of widgets.
     BUILT={'settings':Settings,'review':Review}
 
@@ -482,10 +500,10 @@ class PagePreview:
         with theme.using(style,dark):
             a.dark.set(dark)
             a.design=style.design
-            a.style_key=style.base
+            a.style_key,a.style_name=style.base,style.name
             a.palette=theme.palette(style.design,dark)
             c.delete('all')
-            above=Above(a,Stage(c),self.page)
+            above=Above(a,Stage(c),'settings' if self.page=='styles' else self.page)
             head=above.tall()
             inside=Stage(c,BAR+head,HEIGHT-head)
             board=real=None

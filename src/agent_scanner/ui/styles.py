@@ -31,7 +31,7 @@ FONTS=('.ttf','.otf')
 
 # The built-in styles, and what --pages calls the pages each one came with.
 PAGES={'cover-story':'Cover Story','random-play':'Random Play','night-signal':'Night Signal','olive-drab':'Olive Drab',
-       'wanted':'Wanted','step-out':'Step Out','lineup':'The Lineup'}
+       'wanted':'Wanted','step-out':'Step Out','lineup':'The Lineup','the-stage':'The Stage'}
 # Colors that pages and builds draw with in many shades: name, usual color, and the shades that follow it.
 OWN={
     'Cover Story':(
@@ -51,6 +51,7 @@ OWN={
     'Wanted':(('--poster','#d9c9a3',''),('--ink','#b3124f',''),('--gold','#e9cf97','')),
     'Step Out':(('--lit','#ff3dac',''),('--depth','#6d0d4c','')),
     'The Lineup':(('--lit','#ff3dac',''),('--depth','#6d0d4c',''),('--photo','#f5eef0','')),
+    'The Stage':(),
 }
 # What the colors of a 1.0.0 style are called now.
 OLD_NAMES={'bg':'--bg','card':'--panel','fg':'--text','muted':'--quiet','line':'--line','accent':'--accent','main':'--cover','dark':'--block','paper':'--paper',
@@ -274,7 +275,7 @@ def load():
 def copy(key):
     """A new style that starts out looking like another one. Not saved yet."""
     old=find(key) or BUILT_IN['Cover Story']
-    return Style(old.base,free_name(old.name if old.id else 'My '+old.name),old.css,old.files,old.author)
+    return Style(old.base,free_name(old.name if old.id else 'My '+old.name.removeprefix('The ')),old.css,old.files,old.author)
 
 def delete(style):
     folder=location(style)

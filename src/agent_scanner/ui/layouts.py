@@ -9,6 +9,7 @@ from agent_scanner.paths import ASSETS
 from agent_scanner.ui import boxes, build_view, lettering, playback, portraits, theme
 from agent_scanner.ui.agent_table import Table
 from agent_scanner.ui.formatting import SLOTS, describe, when
+from agent_scanner.ui.planet import Planet
 from agent_scanner.ui.painter import MONO, SANS, TABS, blend
 from agent_scanner.ui.scan_bar import BAR, ScanBar
 from agent_scanner.ui.showcase import AROUND, ON_STAGE, Showcase
@@ -30,7 +31,7 @@ def check_mark(color,size=23):
     mark.putalpha(im.resize((size,size),Image.Resampling.LANCZOS))
     return mark
 
-class Layout(Showcase,Table,ScanBar):
+class Layout(Showcase,Planet,Table,ScanBar):
     def __init__(self,app,canvas=None):
         # The agent under the mouse, shown before it is picked.
         self.peek=None
@@ -355,6 +356,11 @@ class Layout(Showcase,Table,ScanBar):
         head=self.top_height()
         kind=theme.look('.top').get('--layout')
         self.mark('.window',0,0,w,h)
+        content=None
+        if self.on_planet():
+            # The stage fills the window, so it goes under everything else.
+            content=self.part('.dashboard',0,head,w,h-BAR-head)
+            self.set_stage(*self.places(*content)['poster'])
         self.pattern(head)
         if kind=='banner':self.banner(head)
         else:self.masthead(head)
@@ -362,7 +368,7 @@ class Layout(Showcase,Table,ScanBar):
         # The open tab's page runs down to the status line, around the form fields.
         if kind=='tabs':self.bevel(12,TABS-1,w-24,h-TABS-27 if bar=='fields' else h-TABS-BAR-6)
         if self.live:self.follow()
-        x,y,w,h=self.part('.dashboard',0,head,w,h-BAR-head)
+        x,y,w,h=content or self.part('.dashboard',0,head,w,h-BAR-head)
         scanning=theme.look('.dashboard').get('--scanning')
         if self.live and scanning in ('map','tape'):(self.map_scan if scanning=='map' else self.tape_scan)(x,y,w,h)
         else:
@@ -453,7 +459,7 @@ class Layout(Showcase,Table,ScanBar):
 
     def poster(self,x,y,w,h):
         kind=theme.look('.poster').get('--layout')
-        {'facts':self.fact_sheet,'sheet':self.sheet,'deck':self.deck}.get(kind,self.cutout)(x,y,w,h)
+        {'facts':self.fact_sheet,'sheet':self.sheet,'deck':self.deck,'planet':self.on_stage}.get(kind,self.cutout)(x,y,w,h)
 
     def figure(self,n):
         return self.a.records.assets.figure(n) if n and self.a.artwork else None
@@ -546,6 +552,9 @@ class Layout(Showcase,Table,ScanBar):
     def headline(self,x,y,w,h):
         """How many agents there are, and when they were saved."""
         if theme.look('.headline').get('--layout')=='name':return self.name_banner(x,y,w,h)
+        if theme.look('.headline').get('--layout')=='details':
+            self.details(x,y,w,h)
+            return
         x,y,w,h=self.part('.headline',x,y,w,h)
         if not self.names:return
         if self.live:count,title,note=self.count,self.step or 'Getting ready',self.found
@@ -570,6 +579,9 @@ class Layout(Showcase,Table,ScanBar):
         x,y,w,h=self.part('.roster',x,y,w,h)
         if kind in AROUND:
             getattr(self,kind)(x,y,w,h)
+            return
+        if kind=='faces':
+            self.faces(x,y,w,h)
             return
         if kind=='shelf':x,w=x+4,w-8
         used=self.tools(x,y,w)

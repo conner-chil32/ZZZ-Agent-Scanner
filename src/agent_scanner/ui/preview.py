@@ -130,6 +130,7 @@ class Stage:
         self.canvas.delete(what)
         if what=='all':self.canvas.create_rectangle(self.left,self.top,self.left+WIDTH*self.scale,self.top+(HEIGHT+BAR)*self.scale,fill=self.back,outline='')
 
+    def coords(self,item,*xy):self.canvas.coords(item,*[round(v) for v in self.at(xy)])
     def itemconfigure(self,item,**more):self.canvas.itemconfigure(item,**more)
     def winfo_width(self):return WIDTH
     def winfo_height(self):return self.height
@@ -202,7 +203,7 @@ class Drawn:
         return f
 
     def title_bar(self):
-        art=windowbar.Art()
+        art=windowbar.Art((WIDTH,HEIGHT+BAR))
         stage=self.screen
         self.mark('.titlebar',0,-BAR,WIDTH,BAR)
         stage.create_rectangle(0,-BAR,WIDTH,0,fill=art.bg,outline='')
@@ -219,7 +220,7 @@ class Drawn:
         for im,x in pictures:
             self.bar_pictures.append(self.photo(im))
             stage.create_image(x,-BAR,image=self.bar_pictures[-1],anchor='nw')
-        if art.kind=='plain':stage.create_text(38,-17,text='Agent Scanner',anchor='w',fill=art.fg,font=self.font_of(art.look,13))
+        if art.words:stage.create_text(art.words[0],art.words[1]-BAR,text='Agent Scanner',anchor='w',fill=art.words[2],font=self.font_of(art.look,13))
 
     def photo(self,im):
         size=max(1,round(im.width*self.screen.scale)),max(1,round(im.height*self.screen.scale))
@@ -269,6 +270,7 @@ class Drawn:
 
 class Preview(Drawn,Layout):
     """The dashboard of a style that is being edited, on part of a canvas."""
+    at_once=True
 
     def __init__(self,app,canvas,state='idle'):
         self.screen=Stage(canvas)

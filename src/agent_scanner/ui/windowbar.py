@@ -13,7 +13,7 @@ REPORT = 112
 class Art:
     """The title bar as pictures, in the style in use. The Style Editor shows the same ones."""
 
-    def __init__(self):
+    def __init__(self,size=(1,1)):
         look=self.look=theme.look('.titlebar')
         # The art along the bar, and the shape of its buttons.
         self.kind=look.get('--layout')
@@ -24,8 +24,31 @@ class Art:
         self.accent=theme.readable(self.accent,self.bg)
         self.cover,self.label,self.first,self.second=(theme.Fixed(theme.token(n)) for n in ('--cover','--label','--first','--second'))
         self.edges=theme.edges(dark)
+        # Where the app's name goes, and its color.
+        self.words=(38,17,self.fg) if self.kind=='plain' else (28,23,self.accent) if self.kind=='pills' else None
+        # The pills are on whatever is behind the page.
+        self.size=size
+        self.wall=theme.wall(size,theme.palette(theme.style.design,dark)[0]) if self.kind=='pills' else None
+
+    def pill(self,end,w,left,hot):
+        """A round button on the sky, as (picture, pen). end is how far it is from the right, and left where the pill starts."""
+        n=3
+        x=self.size[0]-end
+        back=self.wall.crop((x,0,x+w,HEIGHT)) if self.wall else Image.new('RGB',(w,HEIGHT),self.bg)
+        im=back.resize((w*n,HEIGHT*n),Image.Resampling.BICUBIC)
+        pen=theme.Ink(im)
+        look=theme.look('.button','hover') if hot else theme.look('.button')
+        fill=theme.solid(look.fill,self.bg) if look.fill else self.line
+        pen.rounded_rectangle((left*n,4*n,(w-4)*n,32*n),14*n,fill,self.accent if hot else self.line,n)
+        return im,pen,theme.readable(theme.solid(look.color,fill),fill)
 
     def icon(self,index,hot):
+        if self.kind=='pills':
+            im,pen,ink=self.pill(48*(index+1),48,4,hot)
+            if index:pen.line((66,54,78,54),ink,5)
+            else:
+                for y in (-1,1):pen.line((60,54-12*y,84,54+12*y),ink,5)
+            return im.resize((48,34),Image.Resampling.LANCZOS)
         im=Image.new('RGB',(144,102),self.bg)
         pen=theme.Ink(im)
         fill=self.line
@@ -63,6 +86,10 @@ class Art:
 
     def report_icon(self,hot):
         """A bug and the words beside it, in the shape of the other buttons."""
+        if self.kind=='pills':
+            im,pen,ink=self.pill(96+REPORT,REPORT,8,hot)
+            pen.text((173,54),'Report bug',ink,ImageFont.truetype(str(lettering.FONT_DIR/'Saira_600SemiBold.ttf'),39),anchor='mm')
+            return im.resize((REPORT,34),Image.Resampling.LANCZOS)
         w=REPORT*3
         im=Image.new('RGB',(w,102),self.bg)
         pen=theme.Ink(im)
@@ -104,6 +131,7 @@ class Art:
 
     def strip(self,w):
         """The art along the bar."""
+        if self.wall:return self.wall.crop((0,0,w,HEIGHT))
         im=Image.new('RGB',(4*w,4*HEIGHT),self.bg)
         look=self.look
         if look.layers:im=Image.alpha_composite(im.convert('RGBA'),boxes.layers(look,w,HEIGHT,theme.style.picture).resize(im.size,Image.Resampling.BICUBIC)).convert('RGB')
@@ -179,6 +207,7 @@ class WindowBar:
         self.app = app
         self.root = root = app.root
         self.native = None
+        self.late = None
         self.drag = None
         self.bar = tk.Frame(root, height=HEIGHT, bd=0)
         self.bar.pack(fill='x')
@@ -264,7 +293,8 @@ class WindowBar:
         e.widget.configure(cursor=cursor)
 
     def theme(self):
-        art=self.art=Art()
+        self.late=None
+        art=self.art=Art((self.root.winfo_width(),self.root.winfo_height()))
         self.bg=art.bg
         self.bar.config(bg=self.bg)
         self.title.config(bg=self.bg)
@@ -297,9 +327,13 @@ class WindowBar:
         c.delete('all')
         w=c.winfo_width()
         if w<200:return
+        if self.art.kind=='pills' and self.art.size!=(self.root.winfo_width(),self.root.winfo_height()) and not self.late:
+            # The sky is drawn for the size of the window, which is still changing.
+            self.late=self.root.after(80,self.theme)
         self.strip=ImageTk.PhotoImage(self.art.strip(w),master=c)
         c.create_image(0,0,image=self.strip,anchor='nw')
-        if self.art.kind=='plain':c.create_text(38,17,text='Agent Scanner',anchor='w',fill=self.art.fg,font=self.app.header.font_of(self.art.look,13))
+        words=self.art.words
+        if words:c.create_text(words[0],words[1],text='Agent Scanner',anchor='w',fill=words[2],font=self.app.header.font_of(self.art.look,13))
 
     def quit(self,event):
         if event.widget.winfo_toplevel()==self.root:

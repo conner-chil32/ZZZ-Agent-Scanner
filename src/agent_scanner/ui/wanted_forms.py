@@ -73,6 +73,22 @@ class Hung:
             im=more
         return im
 
+    def lay(self,scene):
+        """Put the sheets on the picture."""
+        for frame,sides,seed,grain in self.sheets:
+            x,y=self.at(frame)
+            art,pad=on_wall(frame.winfo_width(),frame.winfo_height(),theme.token('--poster'),sides,seed,grain)
+            scene.paste(art,(x-pad,y-pad),art)
+
+    def behind(self,canvas):
+        """The picture also goes on a canvas that is wider than its page."""
+        back=canvas.create_image(0,0,anchor='nw')
+        canvas.tag_lower(back)
+        def show():
+            self.back_photo=ImageTk.PhotoImage(self.scene,master=canvas)
+            canvas.itemconfigure(back,image=self.back_photo)
+        self.after.append(show)
+
     def paint(self):
         self.job=None
         if not self.win.winfo_exists() or not self.area.winfo_exists():return
@@ -86,16 +102,13 @@ class Hung:
         self.seen=seen
         root=self.page.app.root
         size=root.winfo_width(),root.winfo_height()
-        whole=None if self.bare else theme.wall(size,self.bg)
+        whole=None if self.bare else theme.wall(size,self.bg,True)
         left=self.area.winfo_rootx()-self.win.winfo_rootx()
         over=max(0,size[1]-self.win.winfo_height())
         top=over+self.area.winfo_rooty()-self.win.winfo_rooty()
         scene=self.taller(whole,top+tall).crop((left,top,left+wide,top+tall)) if whole else Image.new('RGB',(wide,tall),str(self.bg))
         self.whole=whole
-        for frame,sides,seed,grain in self.sheets:
-            x,y=self.at(frame)
-            art,pad=on_wall(frame.winfo_width(),frame.winfo_height(),theme.token('--poster'),sides,seed,grain)
-            scene.paste(art,(x-pad,y-pad),art)
+        self.lay(scene)
         self.scene=scene
         for frame,label in self.frames:
             w,h=frame.winfo_width(),frame.winfo_height()
@@ -191,12 +204,7 @@ class WantedSettings(WantedKit):
         self.hung=hung=Hung(self,self.win,self.canvas,self.base.bg)
         hung.hang(page)
         self.skirting(hung)
-        back=self.canvas.create_image(0,0,anchor='nw')
-        self.canvas.tag_lower(back)
-        def behind():
-            self.back_photo=ImageTk.PhotoImage(hung.scene,master=self.canvas)
-            self.canvas.itemconfigure(back,image=self.back_photo)
-        hung.after.append(behind)
+        hung.behind(self.canvas)
         t=paper_tone()
         side=self.frame(page,t,width=226,height=78+46*len(sections)+20)
         side.grid(row=0,column=0,sticky='n',padx=(4,20),pady=(4,16))

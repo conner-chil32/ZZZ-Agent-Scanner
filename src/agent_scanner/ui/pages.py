@@ -43,6 +43,7 @@ class Parts:
 
 class Canvas(Parts):
     """For pages drawn by a Painter."""
+    low=True
 
     def behind(self,h):
         """Everything behind the page, down to h. Comes right after start()."""
@@ -130,7 +131,7 @@ class Canvas(Parts):
             return any(item.name in names for where,rule in theme.style.sheet.entries if where.part==name and where.states==frozenset(states) and not (where.mode and theme.mode) for item in rule.items)
         if own('background','background-color','background-image'):bg=None
         if own('color'):fg=None
-        self.button(key,x,y,w,h,text,fn,bg,fg,enabled,size,name,states,True)
+        self.button(key,x,y,w,h,text,fn,bg,fg,enabled,size,name,states,kept=True)
 
 def lettering(widget,look,usual,struck=False):
     """The font of a part, as Tk takes it."""

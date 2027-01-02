@@ -10,6 +10,7 @@ from agent_scanner.ui.formatting import when
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.pages import Canvas
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, RED, WHITE
+from agent_scanner.ui.planet_pages import PlanetImport
 from agent_scanner.ui.scan_bar import ScanBar
 from agent_scanner.ui.sections import rgba
 from agent_scanner.ui.wanted_pages import WantedImport
@@ -41,7 +42,7 @@ class ImportView(Page):
         self.board.stop()
         super().close(restore)
 
-class Board(WantedImport,Canvas,ScanBar):
+class Board(WantedImport,PlanetImport,Canvas,ScanBar):
     page_area='.import'
 
     def __init__(self,app,canvas):
@@ -96,7 +97,7 @@ class Board(WantedImport,Canvas,ScanBar):
         self.areas=[]
         self.free=not self.a.running
         self.behind(self.h)
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted}.get(self.a.design,self.cover)()
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted,'The Stage':self.planet}.get(self.a.design,self.cover)()
         self.finish()
 
     # Layouts
@@ -228,7 +229,7 @@ class Board(WantedImport,Canvas,ScanBar):
         self.fits=max(1,int(room//size))
         self.first=max(0,min(self.first,count-self.fits))
         if count<=self.fits:return False
-        self.bar.place(x=x,y=y,width=16,height=h)
+        self.bar.place(x=x,y=y,width=6 if self.a.design=='The Stage' else 16,height=h)
         self.used.add('scroll')
         self.bar.set(self.first/count,(self.first+self.fits)/count)
         return True

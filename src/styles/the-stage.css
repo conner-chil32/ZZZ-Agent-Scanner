@@ -1,0 +1,321 @@
+/* The Stage: the agent you pick stands on the edge of a planet, under a sky full of stars. Everything else keeps to the sides. */
+:root {
+  --pages: the-stage;
+  --bg: #0a0d24;
+  --panel: #141a44;
+  --text: #f5f7ff;
+  --quiet: #a3add6;
+  --line: #3a4480;
+  --accent: #f0cd86;
+  --glow: #8fa4ff;
+  --screen: #232c6b;
+  --go: #f3f1ec;
+  --on-go: #171a33;
+}
+.light {
+  --bg: #e8edfb;
+  --panel: #f8faff;
+  --text: #1a2147;
+  --quiet: #55608f;
+  --line: #b9c4e6;
+  --accent: #8a5d0c;
+  --go: #1f2859;
+  --on-go: #ffffff;
+}
+.window {
+  --pattern: space;
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+}
+
+/* Header */
+.titlebar {
+  --layout: pills;
+}
+.top {
+  --layout: icons;
+  height: 56px;
+}
+.title {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-size: 24px;
+}
+.nav a {
+  color: var(--quiet);
+  background: none;
+  gap: 18px;
+}
+.nav a:hover {
+  color: var(--text);
+  background: none;
+}
+.nav a.on {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+.nav a.flagged {
+  color: var(--warn);
+}
+
+/* Everyone on the left, the one you picked in the middle, and what is saved about them on the right */
+.dashboard {
+  --scanning: same;
+  grid-template: "roster poster headline" 1fr / clamp(219px, 23.6%, 400px) 1fr clamp(180px, 21.3%, 340px);
+  gap: 0 20px;
+  padding: 0 28px 0 24px;
+}
+.roster {
+  --layout: faces;
+}
+.search {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-family: Saira Medium, Saira, Montserrat;
+  font-size: 13px;
+}
+.agent {
+  background: #56609c;
+  border: 2px solid var(--line);
+}
+.light .agent {
+  background: #b9c4ee;
+}
+.agent.review {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.agent.waiting {
+  color: var(--quiet);
+}
+.agent.picked {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.agent .name {
+  font-size: 12px;
+}
+.poster {
+  --layout: planet;
+}
+.headline {
+  --layout: details;
+}
+.poster h2 {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-size: 46px;
+  text-transform: none;
+}
+.poster p {
+  font-size: 15px;
+}
+.headline p {
+  font-family: Saira Medium, Saira, Montserrat;
+  font-size: 14px;
+}
+
+/* Buttons */
+.button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+}
+.button:hover {
+  color: var(--bg);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.poster .button {
+  background: none;
+  border: 2px solid var(--text);
+  font-size: 16px;
+}
+.poster .button:hover {
+  background: var(--accent);
+}
+.start {
+  color: var(--on-go);
+  background: var(--go);
+  border: none;
+}
+
+/* Scan bar */
+.scan {
+  --layout: floating;
+}
+.scan p {
+  font-family: Saira Medium, Saira, Montserrat;
+  font-size: 13px;
+}
+.meter {
+  --layout: thin;
+}
+
+/* Other pages: see-through panels under the same sky */
+:root {
+  --glass: rgb(18 25 68 / 84%);
+  --edge: rgb(107 123 196 / 33%);
+  --well: rgb(10 15 46 / 60%);
+  --face: #56609c;
+}
+.light {
+  --glass: rgb(255 255 255 / 82%);
+  --edge: rgb(140 154 203 / 47%);
+  --well: rgb(255 255 255 / 69%);
+  --face: #b9c4ee;
+}
+
+/* Activity */
+.activity {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+}
+.activity .panel {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+.activity .note {
+  font-family: Saira Medium, Saira, Montserrat;
+}
+.activity .line {
+  color: var(--line);
+}
+.activity .row:hover {
+  background: rgb(143 164 255 / 14%);
+  border-radius: 22px;
+}
+.activity .log {
+  font-family: Saira Medium, Saira, Montserrat;
+  font-size: 13px;
+}
+.activity .button {
+  background: var(--well);
+  border: 1px solid var(--edge);
+}
+.activity .button.on {
+  color: var(--bg);
+  background: var(--accent);
+  border: none;
+}
+.activity .button:hover {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+/* Import */
+.import {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+}
+.import .panel {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+.import .well {
+  color: var(--accent);
+}
+.import .note {
+  font-family: Saira Medium, Saira, Montserrat;
+}
+.import .file {
+  color: var(--on-go);
+  background: var(--go);
+  border: none;
+}
+.import .file:hover {
+  color: var(--bg);
+  background: var(--accent);
+}
+.import .button {
+  background: var(--well);
+  border: 1px solid var(--edge);
+}
+.import .button:hover {
+  color: var(--bg);
+  background: var(--accent);
+}
+.import .row {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+.import .row.on {
+  border: 2px solid var(--accent);
+}
+.import .row .note {
+  font-family: Saira Medium, Saira, Montserrat;
+}
+
+/* Settings. The shapes of its panels and buttons come with these pages. */
+.settings {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+}
+.settings h3 {
+  color: var(--accent);
+  font-size: 17px;
+}
+.settings .note {
+  font-family: Saira Medium, Saira, Montserrat;
+}
+
+/* Review */
+.review {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+  font-style: normal;
+}
+.review h3 {
+  color: var(--accent);
+  font-size: 17px;
+}
+.review .who {
+  color: var(--accent);
+  font-size: 15px;
+}
+.review .problem {
+  font-size: 26px;
+}
+.review .note {
+  font-family: Saira Medium, Saira, Montserrat;
+  font-size: 13px;
+}
+.review .main {
+  color: var(--on-go);
+  background: var(--go);
+  border: none;
+}
+.review .main:hover {
+  color: var(--bg);
+  background: var(--accent);
+}
+
+/* Styles */
+.styles {
+  font-family: Saira SemiBold, Saira, Montserrat;
+  font-weight: normal;
+}
+.styles h2 {
+  color: var(--accent);
+}
+.styles .note {
+  font-family: Saira Medium, Saira, Montserrat;
+}
+.styles .choice {
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.styles .choice.on {
+  border: 2px solid var(--accent);
+}
+.styles .button {
+  background: var(--well);
+  border: 1px solid var(--edge);
+}
+.styles .button:hover {
+  color: var(--bg);
+  background: var(--accent);
+}

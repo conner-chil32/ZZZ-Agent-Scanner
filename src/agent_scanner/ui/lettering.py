@@ -62,7 +62,8 @@ def sticker(width):
 
 BUNDLED={('montserrat',False):'Montserrat_700Bold',('montserrat',True):'Montserrat_700Bold_Italic',('barlow condensed',False):'BarlowCondensed_700Bold',
          ('barlow condensed',True):'BarlowCondensed_700Bold_Italic',('dm mono',False):'DMMono_400Regular',('cinzel',False):'Cinzel_700Bold',
-         ('cinzel decorative black',False):'CinzelDecorative_900Black',('zen dots',False):'ZenDots_400Regular'}
+         ('cinzel decorative black',False):'CinzelDecorative_900Black',('zen dots',False):'ZenDots_400Regular',
+         ('saira semibold',False):'Saira_600SemiBold',('saira medium',False):'Saira_500Medium'}
 
 @lru_cache(64)
 def on_this_pc(name,bold,italic=False):

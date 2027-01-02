@@ -3,7 +3,7 @@ import math
 import tkinter as tk
 from tkinter import font
 
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageTk
 
 from agent_scanner import VERSION
 from agent_scanner.ui import boxes, css, lettering, theme
@@ -25,6 +25,8 @@ TABS=36
 class Painter:
     # The page link to highlight.
     here='home'
+    # Whether the background picture is the one for pages other than the dashboard.
+    low=False
 
     def __init__(self,app,canvas):
         self.a=app
@@ -35,8 +37,12 @@ class Painter:
         self.used=set()
         # Boxes drawn so far, to check that text on them can be read.
         self.plates=[]
+        # Those that let some of the background picture through, and how much of them covers it.
+        self.glass={}
         # The part of the background picture behind this canvas, and the pieces of it on screen.
         self.view=None
+        # Changes with whatever a dashboard puts behind its buttons.
+        self.scene=None
         self.panes={}
         self.shown_panes=set()
         self.usual=SANS
@@ -59,7 +65,9 @@ class Painter:
         self.c.delete('all')
         self.used=set()
         self.plates=[]
+        self.glass={}
         self.shown_panes=set()
+        self.scene=None
         self.background()
 
     def photo(self,im):
@@ -69,7 +77,7 @@ class Painter:
     def background(self):
         """Put the style's picture behind the page. It lines up between the header and the page under it."""
         root=self.a.root
-        view=theme.wall((root.winfo_width(),root.winfo_height()),self.bg) if self.w>1 and self.h>1 else None
+        view=theme.wall((root.winfo_width(),root.winfo_height()),self.bg,self.low) if self.w>1 and self.h>1 else None
         if view is None:
             self.view=None
             return
@@ -96,13 +104,20 @@ class Painter:
         color=theme.tint(color)
         if color:self.plates.append((x,y,x+w,y+h,color))
         if self.view is not None and color in (self.bg,self.card) and w>=150 and h>=90:
-            self.pane(x,y,w,h,color,.35 if color==self.bg else .8)
+            solid=self.glass[len(self.plates)-1]=.35 if color==self.bg else .8
+            self.pane(x,y,w,h,color,solid)
             color=''
         self.c.create_rectangle(x,y,x+w,y+h,fill=color,outline=theme.tint(outline))
 
     def under(self,x,y):
         """The color at a spot, or None on a picture."""
         return next((c for l,t,r,b,c in reversed(self.plates) if l<=x<=r and t<=y<=b),self.bg)
+
+    def backing(self,x,y,w,h):
+        """What can be seen behind a button that is on the background picture."""
+        back=self.view.crop((x,y,x+w,y+h))
+        at=next((i for i in range(len(self.plates)-1,-1,-1) if self.plates[i][0]<=x+w/2<=self.plates[i][2] and self.plates[i][1]<=y+h/2<=self.plates[i][3]),None)
+        return Image.blend(back,Image.new('RGB',back.size,self.plates[at][4]),self.glass[at]) if at in self.glass else back
 
     def readable(self,color,x,y):
         """A text color that can be read on whatever is drawn at this spot."""
@@ -243,25 +258,33 @@ class Painter:
         self.bevel(x,y,14,14,False)
         if on:self.c.create_line(x+3,y+6,x+6,y+10,x+11,y+3,fill=self.accent,width=2)
 
-    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None,part='.button',states=(),kept=False):
+    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None,part='.button',states=(),icon=None,kept=False):
         look,hot=theme.look(part,*states),theme.look(part,*states,'hover')
         # Some pages would be of no use without theirs.
         if look.display is False and not kept:return
         x,y,w,h=map(round,(x,y,w,h))
         self.mark(part,x,y,w,h)
         text=self.case(look,text)
+        if bg and self.view is not None and look.border_radius:
+            # A color of its own keeps the shape.
+            own={'fill':css.color(str(theme.tint(bg))),'layers':()}
+            look,hot,bg=css.Look({**look,**own}),css.Look({**hot,**own,'color':css.color(str(theme.tint(fg) if fg else theme.solid(look.color)))}),None
+        # The words go under the icon.
+        if icon:text='\n'+text
         behind=self.under(x+w/2,y+h/2) or self.bg
         skins=None
         inset=[0,0,0,0]
-        if bg is None and (not boxes.simple(look) or self.view is not None and not look.fill):
+        if bg is None and (icon or not boxes.simple(look) or self.view is not None and not look.fill):
             # Drawn as a picture of the whole button, one at rest and one under the mouse.
             def skin(one):
                 back=Image.new('RGBA',(w,h),str(behind))
-                if self.view is not None:back.paste(self.view.crop((x,y,x+w,y+h)))
-                return Image.alpha_composite(back,boxes.paint(one,w,h,self.edges,theme.style.picture)).convert('RGB')
+                if self.view is not None:back.paste(self.backing(x,y,w,h))
+                im=Image.alpha_composite(back,boxes.paint(one,w,h,self.edges,theme.style.picture))
+                if icon:draw_icon(im,icon,css.color(str(theme.solid(one.color) if enabled else blend(self.muted,self.bg,.5))))
+                return im.convert('RGB')
             skins=[]
             for name,one in (('rest',look),('hot',hot)):
-                at=theme.version,part,states,name,w,h,str(behind),(x,y) if self.view is not None else None
+                at=theme.version,part,states,name,w,h,str(behind),(x,y,self.w,self.h,self.scene) if self.view is not None else None,icon,enabled,look.fill
                 if at not in self.panes:self.panes[at]=self.photo(skin(one))
                 self.shown_panes.add(at)
                 skins.append(self.panes[at])
@@ -287,20 +310,16 @@ class Painter:
     def place_button(self,key,x,y,w,h,options,skins):
         b=self.buttons.get(key)
         if b is None:
-            b=self.buttons[key]=tk.Button(self.c,command=lambda:self.commands[key](),relief='flat',borderwidth=0,pady=0)
+            b=self.buttons[key]=tk.Button(self.c,command=lambda:None if b.off else self.commands[key](),relief='flat',borderwidth=0,pady=0)
             b.skins=None
             def turn(hot):
-                if b.skins and str(b['state'])!='disabled':b.configure(image=b.skins[hot])
+                if b.skins and not b.off and str(b['state'])!='disabled':b.configure(image=b.skins[hot])
             b.bind('<Enter>',lambda e:turn(1))
             b.bind('<Leave>',lambda e:turn(0))
-        if skins:
-            # Windows draws gray dots over the picture of a disabled button, so this one only does nothing.
-            on=options['state']=='normal'
-            if not on:
-                skins=skins[:1]*2
-                self.commands[key]=lambda:None
-                options={**options,'state':'normal','fg':options['disabledforeground'],'activeforeground':options['disabledforeground']}
-            b.configure(takefocus='' if on else 0)
+        # Tk covers the picture of a disabled button with dots, so that kind only looks disabled.
+        b.off=bool(skins) and options['state']=='disabled'
+        if b.off:options.update(state='normal',fg=options['disabledforeground'],activeforeground=options['disabledforeground'],takefocus=0)
+        elif skins:options['takefocus']=''
         b.skins=skins
         b.configure(image=skins[0] if skins else '',compound='center' if skins else 'none',highlightthickness=0 if skins else 1,**options)
         b.place(x=x,y=y,width=w,height=h)
@@ -405,7 +424,8 @@ class Painter:
     def dim(self,key,color):
         """The text color of a button that cannot be pressed."""
         b=self.buttons[key]
-        b.configure(disabledforeground=color,**dict(fg=color,activeforeground=color) if b.skins else {})
+        b.configure(disabledforeground=color)
+        if b.off:b.configure(fg=color,activeforeground=color)
 
     def masthead(self,height):
         """App name and page links."""
@@ -414,6 +434,9 @@ class Painter:
         if look.get('--layout')=='tabs':
             self.tabs()
             return
+        if look.get('--layout')=='icons':
+            self.icon_bar(height)
+            return
         over=theme.look('.window').border_top
         over=over.width if over else 0
         self.part('.top',look.get('margin-left',0),0,w-look.get('margin-left',0)-look.get('margin-right',0),height)
@@ -421,6 +444,25 @@ class Painter:
         under=look.border_bottom.width if look.border_bottom else 0
         middle=(over+height-under)/2
         self.app_name(20,middle,self.nav(middle))
+
+    def icon_bar(self,height):
+        """The name of the page, and links with icons in the middle of the window."""
+        self.part('.top',0,0,self.w,height)
+        names=dict(home='Dashboard',review='Review',settings='Settings',activity='Activity')
+        names['import']='Import'
+        wide=self.say('.title',28,height/2-6,names.get(self.here,'Agent Scanner'))
+        items=[(*item,self.link_state(item[0],item[3])) for item in self.links()]
+        widths=[max(88,self.size_of('.nav a',t,*s)+14) for _,t,_,_,s in items]
+        left=28+wide+16
+        room=self.w-20-left
+        if sum(widths)>room:widths=[v*room/sum(widths) for v in widths]
+        gap=min(18,(room-sum(widths))/max(1,len(items)-1))
+        total=sum(widths)+gap*(len(items)-1)
+        x=max(left,(self.w-total)/2)
+        for (key,text,fn,enabled,states),width in zip(items,widths):
+            self.button(key,x,height/2-26,width,51,text,fn,enabled=enabled,part='.nav a',states=states,icon=key)
+            if not enabled:self.dim(key,blend(self.muted,self.bg,.5))
+            x+=width+gap
 
     def app_name(self,x,y,end):
         """The name on the left, with whatever the style puts in front of it and after it."""
@@ -467,6 +509,31 @@ class Painter:
 def blend(a,b,share):
     """A color between two others."""
     return theme.Fixed(css.hexa([round(x*share+y*(1-share)) for x,y in zip(css.color(str(a)),css.color(str(b)))]))
+
+def draw_icon(im,name,color):
+    """A page link's icon, near the top of its button."""
+    n=4
+    mask=Image.new('L',(24*n,24*n))
+    pen=ImageDraw.Draw(mask)
+    def line(*xy,w=2.2):
+        xy=[v*n for v in xy]
+        pen.line(xy,255,round(w*n),'curve')
+    def ring(r,w):pen.ellipse(((12-r)*n,(12-r)*n,(12+r)*n,(12+r)*n),None,255,round(w*n))
+    if name=='home':
+        for x in (4,13):
+            for y in (4,13):pen.rectangle((x*n,y*n,(x+7)*n-1,(y+7)*n-1),255)
+    elif name=='activity':line(3,13,7,13,10,5,14,19,17,13,21,13)
+    elif name=='settings':
+        ring(7.5,3)
+        for i in range(8):
+            a=math.pi*i/4
+            line(12+7*math.cos(a),12+7*math.sin(a),12+10*math.cos(a),12+10*math.sin(a),w=2.6)
+    elif name=='import':line(12,3,12,15);line(7,10,12,15,17,10);line(4,20,20,20)
+    elif name=='export':line(12,15,12,3);line(7,8,12,3,17,8);line(4,20,20,20)
+    elif name=='review':line(6,21,6,3);pen.polygon([v*n for v in (6,3,19,7.5,6,12)],255)
+    else:ring(9,2.2);line(12,16,12,8);line(8.5,11.5,12,8,15.5,11.5)
+    mask=mask.resize((20,20),Image.Resampling.LANCZOS)
+    im.paste(Image.new('RGBA',mask.size,tuple(color[:3])+(255,)),((im.width-20)//2,3),mask)
 
 _installed=None
 def installed(widget):
