@@ -138,6 +138,10 @@ class App:
         self.layout.refresh()
         if self.page:self.page.sync()
 
+    def recolor(self):
+        """The dashboard shows another agent, in a style that takes its colors from them."""
+        theme.paint(self)
+
     def reset_settings(self):
         """Return every saved preference except the account to its default."""
         self.design=theme.DEFAULT

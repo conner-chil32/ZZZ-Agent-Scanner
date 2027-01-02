@@ -8,19 +8,24 @@ def heading(app,number,name):
     if app.design=='Cover Story':return name.upper()
     return name
 
+def fonts(design):
+    """The fonts of titles, sections, buttons, main buttons and small text."""
+    if design=='Olive Drab':return ('Barlow Condensed',-27,'bold'),('Tahoma',-13,'bold'),('Tahoma',-13),('Tahoma',-13),('Tahoma',-12)
+    if design=='Wanted':return ('Cinzel',-24,'bold'),('Cinzel',-16,'bold'),('Montserrat',-13,'bold'),('Montserrat',-14,'bold'),('Segoe UI',-13)
+    pop=design=='Random Play'
+    night=design=='Night Signal'
+    title=('DM Mono',-18) if night else ('Montserrat',-20,'bold italic') if pop else ('Barlow Condensed',-27,'bold italic')
+    section=('DM Mono',-13) if night else ('Montserrat',-14,'bold italic') if pop else ('Barlow Condensed',-18,'bold')
+    slant='bold italic' if pop else 'bold'
+    return title,section,('Montserrat',-13,slant),('Montserrat',-14,slant),('Segoe UI',-13)
+
 def style(app,palette,ink):
     bg,card,fg,muted,line,accent=palette
     app.palette=palette
     s=app.style
-    pop=app.design=='Random Play'
-    night=app.design=='Night Signal'
-    title=('DM Mono',-18) if night else ('Montserrat',-20,'bold italic') if pop else ('Barlow Condensed',-27,'bold italic')
-    section=('DM Mono',-13) if night else ('Montserrat',-14,'bold italic') if pop else ('Barlow Condensed',-18,'bold')
-    normal=('Montserrat',-13,'bold italic' if pop else 'bold')
-    if app.design=='Olive Drab':
-        title,section,normal=('Barlow Condensed',-27,'bold'),('Tahoma',-13,'bold'),('Tahoma',-13)
+    title,section,normal,main,small=fonts(app.design)
     s.configure('Title.TLabel',font=title)
-    s.configure('Primary.TButton',padding=(15,10),font=normal if app.design=='Olive Drab' else ('Montserrat',-14,'bold italic' if pop else 'bold'))
+    s.configure('Primary.TButton',padding=(15,10),font=main)
     s.configure('Band.TLabel',font=section,background=accent,foreground=ink,padding=(10,6))
     s.configure('Detail.TLabel',font=section,foreground=accent)
     s.configure('TButton',font=normal,padding=(7,7))
@@ -28,7 +33,7 @@ def style(app,palette,ink):
     s.configure('Treeview.Heading',font=normal)
     s.configure('Clock.TLabel',font=('DM Mono',-14))
     s.map('TNotebook.Tab',background=[('selected',accent),('active',line)],foreground=[('selected',ink),('disabled',muted),('active',fg)])
-    s.configure('Small.TLabel',font=('Tahoma',-12) if app.design=='Olive Drab' else ('Segoe UI',-13))
+    s.configure('Small.TLabel',font=small)
     app.log.configure(font=('DM Mono',-13))
 
 def icon(app,name,widget):

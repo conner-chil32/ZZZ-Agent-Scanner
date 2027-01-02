@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox, ttk
 
 from agent_scanner import VERSION
 from agent_scanner.paths import FROZEN, STARTUP_LOG
+from agent_scanner.ui import dialogs
 from agent_scanner.ui.scan_bar import MODES
 from agent_scanner.ui.widgets import btn, label
 
@@ -55,19 +56,8 @@ def build(app):
     except OSError:pass
     return redact('\n'.join(lines),app.prefs.get('uid'))+'\n'
 
-def show(app,parent=None):
-    """Open the report, or go back to the one already open, which may have been written in."""
-    win=getattr(app,'report',None)
-    if win is not None and win.winfo_exists():
-        win.deiconify()
-        win.lift()
-        win.focus_set()
-        return win
-    win=app.report=tk.Toplevel(parent or app.root)
-    win.title('Report a problem')
-    win.geometry('820x640')
-    win.minsize(600,420)
-    win.configure(bg=app.bg)
+def contents(win,words,copy,save,issue):
+    """Fill the window. Returns the text and the note beside the buttons."""
     panel=ttk.Frame(win,padding=18)
     panel.pack(fill='both',expand=True)
     label(panel,'Report a problem','Title.TLabel').pack(anchor='w')
@@ -80,34 +70,49 @@ def show(app,parent=None):
     area.pack(fill='both',expand=True)
     scroll=ttk.Scrollbar(area)
     scroll.pack(side='right',fill='y')
-    text=tk.Text(area,wrap='word',undo=True,relief='flat',padx=12,pady=10,font=('Consolas',10),yscrollcommand=scroll.set,
-                 **{k:app.log.cget(k) for k in ('bg','fg')},insertbackground=app.log.cget('fg'))
+    text=tk.Text(area,wrap='word',undo=True,relief='flat',padx=12,pady=10,font=('Consolas',10),yscrollcommand=scroll.set)
     text.pack(fill='both',expand=True)
     scroll.configure(command=text.yview)
-    text.insert('1.0',build(app))
+    text.insert('1.0',words)
     text.edit_reset()
     note=ttk.Label(actions,style='Small.TLabel')
+    btn(actions,'Copy',copy,True).pack(side='right')
+    btn(actions,'Save…',save).pack(side='right',padx=8)
+    btn(actions,'Open GitHub…',issue).pack(side='right')
+    btn(actions,'Close',win.destroy).pack(side='left')
+    note.pack(side='left',padx=12)
+    return text,note
+
+def show(app,parent=None):
+    """Open the report, or go back to the one already open, which may have been written in."""
+    win=getattr(app,'report',None)
+    if win is not None and win.winfo_exists():
+        win.deiconify()
+        win.lift()
+        win.focus_set()
+        return win
+    win=app.report=tk.Toplevel(parent or app.root)
+    win.title('Report a problem')
+    win.geometry('820x640')
+    win.minsize(600,420)
     def content():return text.get('1.0','end-1c')
     def copy():
         win.clipboard_clear()
         win.clipboard_append(content())
-        note.configure(text='Copied')
+        dialogs.say(note,'Copied')
     def save():
         path=filedialog.asksaveasfilename(parent=win,title='Save problem report',defaultextension='.txt',
             initialfile=time.strftime('AgentScanner-report-%Y%m%d-%H%M.txt'),filetypes=[('Text file','*.txt')])
         if not path:return
         try:Path(path).write_text(content(),encoding='utf8')
         except OSError as exc:messagebox.showerror('Save problem report',str(exc),parent=win)
-        else:note.configure(text='Saved')
+        else:dialogs.say(note,'Saved')
     def issue():
         copy()
         if messagebox.askokcancel('Open GitHub','The report is copied. GitHub will open in your browser, where you can paste it.\n\n'
                                   'Issues are public, and you need a GitHub account.',parent=win):webbrowser.open(ISSUES)
-    btn(actions,'Copy',copy,True).pack(side='right')
-    btn(actions,'Save…',save).pack(side='right',padx=8)
-    btn(actions,'Open GitHub…',issue).pack(side='right')
-    btn(actions,'Close',win.destroy).pack(side='left')
-    note.pack(side='left',padx=12)
+    text,note=contents(win,build(app),copy,save,issue)
+    dialogs.dress(app,win)
     win.bind('<Escape>',lambda e:win.destroy())
     # Select the placeholder so typing replaces it.
     text.tag_add('sel','2.0','2.end')

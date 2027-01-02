@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
-from agent_scanner.ui import playback, portraits, share_card, theme, windowbar
+from agent_scanner.ui import agent_sheet, card_export, equipment_view, playback, portraits, theme, windowbar
 from agent_scanner.ui.build_view import Build
 from agent_scanner.ui.formatting import SLOTS
 from agent_scanner.ui.layouts import Layout
@@ -85,8 +85,13 @@ class Sample:
 class Stage:
     """A canvas that takes the app's own sizes and shows them smaller or larger."""
 
-    def __init__(self,canvas):
+    def __init__(self,canvas,down=BAR,height=HEIGHT):
         self.canvas=canvas
+        # Where this canvas starts in the window, and its size.
+        self.down=down
+        self.height=height
+        # Whether something else clears the real canvas.
+        self.shared=False
         self.tk=canvas.tk
         self.scale=1
         self.left=self.top=0
@@ -98,7 +103,7 @@ class Stage:
     def at(self,values):
         """Canvas places for the app's, as a flat list."""
         flat=[v for value in values for v in (value if isinstance(value,(tuple,list)) else (value,))]
-        return [v*self.scale+(self.top+BAR*self.scale if i%2 else self.left) for i,v in enumerate(flat)]
+        return [v*self.scale+(self.top+self.down*self.scale if i%2 else self.left) for i,v in enumerate(flat)]
 
     def face(self,f):
         name=str(f)
@@ -121,14 +126,15 @@ class Stage:
         if 'bg' in more:self.back=more['bg']
 
     def delete(self,what):
+        if self.shared:return
         self.canvas.delete(what)
         if what=='all':self.canvas.create_rectangle(self.left,self.top,self.left+WIDTH*self.scale,self.top+(HEIGHT+BAR)*self.scale,fill=self.back,outline='')
 
     def itemconfigure(self,item,**more):self.canvas.itemconfigure(item,**more)
     def winfo_width(self):return WIDTH
-    def winfo_height(self):return HEIGHT
+    def winfo_height(self):return self.height
     def winfo_rootx(self):return 0
-    def winfo_rooty(self):return BAR
+    def winfo_rooty(self):return self.down
     def bind(self,*args,**more):pass
     def after(self,*args):pass
     def after_cancel(self,*args):pass
@@ -150,17 +156,18 @@ class Still(Build):
 
     def picture(self):return self.window() if self.olive else self.paint()
 
-class Preview(Layout):
-    """The dashboard of a style that is being edited, on part of a canvas."""
+    def open(self,page):
+        """One of the things a build opens, and the Sections that drew it."""
+        if self.olive:self.tab={'disc':'discs','picker':'art'}.get(page,page)
+        elif page=='stats':return agent_sheet.card(self)
+        elif page!='picker':
+            picture,_,parts=equipment_view.render(equipment_view.Item(self,'engine' if page=='engine' else SLOTS[0]))
+            return picture,parts
+        self.picking=page=='picker'
+        return self.picture(),self.opened
 
-    def __init__(self,app,canvas,state='idle'):
-        self.stage=Stage(canvas)
-        # Where each part was drawn last, as (part, x, y, width, height) on the real canvas.
-        self.marks=[]
-        self.written={}
-        super().__init__(Sample(app,state),self.stage)
-        self.visible=True
-        self.active=self.a.current if self.a.running else None
+class Drawn:
+    """Stands in for everything the app's own pages leave to widgets. Goes before a Painter, and draws on a Stage."""
 
     def widgets(self):
         self.search=Value('')
@@ -169,7 +176,7 @@ class Preview(Layout):
 
     def fit_to(self,left,top,width,height):
         """Fit the app into a space, in the middle of it."""
-        stage=self.stage
+        stage=self.screen
         scale=max(.05,min(width/WIDTH,height/(HEIGHT+BAR)))
         if abs(scale-stage.scale)>1e-6:
             stage.scale=scale
@@ -181,28 +188,22 @@ class Preview(Layout):
         stage.left=round(left+(width-WIDTH*scale)/2)
         stage.top=round(top+(height-(HEIGHT+BAR)*scale)/2)
 
-    def render(self,style,dark):
-        """Draw a style. Must not be called from inside another drawing."""
-        with theme.using(style,dark):
-            self.a.dark.set(dark)
-            self.a.design=style.design
-            self.marks=[]
-            self.written={}
-            # Measured in the fonts of the last style.
-            self.fonts={}
-            self.stage.faces,self.stage.asked={},{}
-            self.version=0
-            self.draw()
-            self.title_bar()
+    def forget(self):
+        """Start again, as fonts were measured for the last style."""
+        self.marks=[]
+        self.written={}
+        self.fonts={}
+        self.screen.faces,self.screen.asked={},{}
+        self.version=0
 
     def font_named(self,face,size,bold,italic):
         f=super().font_named(face,size,bold,italic)
-        self.stage.asked[str(f)]=face,size,bold,italic
+        self.screen.asked[str(f)]=face,size,bold,italic
         return f
 
     def title_bar(self):
         art=windowbar.Art()
-        stage=self.stage
+        stage=self.screen
         self.mark('.titlebar',0,-BAR,WIDTH,BAR)
         stage.create_rectangle(0,-BAR,WIDTH,0,fill=art.bg,outline='')
         end=WIDTH-(10 if art.kind=='plain' else 0)
@@ -221,11 +222,11 @@ class Preview(Layout):
         if art.kind=='plain':stage.create_text(38,-17,text='Agent Scanner',anchor='w',fill=art.fg,font=self.font_of(art.look,13))
 
     def photo(self,im):
-        size=max(1,round(im.width*self.stage.scale)),max(1,round(im.height*self.stage.scale))
-        return ImageTk.PhotoImage(im.resize(size,Image.Resampling.LANCZOS) if size!=im.size else im,master=self.stage.canvas)
+        size=max(1,round(im.width*self.screen.scale)),max(1,round(im.height*self.screen.scale))
+        return ImageTk.PhotoImage(im.resize(size,Image.Resampling.LANCZOS) if size!=im.size else im,master=self.screen.canvas)
 
     def mark(self,part,x,y,w,h):
-        (left,top),scale=self.stage.at((x,y)),self.stage.scale
+        (left,top),scale=self.screen.at((x,y)),self.screen.scale
         self.marks.append((part,left,top,w*scale,h*scale))
 
     def found(self,x,y):
@@ -235,17 +236,17 @@ class Preview(Layout):
     # What the real dashboard leaves to widgets
 
     def place_button(self,key,x,y,w,h,options,skins):
-        c=self.stage
+        c=self.screen
         if skins:c.create_image(x,y,image=skins[0],anchor='nw')
         else:c.create_rectangle(x,y,x+w,y+h,fill=options['bg'],outline='')
         left=options['anchor']=='w'
         self.written[key]=c.create_text(x+options['padx']+1 if left else x+w/2,y+h/2,text=options['text'],font=options['font'],anchor='w' if left else 'center',
                                         fill=options['fg'] if options['state']=='normal' else options['disabledforeground'])
 
-    def dim(self,key,color):self.stage.itemconfigure(self.written[key],fill=color)
+    def dim(self,key,color):self.screen.itemconfigure(self.written[key],fill=color)
 
     def open_tab(self,key,x,y,w):
-        self.stage.create_rectangle(x+1,y+30,x+w-1,36,fill=theme.solid(theme.look('.nav a','on').fill or (0,0,0,0),self.bg),outline='')
+        self.screen.create_rectangle(x+1,y+30,x+w-1,36,fill=theme.solid(theme.look('.nav a','on').fill or (0,0,0,0),self.bg),outline='')
 
     def check_button(self,key,x,y,w,text,on,fn):
         self.tick(x,y+7,on)
@@ -257,21 +258,45 @@ class Preview(Layout):
     def hide_search(self):pass
 
     def scrollbar(self,x,y,w,h,first,last):
-        self.box(x,y,w,h,self.bg)
-        self.box(x+2,y+first*h,w-4,(last-first)*h,self.line)
+        back,line=getattr(self,'bar_colors',(self.bg,self.line))
+        self.box(x,y,w,h,back)
+        self.box(x+2,y+first*h,w-4,(last-first)*h,line)
 
-    def place_limit(self,x,y,w,h,line,edge,back,ink,quiet,face):
+    def place_limit(self,x,y,w,h,line,edge,back,ink,quiet,face,left=False):
         self.box(x,y,w-1,h-1,edge)
         self.box(x+line,y+line,w-1-2*line,h-1-2*line,back)
-        self.text(x+w/2,y+h/2,'All',14,quiet,anchor='center')
+        self.text(x+line if left else x+w/2,y+h/2,'All',14,quiet,anchor='w' if left else 'center')
+
+class Preview(Drawn,Layout):
+    """The dashboard of a style that is being edited, on part of a canvas."""
+
+    def __init__(self,app,canvas,state='idle'):
+        self.screen=Stage(canvas)
+        # Where each part was drawn last, as (part, x, y, width, height) on the real canvas.
+        self.marks=[]
+        self.written={}
+        super().__init__(Sample(app,state),self.screen)
+        self.visible=True
+        self.active=self.a.current if self.a.running else None
+
+    def render(self,style,dark):
+        """Draw a style. Must not be called from inside another drawing."""
+        with theme.using(style,dark):
+            self.a.dark.set(dark)
+            self.a.design=style.design
+            self.forget()
+            self.draw()
+            self.title_bar()
 
     # Other pages
 
-    def build_picture(self,style,dark,share=False):
-        """A build, or the picture that Save image makes of it."""
+    def build_picture(self,style,dark,page='build'):
+        """A build, something it opens, or one of the pictures that Save image makes of it. Returns it with the Sections that drew it."""
         with theme.using(style,dark):
             self.a.dark.set(dark)
             self.a.design=style.design
             self.a.style_name=style.name
             still=Still(self,self.a.records.names[1])
-            return share_card.landscape(still) if share else still.picture()
+            if page=='build':return still.picture(),still.parts
+            if page in ('stats','engine','disc','picker'):return still.open(page)
+            return card_export.picture(still,'portrait' if page=='phone' else 'landscape'),still.drawn

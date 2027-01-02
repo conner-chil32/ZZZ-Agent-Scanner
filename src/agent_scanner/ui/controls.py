@@ -4,8 +4,9 @@ from collections import namedtuple
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from agent_scanner.ui import boxes, css, layouts, styles, theme
+from agent_scanner.ui import boxes, css, layouts, scenery, styles, theme
 from agent_scanner.ui.lettering import FONT_DIR
+from agent_scanner.ui.pages import Widgets
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
 
 # Colors of the surface a control sits on. field is behind text you can edit.
@@ -16,7 +17,7 @@ def tone(bg,fg,muted,line,field,accent,ink):
     bg,fg,muted,line,field,accent,ink=map(theme.tint,(bg,fg,muted,line,field,accent,ink))
     return Tone(bg,theme.readable(fg,bg),theme.readable(muted,bg),line,field,accent,theme.readable(ink,accent))
 
-class Kit:
+class Kit(Widgets):
     """Shared pieces for pages built from widgets. Needs self.focusable, self.pop, self.night and self.wheel."""
     # Olive Drab: raised buttons and sunken fields, in its own font.
     plain=False
@@ -27,18 +28,34 @@ class Kit:
         return frame
 
     def rule(self,parent):
-        tk.Frame(parent,bg=parent.tone.line,height=1).pack(fill='x')
+        line=tk.Frame(parent,bg=parent.tone.line,height=1)
+        line.pack(fill='x')
+        self.wear_line(line)
+
+    def wear_line(self,line,usual=True):
+        """Give a line its look. usual is False for one that is not the color the others are."""
+        if not self.page_area:return
+        line.part=self.named('.line')
+        color=line.cget('bg')
+        if usual:self.usually('.line',{'color':css.color(str(color))})
+        own=theme.look(line.part).color
+        if own:line.configure(bg=theme.solid(own,line.master.cget('bg')))
+        if self.is_hidden('.line'):self.unseen.append(line)
 
     def heading(self,parent,text):
         font=(MONO,-15) if self.night else (SANS,-16,'bold italic')
         first=not parent.winfo_children()
-        tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.accent,font=font).pack(anchor='w',pady=(0 if first else 8,0))
+        label=tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.accent,font=font)
+        label.pack(anchor='w',pady=(0 if first else 8,0))
+        self.wear(label,'h3')
 
-    def text(self,parent,text='',small=False,**options):
-        return tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.muted if small else parent.tone.fg,justify='left',anchor='w',
-                        font=(SANS,-12 if small else -14,'bold'),**options)
+    def text(self,parent,text='',small=False,part='',**options):
+        label=tk.Label(parent,text=text,bg=parent.tone.bg,fg=parent.tone.muted if small else parent.tone.fg,justify='left',anchor='w',
+                       **{'font':(SANS,-12 if small else -14,'bold'),**options})
+        return self.wear(label,part or ('.note' if small else '.name'),source=options.get('textvariable'))
 
-    def push(self,parent,key,text,command):
+    def push(self,parent,key,text,command,part='.button',**more):
+        """A button. more is for the ones that differ from the rest."""
         t=parent.tone
         b=self.focusable[key]=tk.Button(parent,text=text,command=command,relief='flat',bd=0,padx=12,pady=4,cursor='hand2',bg=t.line,fg=t.fg,
             activebackground=t.accent,activeforeground=t.ink,disabledforeground=t.muted,highlightthickness=2,highlightbackground=t.bg,highlightcolor=t.fg,
@@ -46,13 +63,15 @@ class Kit:
         if self.plain:
             b.configure(highlightthickness=1,bg=t.bg,activebackground=t.line,activeforeground=t.fg,anchor='w',padx=9,pady=4,font=(PLAIN,-13))
             self.edge(b,t)
-        return b
+        b.configure(**more)
+        return self.wear(b,part,edge=css.Edge(1,'outset',None) if self.plain else None)
 
     def edge(self,widget,t,up=True,focus=None):
         """One pixel edges for a raised or sunken widget. They turn yellow with keyboard focus. Tk's own are black on Windows."""
         light,dark=theme.edges(self.app.dark.get())[::1 if up else -1]
         # Beside the widget, not in it: Windows paints a button over its children.
         sides=[(tk.Frame(widget.master,bg=color),color) for color in (light,light,dark,dark)]
+        widget.rims=[side for side,_ in sides]
         for (side,_),place in zip(sides,(dict(relwidth=1,height=1),dict(relheight=1,width=1),dict(rely=1,y=-1,relwidth=1,height=1),dict(relx=1,x=-1,relheight=1,width=1))):
             side.place(in_=widget,bordermode='outside',**place)
         def color(on):
@@ -81,6 +100,15 @@ class Kit:
         return dict(relief='flat',bd=0,bg=t.field,fg=t.fg,insertbackground=t.fg,disabledbackground=t.bg,disabledforeground=t.muted,
                     highlightthickness=1,highlightbackground=t.field if self.plain else t.line,highlightcolor=t.accent,font=(PLAIN,-13) if self.plain else (MONO,-15))
 
+    def switch_tone(self,t):
+        """The Tone for a Toggle, with the color it has while it is on."""
+        if not self.page_area:return t
+        self.usually('.switch',{'color':css.color(str(t.accent))})
+        own=theme.look(self.named('.switch')).color
+        if not own:return t
+        color=theme.solid(own,t.bg)
+        return t._replace(accent=color,ink=theme.readable(t.ink,color))
+
     def bind_wheel(self,widget):
         widget.bind('<MouseWheel>',self.wheel)
         for child in widget.winfo_children():self.bind_wheel(child)
@@ -101,6 +129,7 @@ class Toggle(tk.Canvas):
         self.tone=tone
         self.round=design=='Random Play'
         self.hollow=design=='Night Signal'
+        self.thread=design=='Wanted'
         self.enabled=True
         for key in ('<Button-1>','<space>','<Return>'):self.bind(key,self.flip)
         self.trace=variable.trace_add('write',lambda *a:self.draw())
@@ -130,6 +159,15 @@ class Toggle(tk.Canvas):
         pen=ImageDraw.Draw(im)
         color=(t.accent if on else t.muted) if self.enabled else t.line
         r=h//2 if self.round else 0
+        if self.thread:
+            # A pin at one end of a thread.
+            x,y,r=(w-9*n if on else 9*n),h//2,7*n
+            pen.line((3*n,y,w-3*n,y),color,2*n)
+            for a in (4*n,w-4*n):pen.ellipse((a-2*n,y-2*n,a+2*n,y+2*n),color)
+            pen.ellipse((x-r,y-r,x+r,y+r),color)
+            pen.ellipse((x-r*.55,y-r*.6,x,y-r*.05),scenery.mix('#ffffff',str(color),.6))
+            self.place_photo(im)
+            return
         if self.hollow:pen.rectangle((n,n,w-n-1,h-n-1),outline=color,width=n)
         else:pen.rounded_rectangle((0,0,w-1,h-1),r,fill=color if on or not self.enabled else t.line)
         gap=5*n
@@ -137,6 +175,9 @@ class Toggle(tk.Canvas):
         x=w-gap-size if on else gap
         knob=color if self.hollow else (t.ink if on and self.enabled else t.muted)
         pen.rounded_rectangle((x,gap,x+size-1,h-gap-1),size//2 if self.round else 0,fill=knob)
+        self.place_photo(im)
+
+    def place_photo(self,im):
         self.photo=ImageTk.PhotoImage(im.resize((self.W,self.H),Image.Resampling.LANCZOS),master=self)
         self.delete('all')
         self.create_image(2,2,image=self.photo,anchor='nw')
@@ -198,7 +239,8 @@ def draw_cover(name,title,w,h,tape):
     n=2
     w,h=w*n,h*n
     bg,card,_,muted,line,accent=theme.palette(name,True)
-    colors={'Cover Story':(theme.tint(RED),'#ffffff'),'Random Play':(theme.tint(ORANGE),BLACK),'Night Signal':(accent,bg),'Olive Drab':(bg,'#ffffff')}
+    colors={'Cover Story':(theme.tint(RED),'#ffffff'),'Random Play':(theme.tint(ORANGE),BLACK),'Night Signal':(accent,bg),'Olive Drab':(bg,'#ffffff'),
+        'Wanted':(theme.Fixed(theme.token('--poster')),'#2b1d10'),'Step Out':(theme.Fixed(theme.token('--lit')),theme.Fixed(theme.token('--agent-dark'))),'The Lineup':(theme.Fixed(theme.token('--photo')),'#1d1118')}
     if tape:
         im=Image.new('RGB',(w,h),colors[name][0])
         pen=theme.Ink(im)
@@ -209,6 +251,37 @@ def draw_cover(name,title,w,h,tape):
         size=next((s for s in range(28,12,-1) if max(lettering(s*n).getlength(word) for word in words)<=w-24*n),12)
         while len(words)>1 and lettering(size*n).getlength(words[-1])>w-24*n:words[-1]=words[-1][:-2].rstrip()+'…'
         pen.multiline_text(((20 if size==28 else 15)*n,(8+28-size)*n),'\n'.join(words),fill=colors[name][1],font=lettering(size*n),spacing=0)
+    elif name in ('Wanted','Step Out','The Lineup'):
+        im=theme.wall((w,h),bg).convert('RGBA')
+        pen=ImageDraw.Draw(im)
+        lit,photo=(theme.token(n) for n in ('--lit','--photo'))
+        if name=='Wanted':
+            for i in range(-1,int(w//(24*n))+1):
+                x=(8+i*24)*n
+                pen.rectangle((x,10*n,x+19*n,10*n+h*.42),str(card),accent if i==1 else line,n)
+            strip=scenery.torn(w//n,round(h/n*.36),theme.token('--poster')).resize((w,round(h*.36)))
+            im.alpha_composite(strip,(0,h-strip.height))
+        elif name=='Step Out':
+            middle=w*.62
+            for i in range(-9,8):
+                if i in (0,1):continue
+                tall=h*max(.28,.62-.05*abs(i-.5))
+                x=middle+(i-.5)*13*n
+                push=tall*.16
+                pen.polygon((x+push,h-tall,x+push+10*n,h-tall,x+10*n,h,x,h),theme.token('--depth'))
+                pen.rectangle((x,h-3*n,x+10*n,h),lit)
+            x=middle-9*n
+            pen.polygon((x+h*.12,h*.25,x+h*.12+24*n,h*.25,x+24*n,h,x,h),lit,photo)
+        else:
+            for j in range(2):
+                top=h*(.14+.44*j)
+                spots=[(w*(i/20),top+h*.1*(1-(i/10-1)**2)) for i in range(21)]
+                pen.line(spots,lit,n)
+                for i in range(1+j,20,3):
+                    x,y=spots[i]
+                    pen.rectangle((x-6*n,y,x+6*n,y+h*.3),photo)
+                    pen.rectangle((x-5*n,y+n,x+5*n,y+h*.2),theme.token('--depth'))
+        im=im.convert('RGB')
     elif name=='Cover Story':
         im=Image.new('RGB',(w,h),theme.tint('#e7dfcf'))
         pen=theme.Ink(im)

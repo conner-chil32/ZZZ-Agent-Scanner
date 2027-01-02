@@ -6,6 +6,7 @@ import webbrowser
 from tkinter import messagebox, ttk
 
 from agent_scanner import VERSION, updates
+from agent_scanner.ui import dialogs
 from agent_scanner.ui.widgets import btn, label, open_path
 
 PRIVACY=('This only downloads. The app asks GitHub for its public list of versions, and never sends your account, scans, '
@@ -109,7 +110,18 @@ class Dialog:
         win.title('Updates')
         win.transient(app.root)
         win.resizable(False,False)
-        win.configure(bg=app.bg)
+        self.contents(win)
+        win.bind('<Escape>',lambda e:self.close())
+        win.protocol('WM_DELETE_WINDOW',self.close)
+        self.refresh()
+        dialogs.dress(app,win)
+        win.update_idletasks()
+        x=app.root.winfo_rootx()+(app.root.winfo_width()-win.winfo_reqwidth())//2
+        y=app.root.winfo_rooty()+(app.root.winfo_height()-win.winfo_reqheight())//2
+        win.geometry(f'+{max(0,x)}+{max(0,y)}')
+        self.go.focus_set()
+
+    def contents(self,win):
         panel=ttk.Frame(win,padding=20)
         panel.pack(fill='both',expand=True)
         self.title=label(panel,'','Title.TLabel')
@@ -118,7 +130,7 @@ class Dialog:
         self.detail.pack(anchor='w',pady=(4,10))
         self.bar=ttk.Progressbar(panel,maximum=1,length=470)
         self.bar.pack(fill='x')
-        self.auto=tk.BooleanVar(win,value=app.prefs.get('updates',True))
+        self.auto=tk.BooleanVar(win,value=self.app.prefs.get('updates',True))
         ttk.Checkbutton(panel,text='Check when the app opens',variable=self.auto,command=self.remember).pack(anchor='w',pady=(12,4))
         label(panel,PRIVACY,'Small.TLabel',wraplength=470,justify='left').pack(anchor='w')
         actions=ttk.Frame(panel)
@@ -128,14 +140,6 @@ class Dialog:
         self.news=btn(actions,"What's new",lambda:webbrowser.open(self.updates.release.page))
         self.news.pack(side='right',padx=8)
         btn(actions,'Close',self.close).pack(side='left')
-        win.bind('<Escape>',lambda e:self.close())
-        win.protocol('WM_DELETE_WINDOW',self.close)
-        self.refresh()
-        win.update_idletasks()
-        x=app.root.winfo_rootx()+(app.root.winfo_width()-win.winfo_reqwidth())//2
-        y=app.root.winfo_rooty()+(app.root.winfo_height()-win.winfo_reqheight())//2
-        win.geometry(f'+{max(0,x)}+{max(0,y)}')
-        self.go.focus_set()
 
     def remember(self):
         self.app.prefs['updates']=self.auto.get()
@@ -168,10 +172,11 @@ class Dialog:
         else:
             title,detail='The update did not work' if r else 'Could not check for updates',u.problem
             if r and r.name:button,action='Try again',u.download
-        self.title.configure(text=title)
-        self.detail.configure(text=detail)
+        dialogs.say(self.title,title)
+        dialogs.say(self.detail,detail)
         self.action=action
-        self.go.configure(text=button,state='disabled' if u.state in ('idle','checking') else 'normal')
+        dialogs.say(self.go,button)
+        self.go.configure(state='disabled' if u.state in ('idle','checking') else 'normal')
         self.news.configure(state='normal' if r else 'disabled')
         self.bar.configure(value=1 if u.state=='ready' else u.part if u.state=='downloading' else 0)
 

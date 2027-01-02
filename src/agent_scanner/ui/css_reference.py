@@ -28,10 +28,16 @@ def sections():
     """Everything in the reference, as [(title, note, [(name, value, note, example)])]."""
     found=[('How it works','Anything that isn’t in this reference is skipped, and Checks says so.',[(t,'',note,example) for t,note,example in START])]
     parts=[]
+    cards=[]
+    pages=[]
     for p in css.PARTS:
+        # Saved pictures have the parts of a build, so only what they have besides is listed.
+        if css.area(p.selector)=='.share' and css.twin(p.selector) and ' ' in p.selector:continue
         states=' '.join(css.selector(p.selector,(s,)) for s in p.states.split())
-        parts.append((p.selector,p.name,' '.join(w for w in (p.note,'Inside '+p.parent+'.' if p.parent not in ('','.window') else '') if w),states.replace(' .agent','\n.agent') if states else ''))
+        (cards if css.area(p.selector) in ('.build','.share','.detail','.picker') else pages if css.area(p.selector) else parts).append((p.selector,p.name,' '.join(w for w in (p.note,'Inside '+p.parent+'.' if p.parent not in ('','.window') else '') if w),states.replace(' .agent','\n.agent') if states else ''))
     found.append(('Parts','What a selector can be. Color, font, bold, italic and upper case pass down to the parts inside.',parts))
+    found.append(('Builds and saved pictures','Write .share in place of .build to change only the saved pictures. They follow the build in everything else. .detail is for Stats + Skills, W-Engines and Drive Discs, and .picker for choosing art. Their font, color, section titles and stats follow the build too. Places and sizes stay as they are, but color, font, background, border, border-radius, opacity and display all work.',cards))
+    found.append(('Activity, Import, Settings, Review','The pages that open in place of the dashboard. Which page layouts they use comes from --pages. Places stay as they are, but color, font, background, border, border-radius and opacity work. Titles, notes, boxes and lines can be hidden. Everything on Settings and Review, and the log on Activity, has plain colors and square corners.',pages))
     found.append(('States','',[('.'+s if s!='hover' else ':hover',note[0].upper()+note[1:],'Works on '+', '.join(p.selector for p in css.PARTS if s in p.states.split())+'.','') for s,note in css.STATES.items()]))
     for group,note in (('Text',''),('Box','For parts that have a box. Words on their own, such as .count, have none.'),('Space',''),('Size',''),('Layout','')):
         found.append((group,note,[(p.name,p.value,p.note,p.example) for p in css.PROPERTIES if p.group==group]))
@@ -46,7 +52,7 @@ def sections():
             example=f"{s.parts} {{\n  {s.name}: {'3' if s.name=='--columns' else '40%'};\n}}"
         layouts.append((f'{s.name}  on  {s.parts}',value,note,example))
     found.append(('Layout settings','Made for this app. They choose which pieces are drawn.',layouts))
-    found.append(('Color names','Set these in :root, and in .light for light mode. The app uses them for everything that has no part of its own, such as Settings and builds.',
+    found.append(('Color names','Set these in :root, and in .light for light mode. The app uses them for everything that has no part of its own, such as menus.',
                   [(t.name,t.title,t.note,'') for t in css.TOKENS]))
     found.append(('Values','',[(name,'','',example) for name,example in css.VALUES]))
     found.append(('Not supported','',[(name,'',note,'') for name,note in LEFT_OUT]))

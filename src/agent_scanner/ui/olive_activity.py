@@ -10,7 +10,7 @@ class OliveActivity:
 
     def olive(self):
         w,h=self.w,self.h
-        self.bevel(12,-1,w-24,h-26)
+        self.sheet(12,-1,w-24,h-26)
         y,end=10,h-BAR-10
         side=max(226,min(400,int(w*.31)))
         width=w-48-side-14
@@ -18,42 +18,42 @@ class OliveActivity:
         x=w-24-side
         frame=self.a.last_frame is not None
         split=y+int((end-y)*.55) if frame else end
-        self.text(x,y+13,'Event log',13,self.muted)
+        self.words('h3',x,y+13,'Event log',13,self.muted)
         self.log_buttons(x+side+6,y,side<300)
-        self.bevel(x,y+32,side,split-y-32,False)
+        self.raised('.panel',x,y+32,side,split-y-32,False)
         self.show_log(x+9,y+38,side-11,split-y-44,self.card,self.fg)
         if frame:self.shot(x,split+10,side-1,end-split-10,self.muted)
 
     def monitor(self,x,y,w,h):
         d=self.data
         if not d or not d.rows:
-            self.bevel(x,y,w,h,False)
+            self.raised('.panel',x,y,w,h,False)
             self.no_timing(x+16,y,w-32)
             return
         tall=max(96,min(190,int(h*.27)))
-        self.text(x,y+8,'Seconds per agent',13,self.muted)
+        self.words('h2',x,y+8,'Seconds per agent',13,self.muted)
         if d.retries:
-            size=self.measure('Reading again',13)
-            self.text(x+w,y+8,'Reading again',13,self.muted,anchor='e')
+            size=self.wide('.note','Reading again',13)
+            self.words('.note',x+w,y+8,'Reading again',13,self.muted,anchor='e')
             self.box(x+w-size-17,y+3,10,10,self.warn)
         self.graph(x+34,y+22,w-34,tall)
         yy=y+22+tall+8
         cell=w/4
         for i,(title,value) in enumerate((('Scan time',timing.clock(d.total)),('Average',f'{d.average:.1f} s' if d.average else '-'),
                 ('Slowest',d.slowest.title if d.slowest else '-'),('Read again',f"{d.retries} item{'' if d.retries==1 else 's'}" if d.retries else 'None'))):
-            self.text(x+i*cell,yy+8,title,12,self.muted,width=cell-8)
-            self.text(x+i*cell,yy+26,value,14,self.fg,width=cell-8,bold=True)
+            self.words('.note',x+i*cell,yy+8,title,12,self.muted,width=cell-8)
+            self.words('.fact',x+i*cell,yy+26,value,14,self.fg,width=cell-8,bold=True)
         yy+=46
         xx=x+2
         for key,title in (('agent','By agent'),('step','By step')):
             here=self.by==key
             top=yy if here else yy+3
             size=max(84,self.measure(title,13)+24)
-            self.button('by '+key,xx,top,size,yy+27-top,title,lambda k=key:self.pick(k),fg=self.accent if here else self.fg)
+            self.push('.button','by '+key,xx,top,size,yy+27-top,title,lambda k=key:self.pick(k),fg=self.accent if here else self.fg,states=('on',) if here else ())
             xx+=size+2
         self.table(x,yy+27,w,y+h-yy-27-24)
         rows=d.rows if self.by=='agent' else d.steps
-        self.text(x,y+h-9,self.detail(rows),12,self.muted,width=w)
+        self.words('.note',x,y+h-9,self.detail(rows),12,self.muted,width=w)
 
     def pick(self,by):
         self.sort=(None,False)
@@ -62,15 +62,15 @@ class OliveActivity:
     def graph(self,x,y,w,h):
         """A bar for each agent, in the order they were read. Second attempts are the top of the bar."""
         rows=[(i,r) for i,r in enumerate(self.data.rows) if r.agent]
-        self.bevel(x,y,w,h,False)
+        self.raised('.panel',x,y,w,h,False)
         self.plot=(x,y,w,h)
         high=max((r.total for _,r in rows),default=1)
         # Round the scale up, so its middle is a round number too.
         top=next((n for n in (2,4,6,8,10,12,16,20,30,40,60,80,100,200,400,600) if n>=high),high)
         for part,value in ((0,top),(.5,top/2),(1,0)):
             yy=y+3+(h-7)*part
-            self.text(x-8,max(y+6,min(y+h-7,yy)),f'{value:g}',12,self.muted,anchor='e')
-            if part==.5:self.box(x+2,yy,w-4,0,'',self.line)
+            self.words('.note',x-8,max(y+6,min(y+h-7,yy)),f'{value:g}',12,self.muted,anchor='e')
+            if part==.5:self.rule(x+2,yy,w-4,0,draw=lambda color:self.box(x+2,yy,w-4,0,'',color))
         if not rows:return
         step=min(22,(w-10)/len(rows))
         for j,(i,row) in enumerate(rows):
@@ -103,14 +103,14 @@ class OliveActivity:
         order=list(range(len(rows)))
         if key is not None:order.sort(key=lambda i:values[i][key].casefold() if key==0 else values[i][key],reverse=down)
         self.order=order
-        self.bevel(x,y+ROW,w,h-ROW,False)
+        self.raised('.panel',x,y+ROW,w,h-ROW,False)
         xx=x
         for i,(title,width) in enumerate(columns):
             width+=20 if i==len(columns)-1 else 0
-            self.bevel(xx,y,width,ROW)
+            self.raised('.column',xx,y,width,ROW)
             mark=(' ▾' if down else ' ▴') if key==i else ''
-            if i:self.text(xx+width-(28 if i==len(columns)-1 else 8),y+12,title+mark,12,self.fg,width=width-10,anchor='e')
-            else:self.text(xx+8,y+12,title+mark,12,self.fg,width=width-12)
+            if i:self.words('.column',xx+width-(28 if i==len(columns)-1 else 8),y+12,title+mark,12,self.fg,width=width-10,anchor='e')
+            else:self.words('.column',xx+8,y+12,title+mark,12,self.fg,width=width-12)
             self.heads.append((xx,y,width,ROW,i))
             xx+=width
         top=y+ROW+3
@@ -127,13 +127,14 @@ class OliveActivity:
         for j,i in enumerate(order[self.first:self.first+self.fits]):
             yy=top+j*ROW
             on=self.over==i
-            if on:self.box(x+1,yy,inner-1,ROW-1,self.edges[1] if self.a.dark.get() else self.line)
+            hot=('hover',) if on else ()
+            self.put('.row',x+1,yy,inner-1,ROW-1,(self.edges[1] if self.a.dark.get() else self.line) if on else '',states=hot)
             xx=x
             for k,(word,(title,width)) in enumerate(zip(words[i],columns)):
-                if not k:self.text(xx+8,yy+12,word,13,self.fg if self.by=='step' or rows[i].agent else self.muted,width=width-12)
+                if not k:self.words('.row .name',xx+8,yy+12,word,13,self.fg if self.by=='step' or rows[i].agent else self.muted,width=width-12,states=hot)
                 else:
                     color=self.warn if title=='Retries' and word!='-' else self.fg if on or title in ('Total','Seconds') else self.muted
-                    self.text(xx+width-8,yy+12,word,12,color,MONO,anchor='e')
+                    self.words('.row .value',xx+width-8,yy+12,word,12,color,MONO,anchor='e',states=hot)
                 xx+=width
             self.areas.append((yy,yy+ROW,i))
 

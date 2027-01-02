@@ -27,6 +27,7 @@ PARTS=[Part(*p) for p in (
     ('.poster .info','Caption','.poster','The box behind the words.',''),
     ('.poster h2','Agent name','.poster .info','',''),
     ('.poster p','Agent facts','.poster .info','',''),
+    ('.bounty','Bounty','.poster','Only in the wanted layout.',''),
     ('.poster .button','Portrait button','.button','Open build and Update.','hover'),
     ('.headline','Summary','.dashboard','How many agents are saved.',''),
     ('.count','Agent count','.headline','',''),
@@ -46,8 +47,189 @@ PARTS=[Part(*p) for p in (
     ('.meter','Progress bar','.scan','Its color is the filled part.',''),
     ('.capture','Screenshot','.dashboard','The latest capture, while scanning.',''),
 )]
+# Builds and the pictures that Save image makes of them have nearly the same parts: selector, name, parent, note and where it is.
+# Their places and sizes are fixed, so only their boxes and text can change.
+BUILDS=(('.build','Build','Everything behind a build, and its outline. Its font and color pass down to all the text on it.'),
+        ('.share','Saved picture','The pictures that Save image makes. They look like the build, except for what is set here.'))
+for _root,_name,_note in BUILDS:
+    PARTS.append(Part(_root,_name,'',_note,''))
+    PARTS+=[Part(f'{_root} {part}',name,f'{_root} {up}'.strip(),note,'') for part,name,up,note,only in (
+        ('.banner','Banner','','The strip of art along the top. A background of your own takes its pattern away.',''),
+        ('.label','Style name','.banner','In the corner of the banner. Use content to write something else.',''),
+        ('.number','Large number','.banner','Under the style name. On Bounty board pages, the bounty in saved pictures.',''),
+        ('.title','Name bar','','Behind the agent name.',''),
+        ('h2','Agent name','.title','',''),
+        ('.tag','Small tag','.title','Beside the agent name, on some pages.',''),
+        ('.portrait','Portrait','','Behind the agent.',''),
+        ('.facts','Level and Mindscape','','',''),
+        ('.caption','Art caption','','What the portrait shows.','.build'),
+        ('h3','Section title','','',''),
+        ('.note','Section note','h3','At the end of a section title.',''),
+        ('.stat','Stat','','',''),
+        ('.stat .name','Name','.stat','',''),
+        ('.stat .value','Number','.stat','',''),
+        ('.engine','W-Engine','','',''),
+        ('.engine .name','Name','.engine','',''),
+        ('.engine .note','Note','.engine','Its level, or what it is.',''),
+        ('.engine .main','Stats','.engine','','.share'),
+        ('.disc','Drive Disc','','',''),
+        ('.disc .number','Slot','.disc','','.build'),
+        ('.disc .name','Name','.disc','','.share'),
+        ('.disc .note','Level','.disc','','.share'),
+        ('.disc .main','Main stat','.disc','',''),
+        ('.disc .sub','Substat','.disc','','.share'),
+        ('.icon','Item picture','','The circle behind a W-Engine or Drive Disc.',''),
+        ('.lines','Lines','','What joins the discs to the W-Engine. Only has a color.',''),
+        ('.button','Button','','Save image, Update and Change. These always show.','.build'),
+        ('.credit','Credit line','','Along the bottom. It always shows.','.share'),
+    ) if only in ('',_root)]
+# What a build opens, in the same form as PAGES below.
+OPENED=(
+    ('.detail','Detail views','Everything behind Stats + Skills, a W-Engine or a Drive Disc. Its font and color pass down to the text on it, and follow the build.',(
+        ('.bar','Top bar','','The strip along the top. Not on Old game client pages.',''),
+        ('.spine','Spine','','Only on Magazine pages.',''),
+        ('.banner','Banner','','Behind the name. Not on Old game client pages.',''),
+        ('.title','Name plate','','Only on Video shop pages, with an agent’s name on it.',''),
+        ('h2','Name','','',''),
+        ('.facts','Facts','','Rank, specialty, Mindscape and so on.',''),
+        ('.level','Level','','Not on Old game client pages.',''),
+        ('.icon','Picture','','Behind the picture of an item or agent.',''),
+        ('h3','Section title','','Follows the build.',''),
+        ('.note','Note','','Small text.',''),
+        ('.stat','Stat','','Follows the build.',''),
+        ('.stat .name','Name','.stat','',''),
+        ('.stat .value','Number','.stat','',''),
+        ('.skill','Skill','','',''),
+        ('.skill .name','Name','.skill','',''),
+        ('.skill .value','Level','.skill','',''),
+        ('.steps','Skill blocks','-','One for each level. Only has a color. Not on every page.',''),
+        ('.panel','Panel','','Only on Console and Old game client pages.',''),
+        ('.column','Column title','','Only on Old game client pages.',''),
+        ('.choice','Choice','','An Overclock level, or a disc in a list. These always show.','on'),
+        ('.text','Effect','','What an item or set does.',''),
+        ('.mark','Numbers in an effect','-','Only has a color.',''),
+        ('.line','Lines','-','Only has a color.',''),
+        ('.button','Link','','Details and Back to build. These always show. On Old game client pages they are buttons of the build.',''),
+    )),
+    ('.picker','Choose art','Behind the pictures to choose from. Its font and color pass down to the text on it, and follow the build.',(
+        ('h3','Title','','Follows the build.',''),
+        ('.note','Note','','Beside the title, and which page this is.',''),
+        ('.card','Picture','','These always show.','on'),
+        ('.card .caption','Caption','.card','Behind the name.','on'),
+        ('.card .name','Name','.card','','on'),
+        ('.card .note','Details','.card','Whether it is owned.','on'),
+        ('.button','Button','','Change, Remove and the pages. They follow the build and always show.',''),
+    )),
+)
+# The pages that open in place of the dashboard: selector, name, parent, note and states. What is where stays fixed here too.
+PAGES=(
+    ('.activity','Activity','Everything behind the page. Its font and color pass down to the text on it.',(
+        ('h2','Chart title','','',''),
+        ('.time','Scan time','','The large number.',''),
+        ('.fact','Number','','What the scan was like: the average, the slowest agent and so on.',''),
+        ('.note','Note','','Small text, such as the key of the chart.',''),
+        ('.panel','Panel','','The boxes the page is made of.',''),
+        ('.column','Column title','','Only on Old game client pages.',''),
+        ('.row','Row','','An agent or a step in the chart.','hover'),
+        ('.row .name','Name','.row','','hover'),
+        ('.row .value','Time','.row','','hover'),
+        ('.line','Lines','-','Between the rows. Only has a color.',''),
+        ('h3','Log title','','',''),
+        ('.log','Log','','Every message from the scan.',''),
+        ('.button','Button','.button','Report, Copy, and what the chart shows.','on hover'),
+    )),
+    ('.import','Import','Everything behind the page. Its font and color pass down to the text on it.',(
+        ('.panel','Panel','','The boxes the page is made of.',''),
+        ('h3','File title','','',''),
+        ('.well','Drop picture','','The box with the arrow. Its color is the arrow’s.',''),
+        ('.file','Choose file','.button','','hover'),
+        ('.button','Button','.button','Open, and Open scan folder.','hover'),
+        ('h2','List title','','',''),
+        ('.note','Note','','Small text.',''),
+        ('.column','Column title','','Only on Old game client pages.',''),
+        ('.row','Scan','','One of your scans.','on'),
+        ('.row .name','Name','.row','','on'),
+        ('.row .note','Details','.row','How many agents it has and when it was saved.','on'),
+        ('.row .flags','Flags','.row','How many agents need review.','on'),
+        ('.line','Lines','-','Only has a color.',''),
+    )),
+    ('.settings','Settings','Everything behind the page. Its font and color pass down to the text on it.',(
+        ('h2','Large title','','Only on Magazine and Bounty board pages.',''),
+        ('.link','Section link','','Only on Magazine and Bounty board pages.','on'),
+        ('h3','Section title','','',''),
+        ('.panel','Panel','','The boxes around some sections.',''),
+        ('.choice','Style','','A style to choose from.','on'),
+        ('.name','Name of a setting','','',''),
+        ('.note','Note','','Small text under a setting.',''),
+        ('.switch','Switch','-','Its color is what it has while it is on.',''),
+        ('.field','Field','','Your UID, region and threads.',''),
+        ('.button','Button','','','hover'),
+        ('.line','Lines','-','Between the settings. Only has a color.',''),
+    )),
+    ('.review','Review','Everything behind the page. Its font and color pass down to the text on it.',(
+        ('h2','Large title','','Only on Magazine, Video shop and Bounty board pages.',''),
+        ('.panel','Panel','','The boxes the page is made of. Only on Video shop, Console and Bounty board pages.',''),
+        ('.column','Column title','','Only on Old game client pages.',''),
+        ('.flag','Flag','','Something to check.','on'),
+        ('.flag .name','Name','.flag','','on'),
+        ('.flag .note','Details','.flag','What was flagged.','on'),
+        ('h3','Section title','','',''),
+        ('.picture','Screenshot','','The box behind it, and the words when there is none.',''),
+        ('.who','Agent and item','','',''),
+        ('.problem','Problem','','What went wrong, in large letters.',''),
+        ('.note','Note','','Small text.',''),
+        ('.name','Name of a value','','','flagged'),
+        ('.old','Scanned value','','What the scan read.','flagged'),
+        ('.value','Saved value','','Click one to change it.','flagged hover'),
+        ('.field','Field','','','flagged'),
+        ('.button','Button','','','hover'),
+        ('.main','Main button','','Save and next.','hover'),
+        ('.line','Lines','-','Only has a color.',''),
+    )),
+    ('.dialog','Small windows','Updates, Report a problem, HoYoLAB account, and Sign out and clear data. They share their parts. The font and color of this one pass down to the text on them.',(
+        ('h2','Title','','',''),
+        ('.name','Text','','What a window says, and the names of its fields.',''),
+        ('.note','Note','','Small text.',''),
+        ('.check','Option','','Something to tick.',''),
+        ('.switch','Tick','-','The box of an option that is on. Only has a color.',''),
+        ('.meter','Progress bar','-','Only in Updates. Its color is the filled part.',''),
+        ('.field','Field','','Your UID and region, and the text of a report.',''),
+        ('.button','Button','','','hover'),
+        ('.main','Main button','','Download, Copy, Save and sign in, and Clear selected.','hover'),
+    )),
+)
+for _root,_name,_note,_parts in (*OPENED,*PAGES):
+    PARTS.append(Part(_root,_name,'',_note,''))
+    # A parent of - is for parts that do not take the color of the text around them.
+    PARTS+=[Part(f'{_root} {part}',name,'' if up=='-' else up if up=='.button' else f'{_root} {up}'.strip(),note,states) for part,name,up,note,states in _parts]
 PART={p.selector:p for p in PARTS}
-STATES={'on':'the page you are on','flagged':'Review, when agents need it','picked':'the agent you picked','review':'needs review','waiting':'not scanned yet',
+# Parts that start with one of these are not on the dashboard.
+AREAS=('.build','.share','.detail','.picker','.activity','.import','.settings','.review','.dialog')
+# Made of Tk's own widgets, which only have plain colors and square corners.
+FLAT={p for p in PART if p.startswith(('.settings','.review','.dialog'))}|{'.activity .log'}
+# On those pages, only boxes, titles, notes and lines can be hidden. The rest is what the page is for.
+HIDES={p for p in PART if p.startswith(('.activity ','.import ','.settings ','.review ')) and p.split()[-1] in ('h2','h3','.note','.line','.panel','.well','.time','.fact','.column','.flags') and p not in ('.settings .panel','.review .panel','.review .column')}
+ALWAYS={p for p in PART if p.startswith(('.activity','.import','.settings','.review','.dialog'))}-HIDES
+
+def area(part):
+    """Which of AREAS a part is in, or '' for the dashboard and what is around it."""
+    head=part.split()[0]
+    return head if head in AREAS else ''
+
+def within(part):
+    """What a part is listed under: its parent, or its page when it takes its look from somewhere else."""
+    up=PART[part].parent
+    return area(part) if up!=area(part) and area(up or '-')!=area(part) and part!=area(part) else up
+
+# What these look like on the build, they look like here too.
+LIKE={'.detail':('h3','.stat','.stat .name','.stat .value','.icon'),'.picker':('h3','.button')}
+
+def twin(part):
+    """The part of a build that a part of a saved picture, or of what a build opens, looks like. None if there is none."""
+    root,_,name=part.partition(' ')
+    found='.build'+part[6:] if root=='.share' else '.build '+name if name in LIKE.get(root,()) else ''
+    return found if found in PART else None
+STATES={'on':'the page or choice you are on','flagged':'what needs review','picked':'the agent you picked','review':'needs review','waiting':'not scanned yet',
         'reading':'being scanned now','hover':'under the mouse'}
 
 Property=namedtuple('Property','name group value note example')
@@ -59,7 +241,7 @@ PROPERTIES=[Property(*p) for p in (
     ('font-style','Text','normal | italic','','font-style: italic;'),
     ('text-transform','Text','none | uppercase | lowercase','','text-transform: uppercase;'),
     ('text-align','Text','left | center | right','For buttons and the app name.','text-align: left;'),
-    ('content','Text','"text"','The words of .title and .title .mark.','content: "///";'),
+    ('content','Text','"text"','The words of .title and .title .mark, and of .label, .number and .tag on builds.','content: "///";'),
     ('background','Box','color | gradient | picture','Up to 8 layers with commas between them, the top one first. A color can only be last.','background: linear-gradient(150deg, #e7dfcf 50%, #c51c33 50%);'),
     ('background-color','Box','color','Only the color, leaving any picture as it is.','background-color: rgb(0 0 0 / 60%);'),
     ('background-image','Box','gradient | picture','Only the picture, leaving the color as it is.','background-image: url(images/paper.png);'),
@@ -72,7 +254,7 @@ PROPERTIES=[Property(*p) for p in (
     ('border-width','Box','0 to 40px','','border-width: 3px;'),
     ('border-radius','Box','0 to 200px','Round corners.','border-radius: 12px;'),
     ('opacity','Box','0 to 1, or a percentage','How solid the box is. The words on it stay solid.','opacity: 80%;'),
-    ('display','Box','block | none','none hides the part.','display: none;'),
+    ('display','Box','block | none','none hides the part. Buttons and fields on other pages always show.','display: none;'),
     ('padding','Space','1 to 4 lengths','Space inside. In order: top, right, bottom, left.','padding: 12px 20px;'),
     ('padding-top','Space','length','','padding-top: 4px;'),
     ('padding-right','Space','length','','padding-right: 4px;'),
@@ -90,20 +272,27 @@ PROPERTY={p.name:p for p in PROPERTIES}
 Setting=namedtuple('Setting','name parts choices note')
 # Our own properties. CSS starts the names of these with two dashes.
 SETTINGS=[Setting(*s) for s in (
-    ('--pages',':root',{'cover-story':'Magazine','random-play':'Video shop','night-signal':'Console','olive-drab':'Old game client'},
+    ('--pages',':root',{'cover-story':'Magazine','random-play':'Video shop','night-signal':'Console','olive-drab':'Old game client',
+        'wanted':'Bounty board','step-out':'Row of slots','lineup':'Photos on a thread'},
         'How Settings, Review, Activity, Import, builds and saved pictures are laid out. Only works in :root.'),
     ('--contrast',':root',{'auto':'Fix text that cannot be read','exact':'Use my colors as they are'},
         'auto turns text black or white where its own color would disappear. Only works in :root.'),
-    ('--layout','.titlebar',{'slashes':'Slashes and a barcode','tape':'A tape and its stripes','pulse':'A heartbeat','plain':'The app name'},''),
-    ('--layout','.top',{'bar':'Name on the left, links on the right','banner':'Key art behind a sticker','tabs':'A row of tabs'},''),
-    ('--layout','.poster',{'cutout':'Figure over a caption','facts':'Name, figure, then facts','sheet':'Framed picture, then facts','deck':'A wide tape deck'},''),
-    ('--layout','.roster',{'list':'Lines','cards':'Cards','shelf':'Tapes on a shelf','table':'A table you can sort'},''),
+    ('--layout','.titlebar',{'slashes':'Slashes and a barcode','tape':'A tape and its stripes','pulse':'A heartbeat','plain':'The app name',
+        'thread':'A spider on its thread','slats':'Slanted blocks','pegs':'Photos pegged to a thread'},''),
+    ('--layout','.top',{'bar':'Name on the left, links on the right','banner':'Key art behind a sticker','tabs':'A row of tabs','center':'Links in the middle'},''),
+    ('--layout','.poster',{'cutout':'Figure over a caption','facts':'Name, figure, then facts','sheet':'Framed picture, then facts','deck':'A wide tape deck',
+        'wanted':'Wanted, with a bounty','stage':'Stepping out of the row below','hung':'At the end of the threads'},''),
+    ('--layout','.headline',{'count':'How many agents','name':'The agent’s name in 3D'},''),
+    ('--layout','.roster',{'list':'Lines','cards':'Cards','shelf':'Tapes on a shelf','table':'A table you can sort',
+        'wings':'Wanted posters on both sides','slats':'A row of slots','photos':'Photos on threads'},'The wings go on both sides of a portrait that is beside them.'),
     ('--columns','.roster','1 to 8','For the list and cards layouts. Leave it out to fit the window.'),
     ('--scanning','.dashboard',{'preview':'Portrait beside the capture','map':'Map, capture and event log','tape':'A turning tape','same':'Same as before the scan'},
         'What takes over while a scan runs.'),
-    ('--layout','.scan',{'bar':'Large buttons','fields':'Form fields over a status line'},''),
+    ('--layout','.scan',{'bar':'Large buttons','fields':'Form fields over a status line',
+        'torn':'Torn paper and ink stamps','slots':'A slot for every agent','tags':'Paper tags on a thread'},''),
     ('--layout','.meter',{'bar':'Solid','stripes':'Striped','blocks':'Blocks'},''),
-    ('--pattern','.window',{'none':'None','grid':'Grid lines','dots':'Dotted lines'},'Drawn on the dashboard in the panel color.'),
+    ('--pattern','.window',{'none':'None','grid':'Grid lines','dots':'Dotted lines','threads':'Threads across the page','scene':'Where the agent is from'},
+        'Grids and lines are only on the dashboard. A scene is behind every page, and builds and saved pictures too.'),
     ('--picture-strength','.window','5% to 100%','How much of the background picture shows through the page color.'),
 )]
 
@@ -117,6 +306,10 @@ TOKENS=[Token(*t) for t in (
     ('--deck','Tape deck','Random Play pages, builds and the deck'),('--label','Tape labels','Random Play'),('--first','First stripe','Random Play'),
     ('--second','Second stripe','Random Play'),('--shelf','Shelf','Random Play'),
     ('--stripe','Progress stripes','For the striped progress bar. Uses its background if left out.'),
+    ('--lit','Letters','Big letters in 3D'),('--depth','Sides of letters','Big letters in 3D'),
+    ('--poster','Poster paper','Wanted'),('--ink','Stamp ink','Wanted'),('--gold','Bounties','Wanted'),('--photo','Photos and tags','The Lineup'),
+    ('--chart-waiting','Waiting','Activity chart'),('--chart-capture','Capture','Activity chart'),('--chart-reading','Reading','Activity chart'),
+    ('--chart-retries','Retries','Activity chart'),('--chart-other','Other','Activity chart'),
     ('--glow','Glow','Night Signal builds and saved pictures'),('--screen','Screen','Night Signal builds and saved pictures'),
 )]
 # The colors of a page, in the order the drawing code takes them.
@@ -125,10 +318,15 @@ VALUES=(
     ('Colors','#c51c33   #fff   #00000080   rgb(197 28 51)   rgb(0 0 0 / 50%)   hsl(352 75% 44%)   red   transparent'),
     ('Mixed colors','color-mix(in srgb, var(--accent) 30%, var(--bg))'),
     ('Your own names','Set --anything: value; in :root, then use var(--anything) anywhere. var(--anything, red) has a fallback.'),
+    ('The agent’s colors','var(--agent-light)   var(--agent)   var(--agent-mid)   var(--agent-dark)\nThese change with the agent on screen, to go with where they are from.'),
     ('Gradients','linear-gradient(150deg, #e7dfcf 50%, #c51c33 50% 66%, black 66%)\nradial-gradient(#fff, #888)\nrepeating-linear-gradient(90deg, #fff 0 2px, transparent 2px 12px)'),
     ('Pictures','url(images/paper.png) center / cover\nPositions: left, center, right, top, bottom or a percentage.\nSizes: cover, contain, or a width such as 64px. no-repeat stops it repeating.'),
     ('Lengths','12px for most things. 30% and 1fr share out space in grid-template. clamp(236px, 30%, 400px) sets limits.'),
 )
+
+# Colors that come from the agent on screen: light, main, mid and dark. theme.follow() changes them.
+AGENT=('--agent-light','--agent','--agent-mid','--agent-dark')
+agent=dict(zip(AGENT,('#ffd3ec','#ff3dac','#6d0d4c','#22061f')))
 
 # Reading values
 
@@ -444,6 +642,8 @@ def target(text):
     if not text or text in (':root','html'):return Target(mode,':root',frozenset())
     states=set()
     def take(m):
+        # At the start, .review is the page and not a state.
+        if not m.start():return m[0]
         states.add(m[1])
         return ''
     plain=re.sub(r'[.:]('+'|'.join(STATES)+r')(?![\w-])',take,text)
@@ -511,6 +711,8 @@ class Sheet:
         self.base=base
         self.entries=[]
         self.looks={}
+        # The agent colors that looks were worked out with.
+        self.seen=agent
         self.names={}
         for rule in self.rules:
             targets=[]
@@ -530,7 +732,13 @@ class Sheet:
         """The text a name stands for, or None."""
         for key in ([] if dark else [('light',name)])+[('',name)]:
             if key in self.names:return self.names[key]
-        return self.base.raw(name,dark) if self.base else None
+        return self.base.raw(name,dark) if self.base else agent.get(name)
+
+    def fresh(self):
+        """Forget every look when the agent's colors have changed."""
+        if self.seen is not agent:
+            self.seen=agent
+            self.looks.clear()
 
     def fill_in(self,value,dark,depth=0):
         """A value with every var() replaced."""
@@ -552,6 +760,7 @@ class Sheet:
 
     def token(self,name,dark):
         """A color by name, as #rrggbb. Falls back to the base rules if it cannot be read. None if there is none."""
+        self.fresh()
         key=name,dark
         if key not in self.looks:
             try:self.looks[key]=hexa(color(self.fill_in(f'var({name})',dark)))
@@ -575,17 +784,20 @@ class Sheet:
         return [item for f in found for item in f[3]]
 
     def look(self,part,states=(),dark=True):
+        self.fresh()
         key=part,frozenset(states),dark
         if key in self.looks:return self.looks[key]
-        up=PART[part].parent
+        # What a build opens takes its font and color, but not what is behind it.
+        up=PART[part].parent or ('.build' if part in LIKE else '')
         # The parts of an agent share its state.
         passed=frozenset(s for s in key[1] if up and s in PART[up].states.split())
         inherited=self.look(up,passed,dark) if up else {}
         look=Look({k:inherited[k] for k in INHERITED if k in inherited})
         # A named button is still a button.
         if up=='.button':look=Look(inherited)
+        like=twin(part)
         for sheet in ([self.base] if self.base else [])+[self]:
-            for item in sheet.steps(part,key[1],dark):
+            for item in (sheet.steps(like,key[1],dark) if like else [])+sheet.steps(part,key[1],dark):
                 try:self.apply(look,part,item.name,self.fill_in(item.value,dark))
                 except Bad:continue
         self.looks[key]=look
@@ -642,6 +854,10 @@ class Sheet:
         try:
             value=self.fill_in(value,not where.mode)
             read_setting(s,value) if s else READERS[name](value)
+            if part in ALWAYS and name=='display' and not READERS[name](value):return f'{part} always shows, so display is skipped.'
+            if part in FLAT:
+                if name in ('border-radius','opacity'):return f'{part} always has square corners and solid colors, so {name} is skipped.'
+                if name in ('background','background-image') and background(value)[0]:return f'{part} can only have a plain color behind it.'
         except Bad as exc:return str(exc)+'.'
         return ''
 

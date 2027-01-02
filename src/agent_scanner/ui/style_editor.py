@@ -18,7 +18,12 @@ from agent_scanner.ui.widgets import open_path
 KINDS=[('Agent Scanner style','*'+styles.SUFFIX),('All files','*.*')]
 ADDABLE=[('Pictures and fonts','*.png *.jpg *.jpeg *.webp *.ttf *.otf')]
 WORDS={'idle':'Before a scan','scanning':'While scanning','flagged':'Agents to review'}
-PAGES=(('dashboard','Dashboard'),('build','Build'),('share','Saved picture'))
+PAGES=(('dashboard','Dashboard'),('activity','Activity'),('import','Import'),('settings','Settings'),('review','Review'),('build','Build'),('stats','Stats + Skills'),('engine','W-Engine'),('disc','Drive Disc'),('picker','Choose art'),('share','Saved picture'),('phone','Phone picture'),
+       ('updates','Updates'),('report','Report a problem'),('account','HoYoLAB account'),('signout','Sign out'))
+# These are windows, which have the same parts.
+WINDOWS=('updates','report','account','signout')
+# The part that holds all the others on a page. Both saved pictures have the same ones.
+ROOTS={'dashboard':'','activity':'.activity','import':'.import','settings':'.settings','review':'.review','build':'.build','stats':'.detail','engine':'.detail','disc':'.detail','picker':'.picker','share':'.share','phone':'.share',**dict.fromkeys(WINDOWS,'.dialog')}
 
 def open_editor(app):
     """Edit the style in use. A built-in one is copied, so it can always be gone back to."""
@@ -55,6 +60,9 @@ class StyleEditor:
         self.part='.agent'
         self.states=()
         self.page='dashboard'
+        # Where the parts of any other page are on the canvas, and how they look on their own.
+        self.marks=[]
+        self.usual={}
         self.state='idle'
         self.full=False
         self.dark=bool(app.dark.get())
@@ -106,8 +114,8 @@ class StyleEditor:
         self.undo_button.pack(side='left',padx=(8,0))
         self.redo_button=push(top,'Redo',self.redo)
         self.redo_button.pack(side='left',padx=(4,12))
-        self.page_choice=Choice(top,PAGES,self.turn)
-        self.page_choice.pack(side='left',padx=(0,8))
+        self.page_choice=PageMenu(top,self.turn)
+        self.page_choice.button.pack(side='left',padx=(0,8))
         self.mode_choice=Choice(top,((True,'Dark'),(False,'Light')),self.light)
         self.mode_choice.pack(side='left')
         self.save_button=push(top,'Save Style',self.save,True)
@@ -155,18 +163,22 @@ class StyleEditor:
         # Long lists scroll on a small screen.
         c=self.tree=tk.Canvas(side,bg=PANEL,highlightthickness=1,highlightbackground=PANEL,highlightcolor=BLUE,bd=0,takefocus=1,cursor='hand2')
         c.pack(fill='both',expand=True)
-        self.rows=[(':root','Colors and pages',0)]
-        def add(parent,depth):
-            for p in css.PARTS:
-                if p.parent==parent:
-                    self.rows.append((p.selector,p.name,depth))
-                    add(p.selector,depth+1)
-        add('',0)
+        self.list_rows()
         c.bind('<Button-1>',lambda e:(c.focus_set(),self.pick_row(int(c.canvasy(e.y)//self.tall))))
         c.bind('<Configure>',lambda e:self.paint_tree())
         c.bind('<MouseWheel>',lambda e:c.yview_scroll(-1 if e.delta>0 else 1,'units'))
         for key,step in (('<Up>',-1),('<Down>',1)):c.bind(key,lambda e,s=step:self.pick_row(next(i for i,r in enumerate(self.rows) if r[0]==self.part)+s))
     tall=23
+
+    def list_rows(self):
+        """List the parts that are on this page."""
+        self.rows=[(':root','Colors and pages',0)]
+        def add(parent,depth):
+            for p in css.PARTS:
+                if css.within(p.selector)==parent and css.area(p.selector)==ROOTS[self.page]:
+                    self.rows.append((p.selector,p.name,depth))
+                    add(p.selector,depth+1)
+        add('',0)
 
     def pick_row(self,i):
         if 0<=i<len(self.rows):self.choose(self.rows[i][0])
@@ -180,12 +192,16 @@ class StyleEditor:
             y=i*self.tall
             on=part==self.part
             if on:c.create_rectangle(4,y+1,w-5,y+self.tall-1,fill='#25405f',outline='')
-            c.create_text(12+depth*12,y+self.tall/2,anchor='w',text=name,fill=INK if on or depth<2 else '#cdd1d8',font=(FACE,-13))
+            c.create_text(12+depth*12,y+self.tall/2,anchor='w',text=name,fill='#747b86' if self.missing(part) else INK if on or depth<2 else '#cdd1d8',font=(FACE,-13))
             if part in edited:c.create_oval(w-18,y+9,w-13,y+14,fill=BLUE,outline='')
         c.configure(scrollregion=(0,0,1,len(self.rows)*self.tall+4))
         at=next(i for i,r in enumerate(self.rows) if r[0]==self.part)*self.tall
         top=c.canvasy(0)
         if at<top or at+self.tall>top+c.winfo_height():c.yview_moveto(max(0,at-60)/(len(self.rows)*self.tall+4))
+
+    def missing(self,part):
+        """Whether the pages of this style have no such part."""
+        return bool(css.area(part) and self.usual and part not in self.usual)
 
     def edited(self):
         """The parts that are not as they were in the style this one started from."""
@@ -276,6 +292,13 @@ class StyleEditor:
         if state not in self.views:self.views[state]=Preview(self.app,self.canvas,state)
         return self.views[state]
 
+    def page_view(self):
+        if self.page not in self.views:
+            # Settings opens this editor, so it cannot be imported before the editor is.
+            from agent_scanner.ui.page_preview import PagePreview, WindowPreview
+            self.views[self.page]=(WindowPreview if self.page in WINDOWS else PagePreview)(self.app,self.canvas,self.page)
+        return self.views[self.page]
+
     def redraw(self,*args):
         """Draw the preview again soon. The small ones wait until nothing has changed for a moment."""
         if self.draw_job is None:self.draw_job=self.win.after(40,self.draw)
@@ -289,12 +312,17 @@ class StyleEditor:
         if w<60 or h<60:return
         view=self.view(self.state)
         try:
+            if self.page in ('activity','import','settings','review',*WINDOWS):
+                page=self.page_view()
+                page.render(self.shown,self.dark,w,h)
+                self.took(page.marks,page.usual)
+                return
             if self.page=='dashboard':
                 view.fit_to(0,0,w,h)
                 view.render(self.shown,self.dark)
                 self.outline()
                 return
-            picture=view.build_picture(self.shown,self.dark,self.page=='share')
+            picture,parts=view.build_picture(self.shown,self.dark,self.page)
         except Exception as exc:
             # Whatever a stylesheet does, it must still be possible to change it back.
             self.say('The preview could not be drawn: '+str(exc)[:60])
@@ -302,7 +330,22 @@ class StyleEditor:
         k=min((w-4)/picture.width,(h-4)/picture.height)
         self.picture=ImageTk.PhotoImage(picture.resize((max(1,round(picture.width*k)),max(1,round(picture.height*k))),Image.Resampling.LANCZOS),master=c)
         c.delete('all')
-        c.create_image(w//2,h//2,image=self.picture)
+        wide,tall=self.picture.width(),self.picture.height()
+        left,top=(w-wide)//2,(h-tall)//2
+        c.create_image(left,top,image=self.picture,anchor='nw')
+        k=wide/parts.size[0]
+        self.took([(part,left+x*k,top+y*k,u*k,v*k) for part,x,y,u,v in parts.marks],parts.known())
+
+    def took(self,marks,usual):
+        """Keep where everything went on a page that was just drawn, and how it looks on its own."""
+        self.marks=marks
+        before,self.usual=self.usual,usual
+        if before!=usual:
+            # The fields show these where the stylesheet says nothing.
+            if before.get(self.part) is None:self.inspector.build()
+            else:self.inspector.sync()
+            self.paint_tree()
+        self.outline()
 
     def draw_small(self):
         self.small_job=None
@@ -321,8 +364,8 @@ class StyleEditor:
         part=part or self.part
         c=self.canvas
         c.delete(tag)
-        if self.page!='dashboard' or part in (':root','.window'):return
-        marks=[m for m in self.view(self.state).marks if m[0]==part]
+        if part in (':root','.window'):return
+        marks=[m for m in self.places() if m[0]==part]
         for _,x,y,w,h in marks[:80]:c.create_rectangle(x-1,y-1,x+w,y+h,outline=color,width=2 if tag=='picked' and len(marks)<5 else 1,tags=tag)
         if marks and tag=='hover':
             _,x,y,w,h=marks[0]
@@ -330,8 +373,16 @@ class StyleEditor:
             a,b,u,v=c.bbox(words)
             c.tag_raise(words,c.create_rectangle(a-4,b-1,u+4,v+1,fill=color,outline='',tags=tag))
 
+    def places(self):
+        """Where every part on the page was drawn."""
+        return self.view(self.state).marks if self.page=='dashboard' else self.marks
+
+    def found(self,x,y):
+        """The parts at a place on the canvas. What was drawn last is in front."""
+        return list(dict.fromkeys(p for p,a,b,w,h in reversed(self.places()) if a<=x<a+w and b<=y<b+h))
+
     def hover(self,e):
-        found=self.view(self.state).found(e.x,e.y) if self.page=='dashboard' else []
+        found=self.found(e.x,e.y)
         self.point(found[0] if found else None)
 
     def point(self,part):
@@ -343,10 +394,7 @@ class StyleEditor:
 
     def click(self,e):
         self.canvas.focus_set()
-        if self.page!='dashboard':
-            self.choose(':root')
-            return
-        found=self.view(self.state).found(e.x,e.y)
+        found=self.found(e.x,e.y)
         if not found:return
         # Clicking the same place again goes to the part behind it.
         at=found.index(self.part)+1 if self.part in found and getattr(self,'clicked',None)==(e.x//6,e.y//6) else 0
@@ -354,8 +402,25 @@ class StyleEditor:
         self.choose(found[at%len(found)])
 
     def turn(self,page):
-        self.page=page
+        self.show_page(page)
+        if self.part!=':root' and css.area(self.part)!=ROOTS[page]:self.choose(ROOTS[page] or '.agent')
+        else:self.paint_tree()
+        self.redraw()
+
+    def show_page(self,page):
+        if page!=self.page:
+            self.page=page
+            self.marks,self.usual=[],{}
+            self.pointed=None
+            self.list_rows()
         self.page_choice.show(page)
+
+    def follow(self,part):
+        """Turn to the page that has a part."""
+        if part==':root' or css.area(part)==ROOTS[self.page]:return
+        # Most of these are only on the sheet of a W-Engine.
+        page='engine' if part in ('.detail .choice','.detail .text','.detail .mark','.detail .column') else 'account' if part=='.dialog .field' else 'signout' if part in ('.dialog .check','.dialog .switch') else next(p for p,root in ROOTS.items() if root==css.area(part))
+        self.show_page(page)
         self.redraw()
 
     def light(self,dark):
@@ -370,12 +435,13 @@ class StyleEditor:
     # Choosing a part
 
     def choose(self,part,states=()):
+        self.follow(part)
         self.part,self.states=part,tuple(states)
         self.inspector.build()
         self.paint_tree()
         self.show_rule()
         if self.full:self.reveal()
-        elif self.page=='dashboard' and self.canvas.find_all():self.outline()
+        elif self.canvas.find_all():self.outline()
 
     def selector(self,name=''):
         """The rule that an edit belongs in."""
@@ -403,10 +469,11 @@ class StyleEditor:
         for where,rule in self.draft.sheet.entries:
             if rule.line<=line<=text_.count('\n',0,rule.end)+1:
                 if (where.part,set(where.states))!=(self.part,set(self.states)):
+                    self.follow(where.part)
                     self.part,self.states=where.part,tuple(where.states)
                     self.inspector.build()
                     self.paint_tree()
-                    if self.page=='dashboard':self.outline()
+                    self.outline()
                 return
 
     # Changing the style
@@ -683,6 +750,24 @@ class StyleEditor:
             if job:self.win.after_cancel(job)
         self.app.style_editor=None
         self.win.destroy()
+
+class PageMenu:
+    """A button that says which page the preview shows, with a menu of the others."""
+    def __init__(self,parent,command):
+        self.command=command
+        self.button=push(parent,'',self.open,width=16,anchor='w')
+        Tip(self.button,'The page to change')
+
+    def open(self):
+        m=self.menu=menu(self.button)
+        for key,name in PAGES:
+            if key in ('build','share','updates'):m.add_separator()
+            m.add_command(label=('✓  ' if key==self.page else '     ')+name,command=lambda k=key:self.command(k))
+        drop(m,self.button)
+
+    def show(self,page):
+        self.page=page
+        self.button.configure(text=dict(PAGES)[page]+'  ▾')
 
 class Share:
     """Saves the style to one file, and says what is in it."""

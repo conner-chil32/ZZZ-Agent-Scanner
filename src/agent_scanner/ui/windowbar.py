@@ -39,6 +39,13 @@ class Art:
         elif self.kind=='tape':
             if not hot:fill,ink=(self.label if index else self.first,theme.shade('--deck','#101012','#19151a'))
             pen.rounded_rectangle((10,14,133,88),36,fill)
+        elif self.kind in ('thread','slats','pegs'):
+            if not hot:fill=self.bg
+            if self.kind=='slats':pen.polygon([(24,12),(140,12),(122,90),(6,90)],fill,None if hot else self.line)
+            elif self.kind=='pegs':
+                pen.rectangle((16,20,128,90),fill,None if hot else self.line,3)
+                pen.rectangle((64,6,80,32),self.accent)
+            else:pen.rectangle((14,15,130,87),fill,None if hot else self.line,3)
         elif self.kind=='plain':
             if not hot:fill=self.bg
             pen.rectangle((39,18,107,86),fill,self.edges[1],3)
@@ -66,6 +73,15 @@ class Art:
         elif self.kind=='tape':
             face='Montserrat_700Bold_Italic.ttf'
             pen.rounded_rectangle((4,14,w-5,88),36,fill)
+        elif self.kind in ('thread','slats','pegs'):
+            if not hot:fill=self.bg
+            if self.kind=='slats':pen.polygon([(21,12),(w-4,12),(w-22,90),(3,90)],fill,None if hot else self.line)
+            elif self.kind=='pegs':
+                pen.rectangle((4,20,w-10,90),fill,None if hot else self.line,3)
+                pen.rectangle((w//2-8,6,w//2+8,32),self.accent)
+            else:
+                face='Cinzel_700Bold.ttf'
+                pen.rectangle((4,15,w-10,87),fill,None if hot else self.line,3)
         elif self.kind=='plain':
             if not hot:fill=self.bg
             pen.rectangle((4,18,w-10,86),fill,self.edges[1],3)
@@ -96,7 +112,7 @@ class Art:
         def rect(x,y,u,v,color):
             pen.rectangle(coords(x,y,u-.25,v-.25),fill=color)
         def line(*points,fill,width):
-            pen.line(coords(*points),fill,width*4)
+            pen.line(coords(*points),fill,round(width*4))
         if self.kind=='slashes':
             red=self.cover
             for x,size,color in [(0,67,red),(73,12,self.fg),(91,6,self.fg)]:
@@ -120,6 +136,25 @@ class Art:
             for k in range(9):
                 x=w-82+k*8
                 rect(x,12,x+4,23,(cream,orange,pink)[k//3])
+        elif self.kind=='thread':
+            # Loose threads, tied where they cross.
+            line(0,8,w*.34,27,w*.7,12,w,24,fill=self.accent,width=1)
+            line(0,26,w*.2,7,w*.52,26,w,9,fill=self.line,width=1)
+            for x,y in ((w*.1,16.9),(w*.27,11.2)):pen.ellipse(coords(x-3,y-3,x+3,y+3),self.accent)
+        elif self.kind=='slats':
+            for i in range((w-30)//22):
+                x=14+i*22
+                tall=20-min(12,abs(i-4)*2)
+                pen.polygon(coords(x+4,28-tall,x+20,28-tall,x+20-tall*.14-2,28,x+2-tall*.14,28),self.accent if i==4 else self.line)
+            line(0,31,w,31,fill=self.accent,width=1)
+        elif self.kind=='pegs':
+            line(0,9,w*.5,15,w,9,fill=self.accent,width=1.5)
+            for i in range(int((w-20)//34)):
+                x=16+i*34
+                y=9+6*(1-abs(x/w-.5)*2)
+                down=(13,10,15,11,14)[i%5]
+                rect(x,y+1,x+12,y+1+down,self.accent if i==2 else self.line)
+                rect(x+4.5,y-2.5,x+7.5,y+3.5,self.fg)
         elif self.kind=='plain':
             # A lens beside the name, the way old clients put a logo there.
             pen.ellipse(coords(14,9,30,25),outline=self.fg,width=8)

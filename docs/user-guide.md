@@ -113,7 +113,11 @@ Pick the style you want to start from in **Settings** and click **Style Editorâ€
 - Click anything in the preview, or pick it from the list on the left. Click the same spot again to reach the part behind it.
 - Change its color, font, size, background, border and spacing on the right. Some parts also have layouts to choose from, shown as pictures.
 - Agents and buttons can look different when they are picked, flagged or under the mouse. Choose the state above the fields first.
-- The small previews show the same style before a scan, while scanning and with agents to review. **Build** and **Saved picture** show those.
+- The small previews show the same style before a scan, while scanning and with agents to review.
+- The button beside **Redo** chooses the page to change: **Dashboard**, **Activity**, **Import**, **Settings**, **Review**, **Build**, something a build opens or a saved picture. The pages show made-up scans, and nothing in them is yours. On **Settings** and **Review**, backgrounds are plain colors and corners are square. **Export** has no page to change, as it only asks where to save. Its link is part of the header.
+- **Build**, **Saved picture** and **Phone picture** are a build and the pictures that **Save image** makes of it. Click their parts to change them as well. Saved pictures follow the build, but what you change on a saved picture stays there. Where things go is fixed.
+- **Stats + Skills**, **W-Engine**, **Drive Disc** and **Choose art** are what a build opens. The first three share their parts, so a change to one shows on all of them. Their font, text color, section titles and stat boxes follow the build until you change them here. The plain text behind **Details +** uses the same fonts and colors, but has no preview.
+- **Updates**, **Report a problem**, **HoYoLAB account** and **Sign out** are the small windows. They share their parts, so a change to one shows on all four. They have plain colors and square corners, and nothing on them can be hidden. The bar along their top belongs to Windows.
 - **Dark** and **Light** switch modes. Page colors are set separately for each.
 - â†º beside a field goes back to the style you started from. **Undo** (Ctrl+Z) takes back anything.
 

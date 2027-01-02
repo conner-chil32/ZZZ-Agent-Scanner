@@ -1,0 +1,100 @@
+/* The Lineup: photos pegged to threads, and every thread ends at the same agent. The place behind them is theirs, and so are the colors. */
+:root {
+  --pages: lineup;
+  --bg: var(--agent-dark);
+  --panel: color-mix(in srgb, var(--agent-dark) 84%, var(--agent-mid));
+  --text: #ffffff;
+  --quiet: color-mix(in srgb, var(--agent-light) 80%, var(--agent-dark));
+  --line: color-mix(in srgb, var(--agent) 38%, var(--agent-dark));
+  --accent: var(--agent);
+  --photo: #f5eef0;
+}
+.light {
+  --bg: color-mix(in srgb, var(--agent-light) 82%, white);
+  --panel: #ffffff;
+  --text: var(--agent-dark);
+  --quiet: color-mix(in srgb, var(--agent-mid) 80%, var(--agent-dark));
+  --line: color-mix(in srgb, var(--agent) 45%, white);
+  --accent: var(--agent-mid);
+}
+
+/* Header */
+.titlebar {
+  --layout: pegs;
+}
+.window {
+  --pattern: scene;
+}
+.top {
+  height: 60px;
+}
+.light .window {
+  --picture-strength: 34%;
+}
+.title {
+  font-family: Zen Dots;
+  font-size: 23px;
+  font-weight: normal;
+}
+.nav a {
+  background: var(--panel);
+  gap: 0;
+}
+.nav a.on {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Photos, and where their threads end */
+.dashboard {
+  --scanning: same;
+  grid-template:
+    "headline poster" 24%
+    "roster poster" 1fr / 1fr 32%;
+  gap: 0;
+  padding: 0;
+}
+.headline {
+  --layout: name;
+}
+.headline h3 {
+  font-family: Zen Dots;
+  font-size: 136px;
+  font-weight: normal;
+}
+.headline p {
+  color: var(--text);
+}
+.roster {
+  --layout: photos;
+}
+.poster {
+  --layout: hung;
+  background: none;
+}
+.poster p {
+  color: var(--quiet);
+}
+.poster .button {
+  background: var(--panel);
+  border: 1px solid var(--accent);
+}
+.search {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* Scan bar */
+.scan {
+  --layout: tags;
+}
+.start {
+  color: #ffffff;
+  background: var(--lit);
+  font-family: Zen Dots;
+  font-weight: normal;
+}

@@ -18,11 +18,20 @@ def picture(build,layout='landscape'):
     """The build at twice its logical size, above a credit line."""
     card=share_card.LAYOUTS[layout](build)
     w,h=card.size
+    parts=build.drawn
     out=Image.new('RGB',(w,h+FOOTER*SCALE),build.bg)
     out.paste(card)
     d=theme.Ink(out)
-    if build.olive:d.rectangle((0,h,w,h+FOOTER*SCALE),theme.edges(True)[1])
-    d.text((w//2,h+FOOTER*SCALE//2),CREDIT,build.ac,font(M,13*SCALE),anchor='mm')
+    # The credit goes below the card, so the same parts carry on there.
+    parts.im,parts.z,parts.size=out,SCALE,(w/SCALE,h/SCALE+FOOTER)
+    window=parts.look('').fill
+    back=theme.edges(True)[1] if build.olive else theme.solid(window,build.bg) if window else build.bg
+    x,y,wide,tall=0,h/SCALE,w/SCALE,FOOTER
+    parts.box('.credit',x,y,wide,tall,lambda:d.rectangle((0,h,w,h+FOOTER*SCALE),back),back)
+    _,size,color,face=parts.words('.credit',CREDIT,13,build.ac,M)
+    # It has to fit, whatever font it is in.
+    while size>8 and font(face,size*SCALE).getlength(CREDIT)>w-20:size-=1
+    d.text((w//2,h+FOOTER*SCALE//2),CREDIT,color,font(face,size*SCALE),anchor='mm')
     return out
 
 def filename(name,layout='landscape'):

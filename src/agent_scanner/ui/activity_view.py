@@ -2,14 +2,15 @@
 import tkinter as tk
 from tkinter import ttk
 
-from agent_scanner.ui import portraits, problem_report, theme, timing
+from agent_scanner.ui import css, portraits, problem_report, theme, timing
 from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
+from agent_scanner.ui.pages import BORDERS, TEXT, Canvas
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, PLAIN, RED
 from agent_scanner.ui.scan_bar import BAR, ScanBar
+from agent_scanner.ui.wanted_pages import WantedActivity
 
 BIG='Barlow Condensed'
-COLORS={'Waiting':'#c98a3a','Capture':'#5b9bd5','Reading':'#8b7fd0','Retries':'#5fb389','Other':'#8c8c8c'}
 
 class LogView(tk.Text):
     """Second view of a Text widget. Both always hold the same lines."""
@@ -46,7 +47,9 @@ class ActivityView(Page):
         self.board.stop()
         super().close(restore)
 
-class Board(OliveActivity,ScanBar):
+class Board(OliveActivity,WantedActivity,Canvas,ScanBar):
+    page_area='.activity'
+
     def __init__(self,app,canvas):
         super().__init__(app,canvas)
         self.job=self.beat=None
@@ -121,7 +124,13 @@ class Board(OliveActivity,ScanBar):
         self.read_state()
         self.follow()
         self.read_timing()
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive}[a.design]()
+        # The color of each kind of work in the chart.
+        self.colors={part:theme.Fixed(theme.token('--chart-'+part.lower())) for part in timing.PARTS}
+        page=self.bg
+        self.bar_style('Vertical.TScrollbar')
+        self.behind(self.h-BAR)
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted}.get(a.design,self.cover)()
+        self.bg=page
         self.scan_bar()
         self.finish()
 
@@ -133,27 +142,27 @@ class Board(OliveActivity,ScanBar):
         d=self.data
         side=max(176,min(300,int(w*.2)))
         y=14
-        self.text(20,y+8,'Scan time so far' if self.live else 'Last run' if d and not self.a.meter else 'Scan time',14,self.muted,width=side)
-        self.text(20,y+50,timing.clock(d.total) if d else '–:––',72,self.fg,BIG,side,True)
+        self.words('.note',20,y+8,'Scan time so far' if self.live else 'Last run' if d and not self.a.meter else 'Scan time',14,self.muted,width=side)
+        self.words('.time',20,y+50,timing.clock(d.total) if d else '–:––',72,self.fg,BIG,side,True)
         self.box(20,y+90,side,4,RED)
         yy=y+118
         if d:
             for value,note in ((f'{d.average:.1f} S' if d.average else '',f'per agent, {d.agents} read'),(timing.PHRASES[d.top].upper() if d.top else '',f'took the most time, {d.share:.0%}'),
                                (d.slowest.title.upper() if d.slowest and d.agents>1 else '',f'took the longest, {d.slowest.total:.1f} s' if d.slowest else '')):
                 if not value or yy+34>end:continue
-                self.text(20,yy,value,30,self.fg,BIG,side,True)
-                self.text(20,yy+24,note,13,self.muted,width=side)
+                self.words('.fact',20,yy,value,30,self.fg,BIG,side,True)
+                self.words('.note',20,yy+24,note,13,self.muted,width=side)
                 yy+=62
         if self.a.last_frame is not None and end-yy>110:self.shot(20,yy,side,end-yy,self.muted)
         x=20+side+24
-        self.c.create_line(x-12,y,x-12,end,fill=self.line)
+        self.rule(x-12,y,1,end-y,draw=lambda color:self.c.create_line(x-12,y,x-12,end,fill=color))
         width=w-20-x
-        self.text(x,y+18,'WHERE THE TIME GOES' if self.live else 'HOW THE TIME WAS SPENT',36,self.fg,BIG,width-190,True)
+        self.words('h2',x,y+18,'WHERE THE TIME GOES' if self.live else 'HOW THE TIME WAS SPENT',36,self.fg,BIG,width-190,True)
         self.switch(x+width,y+3,self.fg,self.bg)
         log=max(112,int((end-y)*.3))
         self.timeline(x,y+44,width,end-log-y-56,self.fg,self.muted,self.line,self.bg,'photo')
-        self.box(x,end-log,width,1,self.line)
-        self.text(x,end-log+20,'LOG',28,self.fg,BIG,italic=True)
+        self.rule(x,end-log,width)
+        self.words('h3',x,end-log+20,'LOG',28,self.fg,BIG,italic=True)
         self.log_buttons(x+width,end-log+6)
         self.show_log(x,end-log+40,width,log-40,self.bg,self.fg)
 
@@ -164,16 +173,16 @@ class Board(OliveActivity,ScanBar):
         y=14
         side=max(230,min(420,int(w*.32)))
         width=w-40-side-14
-        self.box(20,y,width,end-y,CREAM,r=13)
-        self.text(36,y+28,'TRACK LIST',38,BLACK,BIG,italic=True)
-        if d and width>560:self.text(200,y+30,f"{d.agents} track{'' if d.agents==1 else 's'}, {timing.clock(d.total)}",13,BROWN,MONO,width-390)
+        self.put('.panel',20,y,width,end-y,CREAM,r=13)
+        self.words('h2',36,y+28,'TRACK LIST',38,BLACK,BIG,italic=True)
+        if d and width>560:self.words('.note',200,y+30,f"{d.agents} track{'' if d.agents==1 else 's'}, {timing.clock(d.total)}",13,BROWN,MONO,width-390)
         self.switch(20+width-14,y+13,BLACK,CREAM,'#e2d3ac')
         self.timeline(36,y+52,width-32,end-y-60,BLACK,BROWN,'#e2d3ac',CREAM,'number')
         x=w-20-side
         frame=self.a.last_frame is not None
         split=y+int((end-y)*.52) if frame else end
-        self.box(x,y,side,split-y,self.card,r=13)
-        self.text(x+16,y+24,'Liner notes',16,self.accent,italic=True)
+        self.put('.panel',x,y,side,split-y,self.card,r=13)
+        self.words('h3',x+16,y+24,'Liner notes',16,self.accent,italic=True)
         self.log_buttons(x+side-12,y+10,side<300)
         self.show_log(x+16,y+46,side-26,split-y-58,self.card,self.fg)
         if frame:self.shot(x,split+12,side,end-split-12,self.muted)
@@ -187,21 +196,21 @@ class Board(OliveActivity,ScanBar):
         for i,(title,value) in enumerate((('Scan time',timing.clock(d.total) if d else '–'),('Per agent',f'{d.average:.1f} s' if d and d.average else '–'),
                 ('Slowest',d.slowest.title if d and d.slowest else '–'),('Read again',(f"{d.retries} item{'' if d.retries==1 else 's'}" if d.retries else 'None') if d else '–'))):
             x=20+i*(cell+12)
-            self.box(x,y,cell,62,self.card,self.line)
-            self.text(x+14,y+16,title,13,self.muted,width=cell-28)
-            self.text(x+14,y+42,value.upper(),28,self.fg,BIG,cell-28)
+            self.put('.panel',x,y,cell,62,self.card,self.line)
+            self.words('.note',x+14,y+16,title,13,self.muted,width=cell-28)
+            self.words('.fact',x+14,y+42,value.upper(),28,self.fg,BIG,cell-28)
         y+=74
         side=max(226,min(400,int(w*.31)))
         width=w-40-side-12
-        self.box(20,y,width,end-y,self.card,self.line)
-        self.text(34,y+22,'Timeline',15,self.accent,MONO)
+        self.put('.panel',20,y,width,end-y,self.card,self.line)
+        self.words('h2',34,y+22,'Timeline',15,self.accent,MONO)
         self.switch(20+width-12,y+9,self.accent,self.card)
         self.timeline(34,y+44,width-28,end-y-52,self.fg,self.muted,self.line,self.card,'grid')
         x=w-20-side
         frame=self.a.last_frame is not None
         split=y+int((end-y)*.55) if frame else end
-        self.box(x,y,side,split-y,self.card,self.line)
-        self.text(x+14,y+22,'Event log',15,self.accent,MONO)
+        self.put('.panel',x,y,side,split-y,self.card,self.line)
+        self.words('h3',x+14,y+22,'Event log',15,self.accent,MONO)
         self.log_buttons(x+side-10,y+9,side<300)
         self.show_log(x+14,y+46,side-24,split-y-56,self.card,self.fg)
         if frame:self.shot(x,split+12,side,end-split-12,self.muted)
@@ -213,7 +222,7 @@ class Board(OliveActivity,ScanBar):
         for key,title,width in (('step','By step',80),('agent','By agent',86)):
             right-=width
             here=self.by==key
-            self.button('by '+key,right,y,width-4,28,title,lambda k=key:self.choose(k),on if here else rest or self.line,off if here else on if rest else self.fg,size=12)
+            self.push('.button','by '+key,right,y,width-4,28,title,lambda k=key:self.choose(k),on if here else rest or self.line,off if here else on if rest else self.fg,size=12,states=('on',) if here else ())
 
     def choose(self,by):
         self.by=by
@@ -233,10 +242,10 @@ class Board(OliveActivity,ScanBar):
             xx=x
             for part in timing.PARTS:
                 if part=='Other' and d.parts[part]<.05:continue
-                size=self.measure(part,13)
+                size=self.wide('.note',part,13)
                 if xx+size+19>x+w:break
-                self.box(xx,y+4,11,11,COLORS[part])
-                self.text(xx+17,y+10,part,13,muted)
+                self.box(xx,y+4,11,11,self.colors[part])
+                self.words('.note',xx+17,y+10,part,13,muted)
                 xx+=size+(34 if w>430 else 26)
             y+=26;h-=26
             rows=d.rows
@@ -244,7 +253,7 @@ class Board(OliveActivity,ScanBar):
         else:
             rows=d.steps
             longest=rows[0][1]
-        size=38 if kind=='photo' and self.by=='agent' else 34
+        size=38 if kind in ('photo','print') and self.by=='agent' else 34
         room=h-24
         self.fits=max(1,room//size)
         size=min(size+6,room/self.fits)
@@ -268,39 +277,41 @@ class Board(OliveActivity,ScanBar):
             if not self.first<=i<self.first+self.fits:continue
             yy=y+(i-self.first)*size
             middle=yy+size/2
-            if self.over==i:self.box(x-6,yy+1,w+12,size-1,rule)
-            self.box(x,yy,w,2 if kind=='number' else 1,rule)
+            hot=('hover',) if self.over==i else ()
+            self.put('.row',x-6,yy+1,w+12,size-1,rule if hot else '',states=hot)
+            self.rule(x,yy,w,2 if kind=='number' else 1,rule)
             if kind=='grid':
                 for j in range(1,9):self.c.create_line(start+j*length/8,yy+5,start+j*length/8,yy+size-4,fill=theme.tint(muted if self.over==i else rule))
             left=x
             if self.by=='step':
                 name,seconds,share,calls=row
-                self.text(left,middle,name,13,ink,width=names-10)
-                self.box(start,middle-6,max(2,length*seconds/longest),12,COLORS[timing.part(name)])
-                self.text(x+w,middle,f'{seconds:.1f} s {share:4.0%}',12,ink,MONO,anchor='e')
+                self.words('.row .name',left,middle,name,13,ink,width=names-10,states=hot)
+                self.box(start,middle-6,max(2,length*seconds/longest),12,self.colors[timing.part(name)])
+                self.words('.row .value',x+w,middle,f'{seconds:.1f} s {share:4.0%}',12,ink,MONO,anchor='e',states=hot)
             else:
                 if kind=='number':
-                    if row.agent:self.text(left,middle,str(number),12,muted,MONO)
+                    if row.agent:self.words('.note',left,middle,str(number),12,muted,MONO)
                     left+=28
-                elif kind=='photo':
+                elif kind in ('photo','print'):
                     photo=self.a.records.assets.source(row.agent) if row.agent else None
-                    if photo:self.image(('row',row.agent),photo,left,yy+3,44,int(size)-5,center=portraits.center(photo))
+                    if photo and kind=='print':self.printed(('row',row.agent),photo,left,yy+3,44,int(size)-5)
+                    elif photo:self.image(('row',row.agent),photo,left,yy+3,44,int(size)-5,center=portraits.center(photo))
                     if names>140 or photo:left+=52
-                self.text(left,middle,row.title,13,ink if row.agent else muted,width=start-left-8,italic=kind=='number')
+                self.words('.row .name',left,middle,row.title,13,self.red if kind=='print' and d.slowest and row is d.slowest else ink if row.agent else muted,'Cinzel' if kind=='print' else None,start-left-8,kind=='number',states=hot)
                 xx=start
                 for part in timing.PARTS:
                     piece=length*row.parts[part]/longest
                     if piece<.8:continue
-                    self.box(xx,middle-7,max(1,piece-1.5),14,COLORS[part])
+                    self.box(xx,middle-7,max(1,piece-1.5),14,self.colors[part])
                     xx+=piece
-                self.text(x+w,middle,timing.clock(row.total) if kind=='number' and row.total>=60 else f'{row.total:.1f} s',12,ink,MONO,anchor='e')
+                self.words('.row .value',x+w,middle,timing.clock(row.total) if kind=='number' and row.total>=60 else f'{row.total:.1f} s',12,ink,MONO,anchor='e',states=hot)
             self.areas.append((yy,yy+size,i))
-        self.box(x,y+self.fits*size,w,1,rule)
-        self.text(x,foot,self.detail(rows),12,muted,width=w)
+        self.rule(x,y+self.fits*size,w,1,rule)
+        self.words('.note',x,foot,self.detail(rows),12,muted,width=w)
 
     def no_timing(self,x,y,w,ink=None,muted=None):
-        self.text(x,y+34,'Finding agents…' if self.live else 'No timing for this scan',17,ink,width=w)
-        if not self.live:self.text(x,y+60,'Run a scan to see where the time goes.' if self.data is None else 'The last run ended too soon to measure.',13,muted or self.muted,width=w)
+        self.words('.fact',x,y+34,'Finding agents…' if self.live else 'No timing for this scan',17,ink,width=w)
+        if not self.live:self.words('.note',x,y+60,'Run a scan to see where the time goes.' if self.data is None else 'The last run ended too soon to measure.',13,muted or self.muted,width=w)
 
     def detail(self,rows):
         d=self.data
@@ -311,27 +322,51 @@ class Board(OliveActivity,ScanBar):
             return f'{name}: {seconds:.2f} s, {share:.1%} of the time'+(f', {calls} times, {1000*seconds/calls:.0f} ms each' if calls else '')
         if self.by=='step':return d.together
         against=self.a.speed.get().partition('•')[2].strip() if not self.live else ''
-        if self.a.design=='Cover Story':return against or 'Point at an agent to see the numbers.'
+        if self.a.design in ('Cover Story','Wanted'):return against or 'Point at an agent to see the numbers.'
         return d.headline()+(f'. {against}' if against else '')
 
     def shot(self,x,y,w,h,muted):
         """The latest screenshot, under its name."""
-        self.text(x,y+8,self.a.capture_title,12,muted,width=w)
+        self.words('.note',x,y+8,self.a.capture_title,12,muted,width=w)
         self.capture(x,y+22,w,h-22)
 
     def log_buttons(self,right,y,narrow=False):
         for key,title,width,fn in (('report','Report' if narrow else 'Report a problem',68 if narrow else 132,lambda:problem_report.show(self.a)),('copy','Copy',54,self.copy)):
             right-=width
-            self.button(key,right,y,width-6,26,title,fn,size=12)
+            self.push('.button',key,right,y,width-6,26,title,fn,size=12)
+
+    def log_look(self,x,y,w,h,bg,fg):
+        """The colors and font of the log, as (background, text, font, size, bold, italic). Draws the border around it."""
+        part=self.named('.log')
+        face=PLAIN if self.plain else MONO
+        usual=css.Look({'fill':css.color(str(theme.tint(bg))),'color':css.color(str(theme.tint(fg))),'font-family':(face,),'font-size':13,'font-weight':False,'font-style':False,'text-transform':'none'})
+        self.usually('.log',{**usual,**{b:css.NONE for b in BORDERS}})
+        self.mark(part,x-8,y-6,w+10,h+12)
+        look=theme.look(part)
+        if look.fill:bg=theme.solid(look.fill,bg)
+        if look.fill or any(b in look for b in BORDERS):
+            self.dress(css.Look({'fill':css.color(str(theme.tint(bg))),**{b:look.get(b) for b in BORDERS}}),(part,),*map(round,(x-8,y-6,w+10,h+12)))
+        if look.color or look.fill:fg=theme.readable(theme.solid(look.color or usual.color,bg),str(bg))
+        if not any(k in look for k in TEXT):return bg,fg,face,13,False,False
+        full=css.Look({**usual,**look})
+        if look.font_family:face=self.face(look)
+        return bg,fg,face,full.font_size,bool(full.font_weight and face!=MONO),bool(full.font_style)
 
     def show_log(self,x,y,w,h,bg,fg):
-        self.log.configure(bg=bg,fg=fg,font=(PLAIN if self.plain else MONO,-13),insertbackground=fg,selectbackground=self.accent,selectforeground=self.bg)
+        bg,fg,face,size,bold,italic=self.log_look(x,y,w,h,bg,fg)
+        style=' '.join(word for word,on in (('bold',bold),('italic',italic)) if on)
+        self.log.configure(bg=bg,fg=fg,font=(face,-size,*([style] if style else [])),insertbackground=fg,selectbackground=self.accent,selectforeground=self.bg)
         self.log.place(x=x,y=y,width=w-20,height=h)
         self.used.add('log')
         first,last=self.log.yview()
         if first>0 or last<1:
             self.log_scroll.place(x=x+w-16,y=y,width=16,height=h)
             self.used.add('log_scroll')
+
+    def bar_style(self,name):
+        """Give both scrollbars a look. The Style Editor draws its own."""
+        for bar in (self.row_scroll,getattr(self,'log_scroll',None)):
+            if isinstance(bar,ttk.Scrollbar) and str(bar.cget('style'))!=name:bar.configure(style=name)
 
     def scroll_log(self,*args):
         self.log.yview(*args)
@@ -350,6 +385,7 @@ class Board(OliveActivity,ScanBar):
         except tk.TclError:text=self.a.log.get('1.0','end-1c')
         self.c.clipboard_clear()
         self.c.clipboard_append(text)
+        if self.a.design=='Wanted':return self.mark_copied()
         self.buttons['copy'].configure(text='Copied')
         self.c.after(1200,self.refresh)
 

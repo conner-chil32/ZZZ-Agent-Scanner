@@ -2,6 +2,8 @@
 import base64
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -10,7 +12,9 @@ from unittest import mock
 
 from PIL import Image
 
-from agent_scanner.ui import boxes, css, css_reference, layout_pictures, styles
+from agent_scanner.ui import boxes, css, css_reference, dialogs, layout_pictures, sections, styles, theme
+
+ROOT = Path(__file__).resolve().parents[1]
 
 def picture(size=(8, 8), kind='PNG', color='teal', **more):
     out = io.BytesIO()
@@ -103,6 +107,153 @@ class Reading(unittest.TestCase):
         self.assertEqual(im.getpixel((10, 15))[:3], (255, 0, 0))
         self.assertEqual(im.getpixel((50, 15))[:3], (0, 0, 255))
         self.assertEqual(im.getpixel((30, 0))[:3], (0, 255, 0))
+
+class Builds(unittest.TestCase):
+    def drawn(self, text, root='.build'):
+        """A stat box at twice its size: red, with a blue edge, unless the style says otherwise."""
+        style = styles.Style('Cover Story', 'Test', text)
+        with theme.using(style):
+            im = Image.new('RGB', (200, 100))
+            parts = sections.Sections(root, im, 2, ('#ffffff', '#000000'))
+            usual = []
+            shown = parts.box('.stat', 10, 10, 80, 30, lambda: usual.append(1), '#ff0000', 0, '#0000ff')
+            words = parts.words('.stat .value', 'Abc', 14, '#ffffff', sections.F)
+        return im, parts, bool(usual), shown, words
+
+    def test_nothing_changes_until_a_style_says_so(self):
+        im, parts, usual, shown, words = self.drawn('.window { color: lime; font-family: Cinzel; } .stat { color: red; }')
+        self.assertEqual((usual, shown, words), (True, True, ('Abc', 14, '#ffffff', sections.F)))
+        self.assertIsNone(im.getbbox())
+        self.assertEqual(parts.marks, [('.build .stat', 10, 10, 80, 30)])
+
+    def test_the_rest_of_a_box_stays_as_it_was(self):
+        im, _, usual, _, _ = self.drawn('.build .stat { border: 3px solid lime; }')
+        self.assertFalse(usual)
+        self.assertEqual([im.getpixel(p) for p in ((25, 50), (26, 50), (100, 50))], [(0, 255, 0), (255, 0, 0), (255, 0, 0)])
+        im = self.drawn('.build .stat { background: lime; }')[0]
+        self.assertEqual([im.getpixel(p) for p in ((22, 50), (100, 50))], [(0, 0, 255), (0, 255, 0)])
+
+    def test_text(self):
+        value, size, color, face = self.drawn('.build { text-transform: uppercase; font-family: DM Mono; } .build .stat { color: lime; } .build .stat .value { font-size: 20px; content: "9999"; }')[4]
+        # Numbers from a scan cannot be rewritten.
+        self.assertEqual((value, size, str(color)), ('ABC', 20, '#00ff00'))
+        self.assertEqual(face(20).getname()[0], 'DM Mono')
+
+    def test_hiding(self):
+        im, parts, usual, shown, words = self.drawn('.build .stat { display: none; }')
+        self.assertEqual((usual, shown, words, parts.marks), (False, False, None, []))
+        sheet = '.build .button, .share .credit { display: none; }'
+        for root, name in (('.build', '.button'), ('.share', '.credit')):
+            with theme.using(styles.Style('Cover Story', 'Test', sheet)):
+                self.assertFalse(sections.Sections(root, Image.new('RGB', (9, 9)), 1, ('#ffffff', '#000000')).hidden(name))
+
+    def test_saved_pictures_follow_the_build(self):
+        sheet = css.Sheet('.build .stat { color: red; background: blue; } .share .stat { color: lime; }', styles.base_sheet())
+        look = sheet.look('.share .stat')
+        self.assertEqual((look.color, look.fill), ((0, 255, 0, 255), (0, 0, 255, 255)))
+        self.assertEqual(sheet.look('.build .stat').color, (255, 0, 0, 255))
+
+    def test_what_a_build_opens_follows_it(self):
+        sheet = css.Sheet('.build { color: red; background: blue; } .build .stat { background: lime; } .build .note { color: blue; } .detail h3 { color: lime; }', styles.base_sheet())
+        # The color of its text, but not what is behind it.
+        self.assertEqual(sheet.look('.detail').color, (255, 0, 0, 255))
+        self.assertIsNone(sheet.look('.detail').fill)
+        self.assertEqual(sheet.look('.detail .stat').fill, (0, 255, 0, 255))
+        self.assertEqual(sheet.look('.detail .note').color, (255, 0, 0, 255))
+        self.assertIsNone(sheet.look('.detail .mark').color)
+        self.assertEqual(sheet.look('.build h3').color, (255, 0, 0, 255))
+
+    def test_states_of_a_card(self):
+        with theme.using(styles.Style('Cover Story', 'Test', '.picker .card.on { background: lime; } .picker .card { display: none; }')):
+            parts = sections.Sections('.picker', Image.new('RGB', (40, 20)), 1, ('#ffffff', '#000000'))
+            self.assertTrue(parts.box('.card', 0, 0, 20, 20, None, '#ff0000', states=('on',)))
+            self.assertEqual(parts.known()['.picker .card'].fill, (255, 0, 0, 255))
+            self.assertTrue(parts.box('.card', 20, 0, 20, 20, None, '#0000ff'))
+        self.assertEqual(parts.im.getpixel((5, 5)), (0, 255, 0))
+        # How it looks without a state counts first.
+        self.assertEqual(parts.known()['.picker .card'].fill, (0, 0, 255, 255))
+
+    def test_hard_to_read(self):
+        for text, count in (('.build .stat { color: #111111; background: black; }', 1), ('.build .stat { color: #111111; }', 0), ('.build .stat { color: white; background: black; }', 0)):
+            found = {words for _, words in styles.checks(styles.Style('Cover Story', 'Test', text)) if '.build' in words}
+            self.assertEqual(len(found), count * 2, text)
+
+class Pages(unittest.TestCase):
+    """Activity, Import, Settings and Review."""
+
+    def test_nothing_changes_until_a_style_says_so(self):
+        # What the rest of the app looks like says nothing about these pages, except for their buttons.
+        sheet = css.Sheet('.window { color: lime; } .agent { background: red; } .button { color: red; }', styles.base_sheet())
+        for part in css.PARTS:
+            if css.area(part.selector) not in ('.activity', '.import', '.settings', '.review', '.dialog'):
+                continue
+            look = sheet.look(part.selector)
+            self.assertEqual(look.get('color'), (255, 0, 0, 255) if part.parent == '.button' else None, part.selector)
+
+    def test_every_part_is_listed_once_under_its_page(self):
+        for area in css.AREAS:
+            found = []
+            def add(parent):
+                for p in css.PARTS:
+                    if css.within(p.selector) == parent and css.area(p.selector) == area:
+                        found.append(p.selector)
+                        add(p.selector)
+            add('')
+            self.assertEqual(sorted(found), sorted(p for p in css.PART if css.area(p) == area))
+            self.assertEqual(found[0], area)
+
+    def test_plain_parts(self):
+        def problems(text):
+            return len(css.Sheet(text, styles.base_sheet()).problems)
+        for part in ('.settings', '.settings .button', '.activity .log', '.review', '.review .flag', '.dialog', '.dialog .field'):
+            self.assertEqual(problems(part + ' { background: red; }'), 0, part)
+            self.assertEqual(problems(part + ' { background: linear-gradient(red, blue); }'), 1, part)
+            self.assertEqual(problems(part + ' { border-radius: 4px; }'), 1, part)
+        self.assertEqual(problems('.activity .panel { background: linear-gradient(red, blue); border-radius: 4px; }'), 0)
+
+    def test_nothing_on_the_small_windows_can_be_hidden(self):
+        for part in css.PARTS:
+            if css.area(part.selector) == '.dialog':
+                sheet = css.Sheet(part.selector + ' { display: none; }', styles.base_sheet())
+                self.assertEqual(len(sheet.problems), 1, part.selector)
+
+    def test_small_windows_have_their_own_progress_bar(self):
+        sheet = css.Sheet('.dialog .meter { color: red; }\n.dialog { color: blue; }', styles.base_sheet())
+        self.assertEqual(sheet.look('.dialog .meter').color, (255, 0, 0, 255))
+        self.assertEqual(sheet.look('.dialog .note').color, (0, 0, 255, 255))
+        self.assertNotEqual(sheet.look('.meter').color, (255, 0, 0, 255))
+
+    def test_every_kind_of_widget_on_the_small_windows_has_a_part(self):
+        for style in styles.BUILT_IN.values():
+            with theme.using(style, True):
+                for kind, (part, *_) in dialogs.looks(style.design, True).items():
+                    self.assertIn(('.dialog ' + part).strip(), css.PART, kind)
+
+    def test_what_a_page_is_for_cannot_be_hidden(self):
+        sheet = css.Sheet('.import .note { display: none; }\n.import .row { display: none; }\n.settings .field { display: none; }', styles.base_sheet())
+        self.assertEqual([p.line for p in sheet.problems], [2, 3])
+
+    def test_lines_and_switches_keep_their_color(self):
+        sheet = css.Sheet('.settings { color: red; }', styles.base_sheet())
+        self.assertEqual(sheet.look('.settings .note').color, (255, 0, 0, 255))
+        self.assertIsNone(sheet.look('.settings .line').color)
+        self.assertIsNone(sheet.look('.settings .switch').color)
+
+    def test_review_is_a_page_and_a_state(self):
+        sheet = css.Sheet('.review { color: red; }\n.review .flag.on { color: blue; }\n.light .review .note { color: lime; }\n.agent.review { color: lime; }', styles.base_sheet())
+        self.assertEqual(sheet.problems, [])
+        self.assertEqual(sheet.look('.review .who').color, (255, 0, 0, 255))
+        self.assertEqual(sheet.look('.review .flag .name', ('on',)).color, (0, 0, 255, 255))
+        self.assertEqual(sheet.look('.agent .name', ('review',)).color, (0, 255, 0, 255))
+        self.assertNotEqual(sheet.look('.agent .name').color, (0, 255, 0, 255))
+        new = css.put('', '.review .field.flagged', 'color', 'blue')
+        self.assertEqual(css.get(new, '.review .field.flagged', 'color'), 'blue')
+
+    def test_every_page_can_be_imported_first(self):
+        # Settings opens the Style Editor, and the editor shows Settings.
+        for name in ('settings_view', 'review_editor', 'style_editor', 'page_preview'):
+            code = f'import sys; sys.path.insert(0, {str(ROOT / "src")!r}); import agent_scanner.ui.{name}'
+            self.assertEqual(subprocess.run([sys.executable, '-c', code], capture_output=True).returncode, 0, name)
 
 class Editing(unittest.TestCase):
     text = '/* Mine */\n.agent {\n  color: red; /* color: no; */\n  border: none\n}\n'

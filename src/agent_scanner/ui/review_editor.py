@@ -7,11 +7,13 @@ from PIL import Image, ImageTk
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.scanning import agent_workflow as w
-from agent_scanner.ui import controls, portraits, theme
+from agent_scanner.ui import boxes, controls, css, portraits, theme
 from agent_scanner.ui.formatting import SLOTS, label
 from agent_scanner.ui.olive_review import ROW as LINE, OliveReview
+from agent_scanner.ui.pages import BORDERS, TEXT, around
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS, WHITE
 from agent_scanner.ui.review_sheet import Sheet
+from agent_scanner.ui.wanted_forms import WantedReview
 from agent_scanner.ui.widgets import open_path
 
 BIG='Barlow Condensed'
@@ -29,7 +31,9 @@ def picture_title(path):
     if kind in ('stats','skins') and number.isdecimal():return f'{kind.capitalize()} {int(number)+(kind=="stats")}'
     return {'details':'Agent page','potential-vision':'Potential Vision','stats-bottom':'End of stats'}.get(stem,stem.replace('-',' ').capitalize())
 
-class Editor(OliveReview,controls.Kit):
+class Editor(OliveReview,WantedReview,controls.Kit):
+    page_area='.review'
+
     def __init__(self,app,name=None):
         self.app=app
         self.session=app.session
@@ -41,17 +45,22 @@ class Editor(OliveReview,controls.Kit):
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
         self.plain=app.design=='Olive Drab'
+        self.wanted=app.design=='Wanted'
         # Height of a line in the list of flags.
         self.row=LINE if self.plain else ROW
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
         self.warm=accent
         if app.design=='Cover Story':accent,ink=theme.tint(RED),theme.readable('#ffffff',theme.tint(RED))
-        self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
+        self.unseen=[]
+        self.base=self.surface('',controls.Tone(bg,fg,muted,line,card,accent,ink))
         self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
+        if self.night:self.raised=self.surface('.panel',self.raised)
         self.deck=controls.tone(BLACK,WHITE,'#dbcaba','#4a4048','#302e33',ORANGE,BLACK)
         self.label_card=controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
+        if self.pop:self.deck,self.label_card=(self.surface('.panel',t) for t in (self.deck,self.label_card))
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
         if self.plain:self.bad=theme.Fixed(theme.token('--warn'))
+        if self.wanted:self.bad=theme.Fixed(theme.token('--ink'))
         self.focusable={}
         self.sheets={}
         self.inputs=[]
@@ -60,15 +69,20 @@ class Editor(OliveReview,controls.Kit):
         self.shown=0
         self.zoomed=False
         self.preview_job=None
-        self.win=tk.Frame(app.root,bg=bg)
-        self.win.pack(fill='both',expand=True)
+        self.win=self.window(self.base.bg)
+        self.win.part=self.page_area
         self.bar()
         self.body=self.frame(self.win,self.base)
         self.body.pack(fill='both',expand=True,padx=24 if self.plain else 20,pady=12)
         self.body.rowconfigure(0,weight=1)
-        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page}[app.design]()
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page,'Wanted':self.posters}.get(app.design,self.proofs)()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
+
+    def window(self,bg):
+        win=tk.Frame(self.app.root,bg=bg)
+        win.pack(fill='both',expand=True)
+        return win
 
     def face(self,size,bold=True):
         """The font for words. Olive Drab's is regular, with bold only where asked for by name."""
@@ -81,25 +95,32 @@ class Editor(OliveReview,controls.Kit):
     def proofs(self):
         """Cover Story: a marked up proof, with the correction as a headline."""
         left=self.column(0,self.base,0,(0,20))
-        tk.Label(left,text='PROOFS',bg=self.base.bg,fg=self.base.fg,font=(BIG,-48,'bold italic')).pack(anchor='w')
+        self.title(left,'PROOFS',-48)
         self.flag_list(left)
         self.screenshot(self.column(1,self.base,1,(0,20)))
         self.values(self.column(2,self.base,1))
 
+    def title(self,parent,words,size):
+        label=tk.Label(parent,text=words,bg=self.base.bg,fg=self.base.fg,font=(BIG,size,'bold italic'))
+        label.pack(anchor='w')
+        self.wear(label,'h2')
+
     def rewind(self):
         """Random Play: the screenshot and the saved values as two sides of a tape."""
         left=self.column(0,self.base,0,(0,14))
-        tk.Label(left,text='REWIND',bg=self.base.bg,fg=self.base.fg,font=(BIG,-40,'bold italic')).pack(anchor='w')
+        self.title(left,'REWIND',-40)
         self.flag_list(left)
         deck=self.column(1,self.deck,1,padx=14,pady=10)
+        self.wear(deck,'.panel')
         deck.rowconfigure(1,weight=1)
         for i,(title,weight) in enumerate((('Side A: screenshot',9),('Side B: saved values',11))):
             deck.columnconfigure(i,weight=weight,uniform='side')
-            self.text(deck,title).grid(row=0,column=i,sticky='w',padx=(0 if i==0 else 7,0),pady=(0,8))
+            self.text(deck,title,part='h3').grid(row=0,column=i,sticky='w',padx=(0 if i==0 else 7,0),pady=(0,8))
         a=self.frame(deck,self.deck)
         a.grid(row=1,column=0,sticky='nsew',padx=(0,7))
         b=self.frame(deck,self.label_card,padx=14,pady=10)
         b.grid(row=1,column=1,sticky='nsew',padx=(7,0))
+        self.wear(b,'.panel')
         for side in (a,b):
             side.configure(width=1,height=1)
             side.pack_propagate(False)
@@ -110,8 +131,10 @@ class Editor(OliveReview,controls.Kit):
         """Night Signal: three panels, with the scanned and saved values in columns."""
         panels=[self.column(i,self.raised,weight,(0,12) if i<2 else 0,padx=12,pady=10,highlightthickness=1,highlightbackground=self.base.line)
                 for i,weight in enumerate((0,5,7))]
+        for panel in panels:self.wear(panel,'.panel',edge=self.base.line)
         self.count_title=tk.Label(panels[0],bg=self.raised.bg,fg=self.raised.accent,font=(MONO,-15))
         self.count_title.pack(anchor='w',pady=(0,8))
+        self.wear(self.count_title,'h3')
         self.flag_list(panels[0])
         self.heading(panels[1],'Screenshot')
         self.screenshot(panels[1])
@@ -129,24 +152,25 @@ class Editor(OliveReview,controls.Kit):
 
     def bar(self):
         if self.plain:return self.buttons_row()
+        if self.wanted:return self.torn_bar()
         tone=self.deck if self.pop else self.raised if self.night else self.base
         if not self.pop and not self.night:
             foot=self.frame(self.win,tone)
             foot.pack(side='bottom',fill='x',padx=20,pady=(0,12))
-            tk.Frame(foot,bg=self.base.fg,height=4).pack(fill='x',pady=(0,10))
+            line=tk.Frame(foot,bg=self.base.fg,height=4)
+            line.pack(fill='x',pady=(0,10))
+            self.wear_line(line)
             foot=self.inner(foot)
         else:
             foot=self.frame(self.win,tone,padx=20,pady=11)
             foot.pack(side='bottom',fill='x')
-        self.missing=self.push(foot,'missing','Slot is empty',self.mark_missing)
-        self.discard=self.push(foot,'discard','Keep old build',self.discard_build)
-        self.skipper=self.push(foot,'skip','Skip',self.skip)
-        self.count=self.text(foot,'',True)
-        self.count.configure(font=(SANS,-14,'bold'))
-        save=self.push(foot,'save','Save and next',self.submit)
-        save.configure(bg=tone.accent,fg=tone.ink,activebackground=tone.fg,activeforeground=tone.bg,font=(SANS,-15,'bold italic' if self.pop else 'bold'),padx=20)
-        finish=self.push(foot,'finish','Finish later',self.close)
-        for b in (self.missing,self.discard,self.skipper,save,finish):b.configure(pady=7)
+            self.wear(foot,'.panel')
+        self.missing=self.push(foot,'missing','Slot is empty',self.mark_missing,pady=7)
+        self.discard=self.push(foot,'discard','Keep old build',self.discard_build,pady=7)
+        self.skipper=self.push(foot,'skip','Skip',self.skip,pady=7)
+        self.count=self.text(foot,'',True,font=(SANS,-14,'bold'))
+        save=self.push(foot,'save','Save and next',self.submit,'.main',pady=7,bg=tone.accent,fg=tone.ink,activebackground=tone.fg,activeforeground=tone.bg,font=(SANS,-15,'bold italic' if self.pop else 'bold'),padx=20)
+        finish=self.push(foot,'finish','Finish later',self.close,pady=7)
         save.pack(side='right')
         finish.pack(side='right',padx=(0,8))
         self.foot=foot
@@ -193,9 +217,11 @@ class Editor(OliveReview,controls.Kit):
 
     def draw_list(self):
         if self.plain:return self.draw_table()
+        if self.wanted:return self.draw_cards()
         c=self.list
         t=c.tone
         c.delete('all')
+        c.spots=[]
         width=c.winfo_width()-2
         if width<20:return
         height=len(self.jobs)*ROW
@@ -209,15 +235,16 @@ class Editor(OliveReview,controls.Kit):
                 if here:
                     back=theme.tint(CREAM if self.app.dark.get() else ORANGE)
                     fg,muted=(theme.readable(theme.tint(c),back) for c in (BLACK,BROWN))
-                c.create_rectangle(0,y,width,y+ROW-7,fill=theme.tint(CREAM if self.app.dark.get() else ORANGE) if here else self.raised.bg,width=0)
+                color=self.flag_box(c,0,y,width,ROW-7,here,back if here else self.raised.bg)
                 c.create_rectangle(0,y,8,y+ROW-7,fill=theme.tint(PINK if self.app.dark.get() else '#d95f92'),width=0)
                 x=18
                 middle=y+(ROW-7)//2
             elif self.night:
-                c.create_rectangle(1,y+1,width-1,y+ROW-8,outline=t.accent if here else t.line)
+                edge=t.accent if here else t.line
+                color=self.flag_box(c,1,y+1,width-1,ROW-8,here,'',css.Edge(1,'solid',css.color(str(edge))),lambda:c.create_rectangle(1,y+1,width-1,y+ROW-8,outline=edge))
                 middle=y+(ROW-7)//2
             else:
-                c.create_rectangle(0,y,width,y+(3 if here else 1),fill=theme.tint(RED) if here else t.line,width=0)
+                color=self.flag_box(c,0,y,width,ROW,here,'',None,lambda:c.create_rectangle(0,y,width,y+(3 if here else 1),fill=theme.tint(RED) if here else t.line,width=0))
                 photo=None if k=='disc_set' else self.thumb(n)
                 if photo:c.create_image(0,y+10,image=photo,anchor='nw')
                 x=54 if photo else 0
@@ -225,10 +252,43 @@ class Editor(OliveReview,controls.Kit):
                 middle=y+30
             title=n if k=='disc_set' else ck.display(n)
             edited=(n,k) in self.sheets and self.sheets[n,k].dirty
-            for text,dy,color,size in ((title,-9,fg,-14),(field_title(k)+(' •' if edited else ''),10,muted,-13)):
-                font=(SANS,size,'bold italic' if self.pop and dy<0 else 'bold')
-                item=c.create_text(x,middle+dy,text=text,anchor='w',fill=color,font=font)
-                self.clip(c,item,text,width-6)
+            for part,text,dy,ink,size in (('.name',title,-9,fg,-14),('.note',field_title(k)+(' •' if edited else ''),10,muted,-13)):
+                self.flag_words(c,x,middle+dy,part,text,ink,(SANS,size,'bold italic' if self.pop and dy<0 else 'bold'),here,width-6,color)
+        # Over the portraits.
+        c.tag_raise('border')
+
+    def flag_box(self,c,x,y,w,h,here,fill,edge=None,draw=None):
+        """What is behind a flag. draw adds its usual border. Returns the color the stylesheet gave it, if any."""
+        states=('on',) if here else ()
+        part=self.named('.flag')
+        c.spots.append((part,x,y,w,h))
+        self.usually('.flag',{'fill':css.color(str(fill)) if fill else None,**around(edge)},states)
+        look=theme.look(part,*states)
+        own=theme.solid(look.fill,fill or c.cget('bg')) if look.fill else None
+        if own or fill:c.create_rectangle(x,y,x+w,y+h,fill=own or fill,width=0)
+        if any(b in look for b in BORDERS):
+            for (a,b,u,v),color in boxes.border(look,round(w),round(h),theme.edges(self.app.dark.get())):
+                if u>a and v>b:c.create_rectangle(x+a,y+b,x+u,y+v,fill=css.hexa(color),width=0,tags='border')
+        elif draw:draw()
+        return own
+
+    def flag_words(self,c,x,y,part,text,color,font,here,right,back=None):
+        """Words on a flag. back is the color the stylesheet put behind them, if any."""
+        states=('on',) if here else ()
+        part='.flag '+part
+        if self.is_hidden(part):return
+        style=font[2] if len(font)>2 else ''
+        usual=css.Look({'color':css.color(str(color)),'font-family':(font[0],),'font-size':-font[1],'font-weight':'bold' in style,'font-style':'italic' in style,'text-transform':'none'})
+        self.usually(part,usual,states)
+        look=theme.look(self.named(part),*states)
+        if any(k in look for k in TEXT):font=self.lettering(c,look,usual)
+        if look.color:color=theme.solid(look.color,back or c.cget('bg'))
+        if look.color or back:color=theme.readable(str(color),str(back or c.cget('bg')))
+        text=text.upper() if look.text_transform=='uppercase' else text.lower() if look.text_transform=='lowercase' else text
+        item=c.create_text(x,y,text=text,anchor='w',fill=color,font=font)
+        self.clip(c,item,text,right)
+        left,top,end,bottom=c.bbox(item) or (x,y,x,y)
+        c.spots.append((self.named(part),left,top,end-left,bottom-top))
 
     def clip(self,c,item,text,right):
         while text and c.bbox(item)[2]>right:
@@ -258,13 +318,13 @@ class Editor(OliveReview,controls.Kit):
             foot.configure(height=28)
             foot.pack_propagate(False)
             foot.pack(fill='x',pady=(0,8))
-            tk.Label(foot,text='SCREENSHOT',bg=t.bg,fg=t.accent,font=(PLAIN,-12,'bold')).pack(side='left',padx=(0,12))
+            title=tk.Label(foot,text='SCREENSHOT',bg=t.bg,fg=t.accent,font=(PLAIN,-12,'bold'))
+            title.pack(side='left',padx=(0,12))
+            self.wear(title,'h3')
         else:foot.pack(side='bottom',fill='x',pady=(6,0))
-        self.choice=self.push(foot,'picture','',self.choose_picture)
-        self.choice.configure(padx=8)
+        self.choice=self.push(foot,'picture','',self.choose_picture,padx=8)
         self.choice.pack(side='left')
-        self.opener=self.push(foot,'open image','Open',self.open_image)
-        self.opener.configure(padx=8)
+        self.opener=self.push(foot,'open image','Open',self.open_image,padx=8)
         self.opener.pack(side='right')
         self.pictures=tk.Menu(foot,tearoff=0,font=self.face(-13 if self.plain else -14,False),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink)
         self.image=c=tk.Canvas(parent,width=1,height=1,bg=t.field,highlightthickness=0,bd=0)
@@ -273,6 +333,7 @@ class Editor(OliveReview,controls.Kit):
         if self.plain:
             c.configure(highlightthickness=1,highlightbackground=t.field)
             self.edge(c,t,False)
+        self.wear(c,'.picture',edge=css.Edge(1,'inset',None) if self.plain else None)
         c.bind('<Configure>',self.defer_preview)
         c.bind('<Button-1>',self.grab)
         c.bind('<B1-Motion>',self.drag)
@@ -285,7 +346,7 @@ class Editor(OliveReview,controls.Kit):
     def look_at(self,i):
         self.shown=i
         self.zoomed=False
-        if self.paths:self.choice.configure(text=picture_title(self.paths[i])+(' ▾' if len(self.paths)>1 else ''))
+        if self.paths:self.tell(self.choice,picture_title(self.paths[i])+(' ▾' if len(self.paths)>1 else ''))
         self.preview()
 
     def defer_preview(self,event):
@@ -300,6 +361,7 @@ class Editor(OliveReview,controls.Kit):
         c=self.image
         c.delete('all')
         width,height=c.winfo_width(),c.winfo_height()
+        if self.wanted and not self.zoomed:self.wall_behind(c,width,height)
         try:
             if not self.paths:raise OSError
             path=self.paths[self.shown]
@@ -309,8 +371,13 @@ class Editor(OliveReview,controls.Kit):
         except OSError:
             self.source=None
             c.configure(cursor='',scrollregion=(0,0,width,height))
-            c.create_text(width//2,height//2,text='No screenshot was saved' if not self.paths else 'The screenshot could not be opened',width=max(40,width-24),
-                          fill=c.tone.fg,font=self.face(-14),justify='center')
+            face=self.face(-14)
+            usual=css.Look({'font-family':(face[0],),'font-size':14,'font-weight':len(face)>2,'font-style':False})
+            look=theme.look(self.named('.picture'))
+            words='No screenshot was saved' if not self.paths else 'The screenshot could not be opened'
+            c.create_text(width//2,height//2,text=words.upper() if look.text_transform=='uppercase' else words,width=max(40,width-24),
+                          fill=theme.readable(theme.solid(look.color,c.cget('bg')) if look.color else c.tone.fg,str(c.cget('bg'))) if look.color or look.fill else c.tone.fg,
+                          font=self.lettering(c,look,usual) if any(k in look for k in TEXT) else face,justify='center')
             return
         im=self.original
         self.scale=min(1,width/im.width,height/im.height)
@@ -353,20 +420,18 @@ class Editor(OliveReview,controls.Kit):
     def values(self,parent):
         t=self.tone=parent.tone
         top=self.inner(parent)
-        self.toggle_json=self.push(top,'json','Edit as JSON',self.switch)
-        self.toggle_json.configure(padx=8,pady=2,font=self.face(-12))
+        self.toggle_json=self.push(top,'json','Edit as JSON',self.switch,padx=8,pady=2,font=self.face(-12))
         self.toggle_json.pack(side='right',anchor='n')
         if self.plain:
             top.configure(height=28)
             top.pack_propagate(False)
             self.toggle_json.pack_configure(anchor='center')
         if self.night:self.heading(top,'Values')
-        self.who=tk.Label(top if not self.night else parent,bg=t.bg,fg=t.fg if self.night else t.accent if self.pop else self.warm,font=(SANS,-14,'bold italic' if self.pop else 'bold'),anchor='w',justify='left')
+        self.who=tk.Label(top if not self.night else parent,bg=t.bg,fg=t.fg if self.night or self.wanted else t.accent if self.pop else self.warm,font=(SANS,-14,'bold italic' if self.pop else 'bold'),anchor='w',justify='left')
         self.who.pack(anchor='w',fill='x',pady=(6 if self.night else 2,0))
-        self.top=tk.Label(parent,bg=t.bg,fg=t.fg,anchor='w',justify='left',font=(SANS,-18,'bold italic') if self.pop else (BIG,-26,'bold') if self.night else (BIG,-40,'bold italic'))
+        self.top=tk.Label(parent,bg=t.bg,fg=t.accent if self.wanted else t.fg,anchor='w',justify='left',font=('Cinzel',-27,'bold') if self.wanted else (SANS,-18,'bold italic') if self.pop else (BIG,-26,'bold') if self.night else (BIG,-40,'bold italic'))
         self.top.pack(anchor='w',fill='x')
-        self.why=self.text(parent,'',True)
-        self.why.configure(font=(SANS,-13,'bold'))
+        self.why=self.text(parent,'',True,font=(PLAIN,-12) if self.plain else (SANS,-13,'bold'))
         self.why.pack(anchor='w',fill='x',pady=(2,8))
         for words in (self.top,self.why) if self.plain else (self.who,self.top,self.why):words.bind('<Configure>',lambda e,x=words:self.fit(x,max(80,e.width-4)))
         if self.plain:
@@ -374,7 +439,8 @@ class Editor(OliveReview,controls.Kit):
             self.who.pack_configure(side='left',pady=0)
             self.top.configure(font=(PLAIN,-17))
             self.top.pack_configure(pady=(4,0))
-            self.why.configure(font=(PLAIN,-12))
+        self.wear(self.who,'.who')
+        self.wear(self.top,'.problem')
         self.hold=self.frame(parent,t)
         self.hold.pack(fill='both',expand=True)
         self.area=None
@@ -386,7 +452,7 @@ class Editor(OliveReview,controls.Kit):
         self.inputs=[]
         self.area=self.raw=None
         sheet,t=self.sheet,self.tone
-        self.toggle_json.configure(text=('View as JSON' if self.key=='build' else 'Edit as JSON') if sheet.json is None else 'Show values')
+        self.tell(self.toggle_json,('View as JSON' if self.key=='build' else 'Edit as JSON') if sheet.json is None else 'Show values')
         if sheet.json is not None:
             name=next((x for x in sheet.lines if x.group=='rename'),None)
             if name:
@@ -398,10 +464,12 @@ class Editor(OliveReview,controls.Kit):
             self.scroller(self.hold,self.raw)
             self.raw.pack(fill='both',expand=True)
             if self.plain:self.edge(self.raw,t,False)
+            self.wear(self.raw,'.field',edge=css.Edge(1,'inset',None) if self.plain else t.line)
             self.raw.insert('1.0',sheet.json)
             self.raw.edit_reset()
             self.raw.bind('<KeyRelease>',lambda e:self.typed_json())
             if self.key=='build':self.raw.configure(state='disabled')
+            self.sweep()
             return
         c=self.area=tk.Canvas(self.hold,width=1,height=1,bg=t.bg,highlightthickness=0,bd=0,yscrollincrement=1)
         self.scroller(self.hold,c)
@@ -421,6 +489,7 @@ class Editor(OliveReview,controls.Kit):
                 row=self.at,column=0,columnspan=3,sticky='w',pady=(8,6))
             self.at+=1
         if not bad or sheet.unfolded:self.table(rest)
+        self.sweep()
         if self.plain and self.key!='build':
             for i,(weight,least) in enumerate(((0,136),(0,62),(1,0))):form.columnconfigure(i,weight=weight,minsize=least)
         else:
@@ -440,7 +509,7 @@ class Editor(OliveReview,controls.Kit):
     def wrap(self,width):
         """Fit names, and the columns of a new build, to the space there is."""
         for words,share in self.names:
-            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night else 105)))
+            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night or self.wanted else 105)))
 
     def see(self,widget):
         """Focus an input and scroll it into view."""
@@ -465,17 +534,17 @@ class Editor(OliveReview,controls.Kit):
         """Rows of values. Ones that passed every check stay locked until clicked."""
         t,form=self.tone,self.form
         build=self.key=='build'
-        both=self.night or self.plain or build
+        both=self.night or self.plain or self.wanted or build
         if any(not x.long for x in lines) and both:
             for i,title in enumerate(('Saved','New') if build else ('Scan','Save as'),1):
-                tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else self.face(-12)).grid(row=self.at,column=i,sticky='w',padx=(12 if self.plain else 8,0))
+                self.wear(tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else self.face(-12)),'.note').grid(row=self.at,column=i,sticky='w',padx=(12 if self.plain else 8,0))
             self.at+=1
         group=None
         for i,line in enumerate(lines):
             if line.group!=group and line.group in GROUPS:
                 if self.plain:self.group_title(GROUPS[line.group]).grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(8,3))
-                else:tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,font=(MONO,-14) if self.night else (SANS,-13,'bold italic' if self.pop else 'bold')
-                         ).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+                else:self.wear(tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,
+                                        font=(MONO,-14) if self.night else ('Cinzel',-16,'bold') if self.wanted else (SANS,-13,'bold italic' if self.pop else 'bold')),'h3').grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
                 self.at+=1
             group=line.group
             if line.long:self.paragraph(line)
@@ -492,8 +561,7 @@ class Editor(OliveReview,controls.Kit):
         def add():
             line=self.sheet.blank(group)
             self.fill(line)
-        b=self.push(self.form,'add '+group,'+ Add a '+('skin' if group=='skins' else 'stat'),add)
-        b.configure(pady=1,padx=8,font=self.face(-12))
+        b=self.push(self.form,'add '+group,'+ Add a '+('skin' if group=='skins' else 'stat'),add,pady=1,padx=8,font=self.face(-12))
         if self.plain:b.grid(row=self.at,column=2,sticky='w',padx=(12,0),pady=(4,3))
         else:b.grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(3,2))
         self.at+=1
@@ -504,9 +572,11 @@ class Editor(OliveReview,controls.Kit):
     def change(self,line):
         """One value of a refreshed build. These are only shown."""
         t=self.tone
-        for i,(text,color) in enumerate(((line.title,self.color(line)),(line.old,t.muted),(line.value,self.color(line)))):
+        states=('flagged',) if line.flagged else ()
+        for i,(part,text,color) in enumerate((('.name',line.title,self.color(line)),('.old',line.old,t.muted),('.value',line.value,self.color(line)))):
             words=tk.Label(self.form,text=text,bg=t.bg,fg=color,font=self.face(-13),anchor='w',justify='left')
             words.grid(row=self.at,column=i,sticky='nw',padx=(8 if i else 0,0),pady=2)
+            self.wear(words,part,states)
             self.names.append((words,True))
         self.at+=1
 
@@ -525,18 +595,17 @@ class Editor(OliveReview,controls.Kit):
         name.grid(row=self.at,column=0,sticky='w',pady=2)
         if isinstance(name,tk.Label):self.names.append((name,False))
         if both:
-            tk.Label(self.form,text='—' if not line.scanned or line.added else line.scanned.capitalize() if line.group=='skins' else line.scanned,bg=t.bg,
-                     fg=self.bad if line.flagged else t.muted,font=(MONO,-14)).grid(row=self.at,column=1,sticky='w',padx=(8,0))
+            self.wear(tk.Label(self.form,text='—' if not line.scanned or line.added else line.scanned.capitalize() if line.group=='skins' else line.scanned,bg=t.bg,
+                               fg=self.bad if line.flagged else t.muted,font=(MONO,-14,*(['overstrike'] if self.wanted and line.flagged and line.scanned else []))),'.old',('flagged',) if line.flagged else ()).grid(row=self.at,column=1,sticky='w',padx=(8,0))
         self.value_part(self.form,line).grid(row=self.at,column=2 if both else 1,columnspan=1 if both else 2,sticky='ew' if line.open else 'w',padx=(8,0),pady=2)
         self.at+=1
 
-    def name_part(self,parent,line,size=-14):
+    def name_part(self,parent,line,size=-14,quiet=False):
         """A line's name, or the menu or box that changes it."""
         t=self.tone
+        states=('flagged',) if line.flagged else ()
         if line.group=='skins' and line.open:
-            entry,edge=self.box(parent,line,'name',16,-13)
-            if self.plain:entry.configure(font=(PLAIN,-13))
-            return edge
+            return self.box(parent,line,'name',16,-13,PLAIN if self.plain else MONO)[1]
         if line.open and line.choices and not line.fixed:
             b=tk.Menubutton(parent,text=(line.title or 'Choose a stat')+' ▾',relief='flat',bd=0,padx=6,pady=3,cursor='hand2',bg=t.line,fg=self.bad if line.flagged and self.pop else t.fg,
                 activebackground=t.accent,activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,takefocus=1,font=self.face(-13),anchor='w')
@@ -549,12 +618,14 @@ class Editor(OliveReview,controls.Kit):
             menu.add_command(label='Remove this row',command=lambda:self.remove(line))
             b.configure(menu=menu)
             b.menu=menu
-            return b
-        return tk.Label(parent,text=line.title,bg=t.bg,fg=self.color(line),font=self.face(-13 if self.plain else size),anchor='w',justify='left')
+            if self.plain:return self.wear(b,'.field',states,css.Edge(1,'inset',None))
+            return self.wear(b,'.button')
+        color=t.muted if quiet and not line.flagged else self.color(line)
+        return self.wear(tk.Label(parent,text=line.title,bg=t.bg,fg=color,font=self.face(-13 if self.plain else size),anchor='w',justify='left'),'.name',states)
 
     def rename(self,line,button,name):
         line.name=name
-        button.configure(text=line.title+' ▾')
+        self.tell(button,line.title+' ▾')
         self.draw_list()
 
     def remove(self,line):
@@ -568,20 +639,20 @@ class Editor(OliveReview,controls.Kit):
             if not line.open:return self.locked(parent,line)
             def flip():
                 line.value='locked' if line.value=='owned' else 'owned'
-                b.configure(text=line.value.capitalize())
+                self.tell(b,line.value.capitalize())
                 self.draw_list()
             b=tk.Button(parent,text=line.value.capitalize(),command=flip,relief='flat',bd=0,padx=8,pady=3,cursor='hand2',bg=t.line,fg=t.fg,activebackground=t.accent,
                 activeforeground=t.ink,highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=self.face(-13))
             if self.plain:
                 b.configure(bg=t.bg,activebackground=t.line,activeforeground=t.fg)
                 self.edge(b,t)
-            return b
+            return self.wear(b,'.button',edge=css.Edge(1,'outset',None) if self.plain else None)
         if not line.open:return self.locked(parent,line)
         entry,edge=self.box(parent,line,'value',width,size)
         self.inputs.append((line,entry))
         return edge
 
-    def box(self,parent,line,part,width,size):
+    def box(self,parent,line,part,width,size,face=MONO):
         """A bordered text box tied to a line's name or value."""
         t=self.tone
         edge=tk.Frame(parent,bg=(theme.tint(PINK) if self.pop and t is self.deck else self.bad if not self.night else t.accent) if line.flagged else t.line)
@@ -599,12 +670,15 @@ class Editor(OliveReview,controls.Kit):
             inner=tk.Frame(edge,bg=t.field,padx=4)
             inner.pack(fill='x',padx=inside,pady=inside)
             inside=0
-        entry=tk.Entry(inner,textvariable=var,width=width,**{**self.bare(t),'font':(MONO,size)})
+        entry=tk.Entry(inner,textvariable=var,width=width,**{**self.bare(t),'font':(face,size)})
         entry.var=var
         entry.configure(highlightthickness=0)
         entry.pack(fill='x',padx=inside,pady=inside,ipady=1 if self.plain else 3)
         if self.plain:self.edge(edge,t,False,entry)
-        else:self.outline(entry,edge,t)
+        color=css.color(str(edge.cget('bg')))
+        self.wear_field(edge,entry,inner if self.plain else None,css.Edge(2,'solid',color) if line.flagged else css.Edge(1,'inset',None) if self.plain else css.Edge(1,'solid',color),
+                        ('flagged',) if line.flagged else (),True)
+        if not self.plain:self.outline(entry,edge,t)
         return entry,edge
 
     def locked(self,parent,line):
@@ -618,13 +692,14 @@ class Editor(OliveReview,controls.Kit):
                          highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS if line.group in ('name','skins') or line.long else MONO,-14 if not line.long else -13,'bold' if line.group in ('name','skins') or line.long else 'normal'),
                     anchor='w',justify='left')
         if self.plain:b.configure(highlightcolor=t.accent,pady=1,font=(PLAIN if line.group in ('name','skins') or line.long else MONO,-13))
-        return b
+        return self.wear(b,'.value')
 
     def paragraph(self,line,named=True):
         """A long text, such as an effect, across the full width."""
         t=self.tone
+        states=('flagged',) if line.flagged else ()
         if named:
-            tk.Label(self.form,text=line.title,bg=t.bg,fg=self.color(line),font=self.face(-13 if self.plain else -14)).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+            self.wear(tk.Label(self.form,text=line.title,bg=t.bg,fg=self.color(line),font=self.face(-13 if self.plain else -14)),'.name',states).grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
             self.at+=1
         if line.open:
             edge=tk.Frame(self.form,bg=self.bad if line.flagged else t.line)
@@ -642,7 +717,8 @@ class Editor(OliveReview,controls.Kit):
             box.bind('<Tab>',lambda e:(box.tk_focusNext().focus_set(),'break')[1])
             box.pack(fill='x',padx=2 if line.flagged else 1,pady=2 if line.flagged else 1)
             if self.plain:self.edge(edge,t,False,box)
-            else:self.outline(box,edge,t)
+            self.wear_field(edge,box,edge=css.Edge(2 if line.flagged else 1,'solid',css.color(str(edge.cget('bg')))),states=states,ring=True)
+            if not self.plain:self.outline(box,edge,t)
             self.inputs.append((line,box))
             edge.grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(0,6))
         else:
@@ -662,6 +738,7 @@ class Editor(OliveReview,controls.Kit):
         if not alone or line.choices or line.group=='skins':self.name_part(head,line).pack(side='left')
         if line.scanned and not line.added:
             old=tk.Label(head if not alone else block,text=line.scanned,bg=t.bg,fg=t.muted,font=(BIG,-22 if not alone else -38,'bold italic overstrike'))
+            self.wear(old,'.old',('flagged',))
             if alone:
                 self.text(block,'Scanned',True).pack(anchor='w')
                 old.pack(anchor='w')
@@ -680,8 +757,15 @@ class Editor(OliveReview,controls.Kit):
         entry.pack(fill='x')
         under=tk.Frame(block,bg=t.fg,height=4 if alone else 2)
         under.pack(fill='x')
-        entry.bind('<FocusIn>',lambda e:under.configure(bg=theme.tint(RED)))
-        entry.bind('<FocusOut>',lambda e:under.configure(bg=t.fg))
+        self.wear(entry,'.field',('flagged',),sides=False)
+        self.usually('.field',{**around(None),'border-bottom':css.Edge(4 if alone else 2,'solid',css.color(str(t.fg)))},('flagged',))
+        look=theme.look(entry.part,'flagged')
+        if any(b in look for b in BORDERS):
+            under.configure(bg=t.bg)
+            self.trim(entry,look,entry.cget('bg'))
+        else:
+            entry.bind('<FocusIn>',lambda e:under.configure(bg=theme.tint(RED)))
+            entry.bind('<FocusOut>',lambda e:under.configure(bg=t.fg))
         self.inputs.append((line,entry))
 
     # JSON
@@ -755,17 +839,17 @@ class Editor(OliveReview,controls.Kit):
         self.name,self.key=n,k=self.jobs[i]
         if (n,k) not in self.sheets:self.sheets[n,k]=self.make_sheet(n,k)
         sheet=self.sheet=self.sheets[n,k]
-        self.count.configure(text=f'{i+1} of {len(self.jobs)}')
-        if self.night:self.count_title.configure(text=f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
+        self.tell(self.count,f'{i+1} of {len(self.jobs)}')
+        if self.night:self.tell(self.count_title,f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
         for b in (self.missing,self.discard,self.skipper,self.count):b.pack_forget()
         if k in w.SLOTS:self.missing.pack(side='left',padx=(0,8))
         if 'build' in self.session.notes.get(n,{}):self.discard.pack(side='left',padx=(0,8))
         self.skipper.pack(side='left',padx=(0,8))
-        self.count.pack(side='left',padx=4)
-        self.who.configure(text=self.job_title(n,k))
+        if not self.is_hidden('.note'):self.count.pack(side='left',padx=4)
+        self.tell(self.who,self.job_title(n,k))
         headline=sheet.headline()
-        self.top.configure(text=headline.upper() if self.app.design=='Cover Story' else headline)
-        self.why.configure(text=sheet.reason())
+        self.tell(self.top,headline.upper() if self.app.design=='Cover Story' else headline)
+        self.tell(self.why,sheet.reason())
         self.paths=self.session.images(n,k)
         self.pictures.delete(0,'end')
         for j,path in enumerate(self.paths):self.pictures.add_command(label=picture_title(path)+(f' (agent {path.parent.name})' if k=='disc_set' else ''),command=lambda j=j:self.look_at(j))

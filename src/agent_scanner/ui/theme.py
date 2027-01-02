@@ -6,7 +6,8 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw
 
-from agent_scanner.ui import boxes, css, styles
+from agent_scanner.gamedata import agent_catalog
+from agent_scanner.ui import boxes, css, scenery, styles
 
 # The built-in styles. Each also names the pages that come with it.
 DESIGNS=tuple(styles.BUILT_IN)
@@ -29,6 +30,8 @@ mode=True
 # Different after every change, so pictures drawn in the old colors are not reused.
 _count=itertools.count(1)
 version=0
+# The scene that goes with the agent on screen.
+place='unknown-realm'
 # The drawing code for pages and builds keeps its usual colors, and tint() swaps them on the way out.
 _shades={}
 
@@ -50,11 +53,22 @@ def use(chosen,dark=True):
 @contextmanager
 def using(chosen,dark=True):
     """Draw something in another style, such as its picture in Settings."""
-    global style,active,exact,mode,version,_shades
-    before=style,active,exact,mode,version,_shades
+    global style,active,exact,mode,version,_shades,place
+    before=style,active,exact,mode,version,_shades,place,css.agent
     use(chosen,dark)
     try:yield
-    finally:style,active,exact,mode,version,_shades=before
+    finally:style,active,exact,mode,version,_shades,place,css.agent=before
+
+def follow(name):
+    """Take the colors of an agent, for a style that uses them. Returns whether anything changed."""
+    global place
+    if not name or 'var(--agent' not in style.css and look('.window').get('--pattern')!='scene':return False
+    there=agent_catalog.scene(name)
+    if there==place:return False
+    place=there
+    css.agent=scenery.colors(there)
+    use(style,mode)
+    return True
 
 def look(part,*states):
     """What the stylesheet says about a part."""
@@ -139,13 +153,15 @@ class Ink(ImageDraw.ImageDraw):
 
 def wall(size,back):
     """What the style puts behind everything, over the page color. None if that is only a color."""
-    if min(size)<1 or not look('.window').get('layers'):return None
+    window=look('.window')
+    if min(size)<1 or not window.get('layers') and window.get('--pattern') not in ('scene','threads'):return None
     return _wall(version,tuple(size),str(back))
 
 @lru_cache(8)
 def _wall(number,size,back):
     window=look('.window')
     page=Image.new('RGBA',size,back)
+    if window.get('--pattern')=='scene':page=scenery.scene(place,size).convert('RGBA')
     small=size
     # Large cards are drawn at three times their size. The picture does not need that.
     while small[0]*small[1]>4_000_000:small=small[0]//2,small[1]//2
@@ -153,14 +169,24 @@ def _wall(number,size,back):
     if small!=size:art=art.resize(size,Image.Resampling.BILINEAR)
     page=Image.alpha_composite(page,art).convert('RGB')
     strength=window.get('--picture-strength',1)
-    return page if strength>=1 else Image.blend(Image.new('RGB',size,back),page,strength)
+    if strength<1:page=Image.blend(Image.new('RGB',size,back),page,strength)
+    if window.get('--pattern')=='threads':
+        lines=scenery.loose_threads(small,token('--accent'))
+        page.paste(lines if small==size else lines.resize(size,Image.Resampling.BILINEAR),(0,0),lines if small==size else lines.resize(size,Image.Resampling.BILINEAR))
+    return page
 
 def apply(app):
-    from agent_scanner.ui import lettering, screens
+    from agent_scanner.ui import lettering
     dark=app.dark.get()
     use(styles.find(app.style_key),dark)
     lettering.register_style(style)
     app.design=style.design
+    paint(app)
+
+def paint(app):
+    """Give the title bar, the pages and every widget the colors of the style in use."""
+    from agent_scanner.ui import dialogs, screens
+    dark=app.dark.get()
     colors=palette(app.design,dark)
     bg,card,fg,muted,line,accent=colors
     ink=ink_for(colors,dark)
@@ -196,4 +222,5 @@ def apply(app):
     root.option_add('*Canvas.background',bg)
     app.bg=bg
     screens.style(app,colors,ink)
+    dialogs.refresh(app)
     app.header.refresh()

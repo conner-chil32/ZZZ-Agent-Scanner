@@ -10,12 +10,13 @@ from agent_scanner.scanning.scan_time import last_full
 from agent_scanner.ui import css, theme
 from agent_scanner.ui.formatting import SLOTS
 from agent_scanner.ui.painter import MONO, RED, SANS, Painter
+from agent_scanner.ui.stage_bar import PICTURED, StageBar
 
 MODES=('New scan','Retry flagged','Update by name','Manual review')
 # Height of the scan bar along the bottom.
 BAR=76
 
-class ScanBar(Painter):
+class ScanBar(StageBar,Painter):
     """A canvas with the scan bar along its bottom edge. Subclasses provide refresh()."""
     def __init__(self,app,c):
         super().__init__(app,c)
@@ -128,6 +129,9 @@ class ScanBar(Painter):
         look=theme.look('.scan')
         if look.get('--layout')=='fields':
             self.plain_bar()
+            return
+        if look.get('--layout') in PICTURED:
+            self.pictured_bar(look.get('--layout'),self.h-BAR,BAR)
             return
         w,y=self.w,self.h-BAR
         right=w-20-235
@@ -243,11 +247,12 @@ class ScanBar(Painter):
         self.place_limit(x,y,74 if fields else 76,h-2 if fields else h,1 if fields else 2,edge,back,ink,quiet,self.font(13) if fields else (SANS,-14))
         self.used.add('limit')
 
-    def place_limit(self,x,y,w,h,line,edge,back,ink,quiet,face):
+    def place_limit(self,x,y,w,h,line,edge,back,ink,quiet,face,left=False):
         self.limit_box.configure(bg=edge)
-        self.limit.configure(bg=back,fg=ink,insertbackground=ink,font=face)
+        self.limit.configure(bg=back,fg=ink,insertbackground=ink,font=face,justify='left' if left else 'center')
         self.limit_all.configure(bg=back,fg=quiet,font=face)
         self.limit.pack_configure(padx=line,pady=line)
         if self.a.option.get() or self.limit_focus:self.limit_all.place_forget()
+        elif left:self.limit_all.place(relx=0,rely=.5,anchor='w')
         else:self.limit_all.place(relx=.5,rely=.5,anchor='center')
         self.limit_box.place(x=x,y=y,width=w,height=h)

@@ -127,10 +127,10 @@ class Painter:
         self.c.create_polygon(x+r,y,x+w-r,y,x+w,y,x+w,y+r,x+w,y+h-r,x+w,y+h,x+w-r,y+h,x+r,y+h,x,y+h,x,y+h-r,x,y+r,x,y,fill=color,outline=edge,smooth=True)
 
     def bevel(self,x,y,w,h,up=True,color=None):
-        """A raised box, or a sunken one, with one pixel edges."""
+        """A raised box, or a sunken one, with one pixel edges. An empty color leaves what is behind it."""
         x,y,w,h=map(int,(x,y,w,h))
         light,dark=self.edges if up else self.edges[::-1]
-        self.fill(x,y,w,h,color or (self.bg if up else self.card))
+        self.fill(x,y,w,h,color if color is not None else self.bg if up else self.card)
         self.c.create_line(x,y+h-1,x,y,x+w,y,fill=light)
         self.c.create_line(x,y+h-1,x+w-1,y+h-1,x+w-1,y-1,fill=dark)
 
@@ -243,16 +243,17 @@ class Painter:
         self.bevel(x,y,14,14,False)
         if on:self.c.create_line(x+3,y+6,x+6,y+10,x+11,y+3,fill=self.accent,width=2)
 
-    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None,part='.button',states=()):
+    def button(self,key,x,y,w,h,text,fn,bg=None,fg=None,enabled=True,size=None,part='.button',states=(),kept=False):
         look,hot=theme.look(part,*states),theme.look(part,*states,'hover')
-        if look.display is False:return
+        # Some pages would be of no use without theirs.
+        if look.display is False and not kept:return
         x,y,w,h=map(round,(x,y,w,h))
         self.mark(part,x,y,w,h)
         text=self.case(look,text)
         behind=self.under(x+w/2,y+h/2) or self.bg
         skins=None
         inset=[0,0,0,0]
-        if bg is None and not boxes.simple(look):
+        if bg is None and (not boxes.simple(look) or self.view is not None and not look.fill):
             # Drawn as a picture of the whole button, one at rest and one under the mouse.
             def skin(one):
                 back=Image.new('RGBA',(w,h),str(behind))
@@ -292,6 +293,14 @@ class Painter:
                 if b.skins and str(b['state'])!='disabled':b.configure(image=b.skins[hot])
             b.bind('<Enter>',lambda e:turn(1))
             b.bind('<Leave>',lambda e:turn(0))
+        if skins:
+            # Windows draws gray dots over the picture of a disabled button, so this one only does nothing.
+            on=options['state']=='normal'
+            if not on:
+                skins=skins[:1]*2
+                self.commands[key]=lambda:None
+                options={**options,'state':'normal','fg':options['disabledforeground'],'activeforeground':options['disabledforeground']}
+            b.configure(takefocus='' if on else 0)
         b.skins=skins
         b.configure(image=skins[0] if skins else '',compound='center' if skins else 'none',highlightthickness=0 if skins else 1,**options)
         b.place(x=x,y=y,width=w,height=h)
@@ -369,11 +378,16 @@ class Painter:
         return ('flagged',) if key=='review' and self.a.records.queue and enabled else ()
 
     def nav(self,middle):
-        """Page links, right aligned. Returns the left edge."""
+        """Page links, right aligned or in the middle. Returns the left edge."""
         items=[(*item,self.link_state(item[0],item[3])) for item in self.links()]
         widths=[self.size_of('.nav a',t,*s)+(24 if self.w>=1000 else 18) for _,t,_,_,s in items]
         gap=(theme.look('.nav a').gap or (2,2))[1]
         x=left=self.w-20-sum(widths)-gap*(len(items)-1)
+        if theme.look('.top').get('--layout')=='center':
+            look=theme.look('.title')
+            # Never over the app name.
+            name=self.font_of(look).measure(self.case(look,look.content or ''))+40
+            x=left=min(left,max((left+20)//2,name))
         y=round(middle-17)
         for (key,text,fn,enabled,states),width in zip(items,widths):
             look=theme.look('.nav a',*states)
@@ -390,7 +404,8 @@ class Painter:
 
     def dim(self,key,color):
         """The text color of a button that cannot be pressed."""
-        self.buttons[key].configure(disabledforeground=color)
+        b=self.buttons[key]
+        b.configure(disabledforeground=color,**dict(fg=color,activeforeground=color) if b.skins else {})
 
     def masthead(self,height):
         """App name and page links."""

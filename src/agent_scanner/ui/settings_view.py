@@ -8,20 +8,23 @@ from PIL import ImageTk
 from agent_scanner import VERSION
 from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
-from agent_scanner.ui import clear_data, controls, portraits, problem_report, style_editor, theme
+from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, style_editor, theme
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
+from agent_scanner.ui.pages import BORDERS, around
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, ORANGE, PLAIN, RED, SANS
+from agent_scanner.ui.wanted_forms import WantedSettings
 from agent_scanner.ui.widgets import label
 
 WIDTH=1120
 THREADS=tuple(map(str,range(1,17)))
 SECTIONS=('Appearance','Scanning','Account','Folders','Help and data')
 
-class SettingsView(OliveSettings,Page,controls.Kit):
+class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
     title='Settings'
     key='settings'
+    page_area='.settings'
 
     def build(self):
         self.syncing=True
@@ -67,7 +70,10 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         self.pop=app.design=='Random Play'
         self.night=app.design=='Night Signal'
         self.plain=app.design=='Olive Drab'
-        self.base=controls.Tone(bg,fg,muted,line,card,accent,ink)
+        self.unseen=[]
+        self.base=self.surface('',controls.Tone(bg,fg,muted,line,card,accent,ink))
+        self.skirt(bg)
+        bg=self.base.bg
         self.raised=controls.Tone(card,fg,muted,line,bg,accent,ink)
         self.scanner_controls=[]
         self.focusable={}
@@ -75,20 +81,40 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         self.canvas.configure(bg=bg)
         self.canvas.delete('all')
         self.page=self.frame(self.canvas,self.base,padx=20,pady=7)
+        self.page.part=self.page_area
         self.item=self.canvas.create_window(self.canvas.winfo_width()//2,0,window=self.page,anchor='n',width=self.width or 740)
         self.page.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=(0,0,1,self.page.winfo_reqheight())))
-        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog}[app.design]()
+        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog,'Wanted':lambda:self.posters(self.groups())}.get(app.design,self.contents)()
         self.bind_wheel(self.page)
         self.notes()
+        self.sweep()
         self.lock()
         if kept in self.focusable:self.focusable[kept].focus_set()
+
+    def skirt(self,usual):
+        """The strip along the bottom goes with the page above it."""
+        own=self.base.bg!=usual
+        if self.footer.winfo_class()=='Frame':
+            self.footer.configure(bg=self.base.bg)
+            return
+        if own:
+            ttk.Style(self.win).configure('Settings.TFrame',background=self.base.bg)
+            ttk.Style(self.win).configure('Settings.Small.TLabel',background=self.base.bg,foreground=self.base.muted)
+        self.footer.configure(style='Settings.TFrame' if own else 'TFrame')
+        for words in self.footer.winfo_children():words.configure(style='Settings.Small.TLabel' if own else 'Small.TLabel')
+
+    def groups(self):
+        """What is in each section, for the styles that show one at a time."""
+        return tuple(zip(SECTIONS,((self.styles,self.look),(self.scanner,),(self.account,),(self.portraits,self.scans),(self.tools,))))
 
     def contents(self):
         """Cover Story: a contents page, one section at a time."""
         self.page.columnconfigure(1,weight=1)
         side=self.frame(self.page,self.base)
         side.grid(row=0,column=0,sticky='n',padx=(0,34))
-        tk.Label(side,text='CONTENTS',bg=self.base.bg,fg=self.base.fg,font=('Barlow Condensed',-52,'bold italic')).pack(anchor='w',pady=(0,8))
+        title=tk.Label(side,text='CONTENTS',bg=self.base.bg,fg=self.base.fg,font=('Barlow Condensed',-52,'bold italic'))
+        title.pack(anchor='w',pady=(0,8))
+        self.wear(title,'h2')
         self.links={}
         for i,name in enumerate(SECTIONS,1):
             self.rule(side)
@@ -104,9 +130,11 @@ class SettingsView(OliveSettings,Page,controls.Kit):
             self.links[name]=number,link
         self.rule(side)
         self.sheets={}
-        for name,groups in zip(SECTIONS,((self.styles,self.look),(self.scanner,),(self.account,),(self.portraits,self.scans),(self.tools,))):
+        for name,groups in self.groups():
             sheet=self.sheets[name]=self.frame(self.page,self.base)
-            tk.Label(sheet,text=name.upper(),bg=self.base.bg,fg=self.base.fg,font=('Barlow Condensed',-34,'bold italic')).pack(anchor='w',pady=(4,10))
+            title=tk.Label(sheet,text=name.upper(),bg=self.base.bg,fg=self.base.fg,font=('Barlow Condensed',-34,'bold italic'))
+            title.pack(anchor='w',pady=(4,10))
+            self.wear(title,'h3')
             for group in groups:group(sheet)
         self.turn_to(self.section)
 
@@ -116,7 +144,10 @@ class SettingsView(OliveSettings,Page,controls.Kit):
             if key==name:sheet.grid(row=0,column=1,sticky='new')
             else:sheet.grid_forget()
             color=self.warm() if key==name else self.base.fg
-            for widget in self.links[key]:widget.configure(fg=color)
+            number,link=self.links[key]
+            # The number keeps its size beside the name.
+            self.wear(link,'.link',('on',) if key==name else (),fg=color)
+            number.configure(bg=link.cget('bg'),fg=link.cget('fg'))
         self.canvas.yview_moveto(0)
 
     def warm(self):
@@ -128,15 +159,20 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         self.page.columnconfigure(1,weight=1)
         side=self.frame(self.page,self.base)
         side.grid(row=0,column=0,sticky='n',padx=(0,24))
-        card=controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff')
+        card=self.surface('.panel',controls.tone(CREAM,BLACK,BROWN,'#cbb78d','#ffffff','#933c00','#ffffff'))
+        raised=self.surface('.panel',self.raised)
         member=self.frame(side,card,highlightthickness=1,highlightbackground=card.line)
         member.pack(fill='x')
-        tk.Label(member,text='Membership card',bg=theme.tint(ORANGE),fg=theme.readable(theme.tint(BLACK),theme.tint(ORANGE)),font=(SANS,-16,'bold italic'),anchor='w',padx=16,pady=9).pack(fill='x')
+        self.wear(member,'.panel',edge=card.line)
+        banner=tk.Label(member,text='Membership card',bg=theme.tint(ORANGE),fg=theme.readable(theme.tint(BLACK),theme.tint(ORANGE)),font=(SANS,-16,'bold italic'),anchor='w',padx=16,pady=9)
+        banner.pack(fill='x')
+        self.wear(banner,'h3')
         body=self.frame(member,card,padx=16,pady=8)
         body.pack(fill='x')
         self.account(body)
-        desk=self.frame(side,self.raised,padx=16,pady=10)
+        desk=self.frame(side,raised,padx=16,pady=10)
         desk.pack(fill='x',pady=(10,0))
+        self.wear(desk,'.panel')
         self.heading(desk,'Front desk')
         self.tools(desk)
         main=self.frame(self.page,self.base)
@@ -149,9 +185,11 @@ class SettingsView(OliveSettings,Page,controls.Kit):
     def console(self):
         """Night Signal: everything as plain rows on two panels."""
         self.page.columnconfigure(0,weight=1)
-        left,right=(self.frame(self.page,self.raised,padx=18,pady=12,highlightthickness=1,highlightbackground=self.base.line) for _ in range(2))
+        raised=self.surface('.panel',self.raised)
+        left,right=(self.frame(self.page,raised,padx=18,pady=12,highlightthickness=1,highlightbackground=self.base.line) for _ in range(2))
         left.grid(row=0,column=0,sticky='nsew',padx=(0,14))
         right.grid(row=0,column=1,sticky='nsew')
+        for panel in (left,right):self.wear(panel,'.panel',edge=self.base.line)
         for parent,title,group in ((left,'Display',(self.styles,self.look,self.portraits)),(left,'Scanner',(self.scanner,self.scans)),
                                    (right,'Account',(self.account,)),(right,'Tools',(self.tools,))):
             self.heading(parent,title)
@@ -177,7 +215,8 @@ class SettingsView(OliveSettings,Page,controls.Kit):
 
     def toggle(self,parent,key,title,variable,command,note='',last=False):
         line,name=self.row(parent,title,note,last)
-        switch=self.focusable[key]=controls.Toggle(line,variable,command,parent.tone,self.app.design)
+        switch=self.focusable[key]=controls.Toggle(line,variable,command,self.switch_tone(parent.tone),self.app.design)
+        switch.part=self.named('.switch')
         switch.grid(row=0,column=1,padx=(12,0))
         name.configure(cursor='hand2')
         name.bind('<Button-1>',switch.flip)
@@ -201,9 +240,10 @@ class SettingsView(OliveSettings,Page,controls.Kit):
                 bd=0,cursor='hand2',bg=t.bg,fg=t.fg,selectcolor=t.bg,activebackground=t.bg,activeforeground=t.fg,font=(SANS,-14,'bold'))
             if self.night:
                 edge.configure(bg=t.accent if on else t.line)
-                card.configure(text=name.split()[0] if key in theme.DESIGNS else name,padx=10,pady=3,fg=t.accent if on else t.fg,font=(SANS,-13,'bold'))
+                card.configure(text=name.split()[0] if key in theme.DESIGNS and len(name.split()[0])>4 else name,padx=10,pady=3,fg=t.accent if on else t.fg,font=(SANS,-13,'bold'))
                 card.pack(padx=1,pady=1,fill='x')
                 edge.grid(row=i//4,column=i%4,sticky='ew',padx=(6,0),pady=(0,4))
+                self.wear_choice(card,edge,on,t.line)
                 self.outline(card,edge,t)
                 continue
             mark=theme.tint(CREAM if self.app.dark.get() else BLACK) if self.pop else t.accent
@@ -212,6 +252,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
             if self.pop:card.configure(text='')
             else:card.configure(compound='top',pady=3,fg=self.warm() if on else t.fg)
             card.pack(fill='x',padx=3,pady=3)
+            self.wear_choice(card,edge,on)
             self.outline(card,edge,t)
             box.columnconfigure(i%4,weight=1,uniform='style')
             edge.grid(row=i//4,column=i%4,sticky='sew',padx=(0 if i%4==0 else 5,0 if i%4==3 else 5))
@@ -219,7 +260,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
                 width=event.width-4
                 if width<30 or self.photos.get(name,(0,))[0]==width:return
                 height=(80 if on else 70) if self.pop else 92
-                photo=ImageTk.PhotoImage(controls.cover(name,width,height,self.pop),master=card)
+                photo=ImageTk.PhotoImage(self.cover(name,width,height),master=card)
                 self.photos[name]=width,photo
                 card.configure(image=photo)
             card.bind('<Configure>',fit)
@@ -229,6 +270,19 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         row=self.frame(parent,t)
         row.pack(anchor='e' if self.night else 'w',pady=(4 if self.night else 10,12))
         self.style_buttons(row)
+
+    def wear_choice(self,card,edge,on,line=None):
+        """Give a style to choose from its look. edge is the frame that marks the one in use."""
+        states=('on',) if on else ()
+        self.wear(card,'.choice',states,sides=False)
+        if not on:self.usually('.choice',around(line))
+        look=theme.look(self.named('.choice'),*states)
+        if look.fill and not on and not line or any(b in look for b in BORDERS):edge.configure(bg=card.cget('bg'))
+        self.trim(edge,look,card.cget('bg'))
+
+    def cover(self,key,width,height):
+        """A small picture of a style."""
+        return controls.cover(key,width,height,self.pop)
 
     def style_buttons(self,row):
         app=self.app
@@ -253,6 +307,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         entry=self.focusable['threads']=tk.Entry(box,textvariable=self.threads,width=3,justify='center',**self.field(box.tone))
         more=self.push(box,'more','+',lambda:self.step(1))
         if self.plain:self.edge(entry,box.tone,False)
+        self.wear(entry,'.field',edge=css.Edge(1,'inset',None) if self.plain else box.tone.line)
         for widget in (less,entry,more):widget.pack(side='left',padx=2,ipady=3 if widget is entry else 0)
         return [less,entry,more]
 
@@ -299,7 +354,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         t=parent.tone
         def titled(title):self.text(parent,title,True).pack(anchor='w',pady=(4,2))
         titled('UID')
-        cover=self.app.design=='Cover Story'
+        cover=self.app.design in ('Cover Story','Wanted')
         edge=tk.Frame(parent,bg=t.line)
         edge.pack(anchor='w',fill='none' if cover else 'x')
         inside=tk.Frame(edge,bg=t.field)
@@ -307,6 +362,7 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         entry=self.focusable['uid']=tk.Entry(inside,textvariable=self.uid,width=25,**self.field(t))
         entry.configure(highlightthickness=0,disabledbackground=t.field)
         entry.pack(fill='x',padx=9,ipady=5)
+        self.wear_field(edge,entry,inside,t.line)
         self.outline(entry,edge,t)
         titled('Region')
         choice=self.region_choice(parent)
@@ -332,7 +388,8 @@ class SettingsView(OliveSettings,Page,controls.Kit):
         menu=tk.Menu(choice,tearoff=0,font=(PLAIN if self.plain else SANS,-14),bg=t.field,fg=t.fg,activebackground=t.accent,activeforeground=t.ink,selectcolor=t.fg)
         for name in REGIONS:menu.add_radiobutton(label=name,value=name,variable=self.region)
         choice.configure(menu=menu)
-        return choice
+        if self.plain:self.edge(choice,t,False)
+        return self.wear(choice,'.field',edge=css.Edge(1,'inset',None) if self.plain else t.line)
 
     def account_text(self):
         """Holds the note about the account, which outlives a redraw."""

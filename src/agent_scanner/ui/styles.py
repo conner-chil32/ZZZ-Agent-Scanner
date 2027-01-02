@@ -30,7 +30,8 @@ PICTURES=('.png','.jpg','.jpeg','.webp')
 FONTS=('.ttf','.otf')
 
 # The built-in styles, and what --pages calls the pages each one came with.
-PAGES={'cover-story':'Cover Story','random-play':'Random Play','night-signal':'Night Signal','olive-drab':'Olive Drab'}
+PAGES={'cover-story':'Cover Story','random-play':'Random Play','night-signal':'Night Signal','olive-drab':'Olive Drab',
+       'wanted':'Wanted','step-out':'Step Out','lineup':'The Lineup'}
 # Colors that pages and builds draw with in many shades: name, usual color, and the shades that follow it.
 OWN={
     'Cover Story':(
@@ -47,6 +48,9 @@ OWN={
         ('--glow','#68ceff','#68eeff'),
         ('--screen','#12365c','#245477 #061624 #0b243c #133655 #2b5878 #071423 #102539 #071a2b #254b69 #102d45 #051421 #123149 #0b2337 #295174 #061423 #102e44 #16364b')),
     'Olive Drab':(),
+    'Wanted':(('--poster','#d9c9a3',''),('--ink','#b3124f',''),('--gold','#e9cf97','')),
+    'Step Out':(('--lit','#ff3dac',''),('--depth','#6d0d4c','')),
+    'The Lineup':(('--lit','#ff3dac',''),('--depth','#6d0d4c',''),('--photo','#f5eef0','')),
 }
 # What the colors of a 1.0.0 style are called now.
 OLD_NAMES={'bg':'--bg','card':'--panel','fg':'--text','muted':'--quiet','line':'--line','accent':'--accent','main':'--cover','dark':'--block','paper':'--paper',
@@ -409,6 +413,12 @@ def checks(style,fonts=None):
             ink=sheet.look(part,(),dark).color
             if fill and ink and contrast(css.hexa(ink),fill)<2.6:
                 found.append((place_of(sheet,part,dark),f'{part} is hard to read in {mode} mode.'))
+        # Cards and the other pages bring most of their own colors, so only text and a background that are both from the stylesheet are compared.
+        for p in css.PARTS:
+            part=p.selector
+            if not css.area(part) or not any(where.part==part for where,_ in sheet.entries):continue
+            ink,fill=sheet.look(part,(),dark).color,behind_card(sheet,part,dark)
+            if fill and ink and contrast(css.hexa(ink),fill)<2.6:found.append((place_of(sheet,part,dark),f'{part} is hard to read in {mode} mode.'))
     # The same words can be wrong for more than one reason, but say each only once.
     return sorted(dict.fromkeys(found),key=lambda f:f[0])
 
@@ -420,6 +430,15 @@ def behind(sheet,part,dark):
         if look.fill and look.fill[3]>200:return css.hexa(look.fill)
         part=css.PART[part].parent
     return sheet.token('--bg',dark)
+
+def behind_card(sheet,part,dark):
+    """The color a stylesheet puts under a part of a card or another page, or None if it leaves that alone."""
+    while part:
+        look=sheet.look(part,(),dark)
+        if look.layers:return None
+        if 'fill' in look:return css.hexa(look.fill) if look.fill and look.fill[3]>200 else None
+        part=css.PART[part].parent
+    return None
 
 def place_of(sheet,part,dark):
     """The line that gives a part its color, or 0."""

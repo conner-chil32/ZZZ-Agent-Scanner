@@ -17,10 +17,22 @@
   --first: #ffac49;
   --second: #ffadca;
   --shelf: #8a5a2b;
+  --lit: var(--agent);
+  --depth: var(--agent-mid);
+  --poster: #d9c9a3;
+  --ink: #b3124f;
+  --gold: #e9cf97;
+  --photo: #f5eef0;
   --glow: #68ceff;
   --screen: #12365c;
+  --chart-waiting: #c98a3a;
+  --chart-capture: #5b9bd5;
+  --chart-reading: #8b7fd0;
+  --chart-retries: #5fb389;
+  --chart-other: #8c8c8c;
 }
 .light {
+  --gold: #7d5a14;
   --good: #126443;
   --warn: #c51c33;
 }
@@ -96,6 +108,14 @@
 .poster p {
   color: var(--quiet);
   font-size: 13px;
+}
+.bounty {
+  color: var(--gold);
+  font-family: Cinzel;
+  font-size: 42px;
+}
+.headline {
+  --layout: count;
 }
 .count {
   font-family: Barlow Condensed;

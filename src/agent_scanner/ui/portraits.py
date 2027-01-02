@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image,ImageOps
 
-from agent_scanner.gamedata import character_keys as ck, skin_catalog
+from agent_scanner.gamedata import agent_catalog, character_keys as ck, skin_catalog
 from agent_scanner.paths import ASSETS, USER_DATA
 
 BUNDLED=ASSETS/'agents'
@@ -184,3 +184,27 @@ class Store:
             self.sources[name]=source if source is not None else load(portrait_path(name))
         if scan is not None and name not in self.custom:self.sources[name]=scan
         return self.sources[name]
+
+def standing(image):
+    """Whether a picture is a figure on nothing, and not one with a background."""
+    return image.getchannel('A').resize((16,16)).getextrema()[0]<=200
+
+def _spot(image):
+    small=image.getchannel('A').resize((96,max(12,round(96*image.height/image.width))))
+    wide,tall=small.size
+    rows=[list(small.crop((0,y,wide,y+1)).getdata()) for y in range(tall)]
+    weights=[(sum(rows[y][x] for y in range(tall//2))/tall)**3 for x in range(wide)]
+    middle=sum((x+.5)*v for x,v in enumerate(weights))/max(1,sum(weights))
+    near=range(max(0,int(middle)-7),min(wide,int(middle)+8))
+    # The head starts where the middle of the figure does.
+    top=next((y for y in range(tall-4) if min(sum(rows[y+i][x] for x in near)/len(near) for i in range(4))>140),0)
+    return middle/wide,min(.4,(top+9)/tall)
+
+def spot(store,name,image):
+    """The middle of an agent's head, as shares of a picture's width and height."""
+    if not standing(image):return .5,.3
+    key=ck.key(name)
+    # Known for the app's own portraits, and worked out for skins and anyone's own pictures.
+    if key in agent_catalog.HEADS and not store.art(name) and slug(key) not in store.figures:return agent_catalog.HEADS[key]
+    if 'head' not in image.info:image.info['head']=_spot(image)
+    return image.info['head']

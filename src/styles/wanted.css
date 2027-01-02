@@ -1,0 +1,118 @@
+/* Wanted: a wall of bounties. Old engraved lettering, torn paper, and pink threads across a cold room. */
+:root {
+  --pages: wanted;
+  --bg: #070b0e;
+  --panel: #101a1f;
+  --text: #e6eef0;
+  --quiet: #8fa7ae;
+  --line: #2c4048;
+  --accent: #f0468f;
+  --gold: #e9cf97;
+  --poster: #d9c9a3;
+  --ink: #b3124f;
+}
+.light {
+  --bg: #e9eeee;
+  --panel: #fbfdfd;
+  --text: #14232a;
+  --quiet: #4d666e;
+  --line: #b6c7cb;
+  --accent: #b50f5b;
+  --gold: #7d5a14;
+}
+
+/* Header */
+.titlebar {
+  --layout: thread;
+}
+.window {
+  --pattern: threads;
+  background: radial-gradient(#1f4048, #0c171b 62%, #070b0e), var(--bg);
+}
+.light .window {
+  background: radial-gradient(#ffffff, #dfe8ea 65%, #cfdadd), var(--bg);
+}
+.top {
+  --layout: center;
+  height: 58px;
+}
+.title {
+  content: "Agent Scanner";
+  font-family: Cinzel;
+  font-size: 25px;
+}
+.nav a {
+  background: none;
+}
+.nav a.on {
+  color: var(--accent);
+  border-bottom: 2px solid var(--accent);
+}
+
+/* Posters on both sides of whoever is wanted most */
+.dashboard {
+  --scanning: same;
+  grid-template: "roster poster" 1fr / 1fr 35%;
+  gap: 24px;
+  padding: 0 24px 6px;
+}
+.roster {
+  --layout: wings;
+  gap: 7px;
+}
+.search {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.agent {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.agent.review {
+  border-color: var(--warn);
+}
+.agent.picked {
+  border-color: var(--accent);
+}
+.agent .name {
+  font-family: Cinzel;
+  font-size: 11px;
+}
+.agent .status {
+  color: var(--gold);
+  font-size: 11px;
+}
+.poster {
+  --layout: wanted;
+  background: none;
+}
+.poster h2 {
+  color: var(--accent);
+  font-family: Cinzel Decorative Black;
+  font-size: 92px;
+  font-weight: normal;
+}
+.poster .button {
+  background: var(--panel);
+  border: 1px solid var(--accent);
+}
+
+.button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* Scan bar */
+.scan {
+  --layout: torn;
+  color: #2b1d10;
+}
+.scan p {
+  color: #6b4e2b;
+  font-family: Cinzel;
+}
+.start {
+  color: var(--ink);
+  background: none;
+  font-family: Cinzel;
+}

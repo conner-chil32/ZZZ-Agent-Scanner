@@ -50,6 +50,15 @@ def title_bar(kind):
         elif kind=='tape':
             box(8,21,26,16,HIGH,8);ring(15,29,4,BACK);ring(27,29,4,BACK)
             for i in range(3):line(40,24+i*5,110,24+i*5,color=accent if i==1 else HIGH,w=2)
+        elif kind=='thread':
+            line(4,24,46,36,80,25,112,34,color=accent,w=1.5);line(4,36,40,23,112,26,w=1);ring(24,30,2,accent,2)
+        elif kind=='slats':
+            for i in range(9):
+                h=20-abs(i-3)*2
+                line(12+i*12+h*.1,39-h,12+i*12-h*.1,39,color=accent if i==3 else HIGH,w=7)
+        elif kind=='pegs':
+            line(4,23,59,27,114,23,color=accent,w=1.5)
+            for i in range(7):box(10+i*15,26,9,(11,8,12,9,10,8,11)[i],accent if i==1 else HIGH);box(13+i*15,22,3,6,MID)
         elif kind=='pulse':line(8,29,46,29,51,22,57,37,62,25,66,29,110,29,color=accent,w=1.5)
         else:
             ring(14,29,5,HIGH,2);box(24,26,40,5,HIGH)
@@ -62,6 +71,11 @@ def top(kind):
             for i in range(3):box(70+i*14,19,11,6,accent if not i else MID)
             line(8,33,110,33)
             box(8,39,102,19)
+        elif kind=='center':
+            box(8,10,24,6,HIGH)
+            for i in range(4):box(42+i*13,11,10,4,accent if not i else MID)
+            line(42,18,52,18,color=accent)
+            box(8,26,102,32)
         elif kind=='banner':
             box(0,0,W,38,LOW)
             for i in range(5):line(50+i*16,38,70+i*16,0,color=MID,w=4)
@@ -79,8 +93,23 @@ def poster(kind):
             box(6,15,106,28,LOW,6);box(11,19,96,20,HIGH,3);box(16,25,26,5,BACK);box(52,19,3,20,accent)
             box(70,22,32,14,BACK,7);ring(77,29,3.5);ring(95,29,3.5)
             return
+        if kind=='stage':
+            line(52,55,44,3,color=LOW,w=22);line(8,26,52,19,color=accent,w=10);person(70,4,32,HIGH)
+            box(88,28,24,24,LOW)
+            for i in range(3):box(91,32+i*6,17,2,MID)
+            return
+        if kind=='hung':
+            for y in (12,28):
+                line(4,y+4,40,y+4,74,y-4,color=accent,w=1.2)
+                for i in range(4):box(8+i*14,y+4,9,11,HIGH)
+            person(88,4,26,HIGH)
+            for i in range(3):box(72,42+i*5,34,2,MID)
+            return
         box(37,3,44,52,LOW)
-        if kind=='cutout':
+        if kind=='wanted':
+            for i in range(5):box(40+i*8,6,5,11,MID)
+            person(59,6,16,HIGH);line(42,38,76,35,color=accent,w=5);box(45,42,28,5,'#e9cf97');box(41,50,36,2,MID)
+        elif kind=='cutout':
             line(39,40,79,16,color=accent,w=8);person(59,6,22,HIGH);box(37,42,44,13,BACK);box(41,45,24,4,HIGH);box(41,51,16,2,MID)
         elif kind=='facts':
             box(41,7,26,5,HIGH);person(59,14,13,MID)
@@ -103,6 +132,23 @@ def roster(kind):
         elif kind=='shelf':
             for i in range(12):box(8+i*8.5,8+i%3,7,37-i%3,HIGH if i!=3 else accent);box(8+i*8.5,8+i%3,7,10,MID)
             box(5,45,108,4,MID)
+        elif kind=='wings':
+            box(46,5,26,48)
+            for i in range(18):
+                x,y=6+i%6*13+(28 if i%6>2 else 0),5+i//6*17
+                box(x,y,10,14,MID);box(x+1,y+1,8,8,accent if i==8 else HIGH)
+        elif kind=='slats':
+            for i in range(10):
+                if i==6:continue
+                h=max(18,42-abs(i-6)*5)
+                line(10+i*11+h*.1,54-h,10+i*11-h*.1,54,color=HIGH if i%2 else MID,w=8)
+            line(81,10,72,54,color=accent,w=9)
+        elif kind=='photos':
+            for j in range(2):
+                line(0,8+j*25,60,14+j*25,118,5+j*25,color=accent,w=1.2)
+                for i in range(7):
+                    y=(10,12,13,13,12,9,7)[i]+j*25
+                    box(6+i*16,y,11,16,HIGH);box(7.5+i*16,y+1.5,8,10,MID)
         else:
             box(6,5,106,8,MID)
             for i in range(6):
@@ -131,6 +177,18 @@ def scan(kind):
     def draw(box,line,ring,person,accent):
         if kind=='bar':
             box(0,16,W,28);box(7,24,26,12,MID);box(40,28,24,4,HIGH);box(80,22,31,16,accent)
+        elif kind=='torn':
+            box(0,20,W,24,'#d9c9a3')
+            for i in range(15):line(i*8+2,19+i%3*1.5,i*8+8,17+(i+1)%3*1.5,color='#d9c9a3',w=6)
+            line(8,36,30,36,color=BACK);box(40,29,20,4,BACK)
+            for a,b in (((80,26),(110,24)),((110,24),(111,37)),((111,37),(81,39)),((81,39),(80,26))):line(*a,*b,color='#b3124f',w=2)
+        elif kind=='slots':
+            box(0,16,W,28);line(0,16,W,16,color=accent,w=2)
+            for i in range(11):line(11+i*6,24,8+i*6,36,color=accent if i<6 else MID,w=4)
+            line(98,22,96,38,color=accent,w=24)
+        elif kind=='tags':
+            line(0,17,59,21,W,17,color=accent,w=1.5);box(8,20,20,18,HIGH);box(32,20,20,18,HIGH);box(82,20,28,18,accent)
+            for x in (17,41,95):box(x,16,3,7,MID)
         else:
             box(7,18,18,4,MID);box(28,15,26,10,LOW);line(28,15,54,15,color=MID);box(84,15,27,10,accent);line(7,33,111,33);box(7,39,44,3,MID)
     return draw
@@ -152,6 +210,11 @@ def pattern(kind):
         if kind=='grid':
             for x in range(6,113,13):line(x,6,x,52)
             for y in range(6,53,13):line(6,y,112,y)
+        elif kind=='threads':
+            for a,b,w in ((10,52,1.5),(108,40,1),(48,92,1.5),(30,8,1),(84,70,1)):line(a,7,b,51,color=accent if w>1 else MID,w=w)
+        elif kind=='scene':
+            ring(86,20,6,accent,6);box(6,42,106,10,MID)
+            for i in range(8):box(10+i*13,(30,24,34,20,32,27,35,26)[i],8,20,MID)
         elif kind=='dots':
             for y in range(10,50,6):
                 for x in range(10,110,6):box(x,y,1.4,1.4,MID)
@@ -169,10 +232,26 @@ def pages(kind):
             for x in range(0,W,12):line(x,0,x,H,color=LOW,w=.6)
             line(8,12,40,12,color=accent)
             for x,w in ((8,34),(45,28),(76,34)):box(x,18,w,34,MID);box(x+1,19,w-2,32,BACK)
+        elif kind=='wanted':
+            for i in range(6):box(40+i*7,5,5,9,MID)
+            person(59,8,17,HIGH)
+            for x in (6,20,86,100):
+                for y in (6,24):box(x,y,11,14,MID)
+            box(0,44,W,14,'#d9c9a3')
+        elif kind=='step-out':
+            roster('slats')(box,line,ring,person,accent);person(77,4,30,HIGH);line(8,20,52,13,color=accent,w=8)
+        elif kind=='lineup':poster('hung')(box,line,ring,person,accent)
         else:
             for i in range(3):box(8+i*20,8,18,8,MID if i else HIGH)
             box(8,16,102,36);line(8,16,110,16,color=HIGH)
             for i in range(4):box(14,22+i*7,30,2,MID);box(60,21+i*7,42,4,BACK)
+    return draw
+
+def headline(kind):
+    def draw(box,line,ring,person,accent):
+        if kind=='count':box(10,16,26,26,accent);box(42,19,44,8,HIGH);box(42,33,60,4,MID)
+        else:
+            for i in range(5):line(14+i*18,40-i,20+i*18,18-i,color=MID,w=9);line(12+i*18,37-i,18+i*18,15-i,color=accent,w=8)
     return draw
 
 def contrast(kind):
@@ -191,6 +270,6 @@ GRIDS=(
     ('Summary on top','"headline headline" auto "poster roster" 1fr / 30% 1fr'),
 )
 DRAW={('.dashboard','grid-template'):{t:grid(t) for _,t in GRIDS}}
-for where,draw in (((':root','--pages'),pages),((':root','--contrast'),contrast),(('.titlebar','--layout'),title_bar),(('.top','--layout'),top),(('.poster','--layout'),poster),(('.roster','--layout'),roster),
+for where,draw in (((':root','--pages'),pages),((':root','--contrast'),contrast),(('.titlebar','--layout'),title_bar),(('.top','--layout'),top),(('.poster','--layout'),poster),(('.headline','--layout'),headline),(('.roster','--layout'),roster),
                    (('.dashboard','--scanning'),scanning),(('.scan','--layout'),scan),(('.meter','--layout'),meter),(('.window','--pattern'),pattern)):
     DRAW[where]={choice:draw(choice) for choice in css.setting(where[1],where[0]).choices}

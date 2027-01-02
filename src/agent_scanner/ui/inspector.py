@@ -4,11 +4,20 @@ from tkinter import colorchooser
 
 from PIL import ImageTk
 
-from agent_scanner.ui import css, layout_pictures, styles
+from agent_scanner.ui import css, layout_pictures, sections, styles
 from agent_scanner.ui.editor_kit import BAD, BLUE, CODE, FACE, FIELD, INK, LINE, PANEL, QUIET, Choice, Scrolled, Tip, drop, entry, frame, menu, push, swatch, text
 
 # Parts that are only words. They have no box to fill.
 WORDS=('.count','.headline h3','.headline p','.poster h2','.poster p','.agent .name','.agent .number','.agent .status','.version','.title .mark','.scan p')
+# The same for the parts of builds and saved pictures, which are named without .build, .share, .detail or .picker here.
+CARD_WORDS=('h2','.tag','.note','.stat .name','.stat .value','.engine .name','.engine .note','.engine .main','.disc .name','.disc .note','.disc .main','.skill .name','.skill .value','.card .name','.card .note')
+# These hold words with a size of their own, so only their color and font pass down.
+CARD_GROUPS=('','.title','.stat','.engine','.disc','.skill','.card')
+CARD_ART=('.banner','.portrait','.icon','.panel','.card .caption')
+CARD_COLORS=('.lines','.line','.steps','.mark')
+# The last word of parts on Activity, Import, Settings and Review that are only words, only a color, or only a box.
+PAGE_WORDS=('h2','h3','.time','.fact','.note','.name','.flags','.link','.who','.problem','.old','.check')
+PAGE_COLORS=('.line','.switch')
 BUNDLED=('Montserrat','Barlow Condensed','DM Mono')
 LINES=(('none','None'),('solid','Solid'),('dashed','Dashed'),('outset','Raised'),('inset','Sunken'))
 
@@ -60,7 +69,9 @@ class Inspector:
 
     def look(self):
         e=self.editor
-        return e.shown.sheet.look(e.part,e.states,e.dark) if e.part!=':root' else css.Look()
+        if e.part==':root':return css.Look()
+        # Builds have a usual look of their own, which is not in any stylesheet.
+        return css.Look({**e.usual.get(e.part,{}),**e.shown.sheet.look(e.part,e.states,e.dark)})
 
     def now(self,name):
         """The value to show in a field: as it was written, or else as it turns out."""
@@ -97,16 +108,19 @@ class Inspector:
         text(head,part,quiet=True,size=12,font=(CODE,-12)).pack(side='right',pady=(4,0))
         note='Colors the whole app uses, and the pages that go with the style.' if part==':root' else css.PART[part].note
         if note:text(inside,note,quiet=True,size=12,wraplength=290).pack(fill='x',padx=14,pady=(0,4))
+        if e.missing(part):text(inside,'It isn’t on this page in this style.',quiet=True,size=12,wraplength=290).pack(fill='x',padx=14)
         if part!=':root' and css.PART[part].states:
             row=frame(inside)
             row.pack(fill='x',padx=14,pady=(4,4))
-            options=[('','Normal')]+[(s,s.title() if s!='on' else 'Open') for s in css.PART[part].states.split()]
+            options=[('','Normal')]+[(s,s.title() if s!='on' else 'Open' if part.endswith((' a','.link')) else 'On') for s in css.PART[part].states.split()]
             choice=Choice(row,options,lambda s:e.choose(part,(s,) if s else ()))
             for b in choice.buttons.values():b.configure(padx=5,font=(FACE,-12))
             choice.pack(side='left')
             choice.show(e.states[0] if e.states else '')
             if e.states:text(inside,'Only for '+css.STATES[e.states[0]]+'.',quiet=True,size=12).pack(fill='x',padx=14)
         if part==':root':self.root_fields()
+        elif css.area(part) in ('.build','.share','.detail','.picker'):self.card_fields(part.partition(' ')[2])
+        elif css.area(part):self.page_fields(part)
         else:self.part_fields(part)
         frame(inside,height=14).pack()
         self.box.canvas.yview_moveto(0)
@@ -128,6 +142,9 @@ class Inspector:
         if own:
             self.heading('Its own colors')
             for name in dict.fromkeys(own):self.color(name,names[name].title,names[name].note)
+        self.heading('Activity chart')
+        for name in names:
+            if name.startswith('--chart-'):self.color(name,names[name].title)
         self.choices('--pages','Settings, builds and other pages')
         self.choices('--contrast','Text that is hard to read')
         self.heading('Your own names')
@@ -179,6 +196,54 @@ class Inspector:
         if space:
             self.heading('Space')
             for name,title in space:self.plain(name,title)
+
+    def card_fields(self,name):
+        """Fields for a part of a build, of what it opens or of a saved picture."""
+        if name in CARD_COLORS:
+            self.color('color','Color')
+            self.pick('display','Show',(('block','Yes'),('none','No')))
+            return
+        if name not in CARD_ART:
+            self.heading('Text')
+            self.color('color','Color')
+            if name in sections.WRITTEN:self.plain('content','Words')
+            self.font()
+            if name not in CARD_GROUPS:self.number('font-size','Size',8,160)
+            self.toggles()
+        if name not in CARD_WORDS:
+            self.heading('Box')
+            self.background()
+            self.border()
+            # The art fills these to their edges.
+            if name not in ('','.banner','.portrait'):
+                self.number('border-radius','Round corners',0,200)
+                self.number('opacity','Opacity',0,100,'%',5)
+        if name and name not in sections.KEPT:self.pick('display','Show',(('block','Yes'),('none','No')))
+
+    def page_fields(self,part):
+        """Fields for a part of Activity, Import, Settings, Review or the small windows."""
+        last=part.split()[-1]
+        root=part==css.area(part)
+        words=last in PAGE_WORDS or last=='.value' and not part.startswith('.review')
+        flat=part in css.FLAT
+        if last in PAGE_COLORS or last=='.meter':self.color('color','Color')
+        elif last!='.panel':
+            self.heading('Text')
+            self.color('color','Color')
+            # The arrow is all there is on this one.
+            if last!='.well':
+                self.font()
+                if not root and last not in ('.row','.flag'):self.number('font-size','Size',8,160)
+                self.toggles(last not in ('.log','.field'))
+            if css.PART[part].parent=='.button':self.pick('text-align','Align',(('left','Left'),('center','Center'),('right','Right')))
+        if last not in PAGE_COLORS and not words:
+            self.heading('Box')
+            self.background(not flat)
+            if not root:self.border()
+            if not root and not flat:
+                self.number('border-radius','Round corners',0,200)
+                self.number('opacity','Opacity',0,100,'%',5)
+        if part in css.HIDES:self.pick('display','Show',(('block','Yes'),('none','No')))
 
     def row(self,title,note=''):
         """A line with a name on the left. Returns the room beside it."""
@@ -365,11 +430,12 @@ class Inspector:
         name=styles.font_name(self.draft.files[added[0]]) if added else ''
         if name:self.editor.put('font-family',name)
 
-    def toggles(self):
+    def toggles(self,case=True):
         room=self.row('Letters')
-        names=('font-weight','font-style','text-transform')
+        names=('font-weight','font-style','text-transform')[:3 if case else 2]
         self.reset(room,'letters',names).pack(side='right')
         for name,words,on,off,face in (('font-weight','B','bold','normal','bold'),('font-style','I','italic','normal','italic'),('text-transform','AA','uppercase','none','normal')):
+            if name not in names:continue
             b=push(room,words,None,padx=9,pady=2,font=(FACE,-13,face))
             b.pack(side='left',padx=(0,3))
             Tip(b,{'B':'Bold','I':'Italic','AA':'Upper case'}[words])
@@ -391,8 +457,9 @@ class Inspector:
             choice.show(value)
         self.fields.append(sync)
 
-    def background(self):
-        self.color('background','Background',css.PROPERTY['background'].note)
+    def background(self,pictures=True):
+        self.color('background','Background',css.PROPERTY['background' if pictures else 'background-color'].note)
+        if not pictures:return
         room=self.row('')
         push(room,'Picture…',self.add_picture,pady=2,padx=8).pack(side='left')
         push(room,'Gradient',lambda:self.editor.put('background','linear-gradient(150deg, var(--accent) 50%, var(--bg) 50%)'),pady=2,padx=8).pack(side='left',padx=4)

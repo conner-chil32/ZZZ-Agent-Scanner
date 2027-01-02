@@ -7,7 +7,7 @@ from tkinter import messagebox, ttk
 
 from agent_scanner import updates
 from agent_scanner.paths import BROWSER_PROFILE, STARTUP_LOG, USER_DATA
-from agent_scanner.ui import lettering, styles
+from agent_scanner.ui import dialogs, lettering, styles
 from agent_scanner.ui.widgets import btn, label
 
 # On Linux, USER_DATA is ~/AgentScanner, where someone may also have extracted the
@@ -38,11 +38,8 @@ def remove_cache():
     for folder in folders:
         if folder.is_dir() and not any(folder.iterdir()):folder.rmdir()
 
-def show(app):
-    win=tk.Toplevel(app.root)
-    win.title('Sign out and clear data')
-    win.transient(app.root)
-    win.resizable(False,False)
+def contents(win,clear,cancel):
+    """Fill the window. Returns what each option is set to."""
     panel=ttk.Frame(win,padding=20)
     panel.pack(fill='both',expand=True)
     label(panel,'Sign out and clear data','Title.TLabel').pack(anchor='w')
@@ -57,7 +54,20 @@ def show(app):
         ttk.Checkbutton(panel,text=title,variable=var).pack(anchor='w',pady=(8,0))
         label(panel,detail,'Small.TLabel',wraplength=400).pack(anchor='w',padx=(24,0))
         options.append(var)
-    login,account,settings=options
+    actions=ttk.Frame(panel)
+    actions.pack(fill='x',pady=(18,0))
+    go=btn(actions,'Clear selected',clear,True)
+    go.pack(side='right')
+    btn(actions,'Cancel',cancel).pack(side='right',padx=8)
+    def check(*args):go.configure(state='normal' if any(v.get() for v in options) else 'disabled')
+    for var in options:var.trace_add('write',check)
+    return options
+
+def show(app):
+    win=tk.Toplevel(app.root)
+    win.title('Sign out and clear data')
+    win.transient(app.root)
+    win.resizable(False,False)
     def clear():
         if app.running:
             messagebox.showinfo('Sign out','Stop the scan first.',parent=win)
@@ -89,13 +99,8 @@ def show(app):
             messagebox.showerror('Some data was not removed','\n'.join(failed)+
                 '\n\nClose any other Agent Scanner or browser window it opened, then try again.',parent=app.root)
         else:messagebox.showinfo('Data cleared','Removed: '+', '.join(done)+'.',parent=app.root)
-    actions=ttk.Frame(panel)
-    actions.pack(fill='x',pady=(18,0))
-    go=btn(actions,'Clear selected',clear,True)
-    go.pack(side='right')
-    btn(actions,'Cancel',win.destroy).pack(side='right',padx=8)
-    def check(*args):go.configure(state='normal' if any(v.get() for v in options) else 'disabled')
-    for var in options:var.trace_add('write',check)
+    login,account,settings=contents(win,clear,win.destroy)
+    dialogs.dress(app,win)
     win.bind('<Escape>',lambda e:win.destroy())
     win.update_idletasks()
     x=app.root.winfo_rootx()+(app.root.winfo_width()-win.winfo_reqwidth())//2

@@ -11,12 +11,13 @@ from agent_scanner.ui.agent_table import Table
 from agent_scanner.ui.formatting import SLOTS, describe, when
 from agent_scanner.ui.painter import MONO, SANS, TABS, blend
 from agent_scanner.ui.scan_bar import BAR, ScanBar
+from agent_scanner.ui.showcase import AROUND, ON_STAGE, Showcase
 
 # How tall a piece is when its row is auto.
 SUMMARY=78
 DECK=128
 
-class Layout(Table,ScanBar):
+class Layout(Showcase,Table,ScanBar):
     def __init__(self,app,canvas=None):
         # The agent under the mouse, shown before it is picked.
         self.peek=None
@@ -347,11 +348,16 @@ class Layout(Table,ScanBar):
         if self.live and scanning in ('map','tape'):(self.map_scan if scanning=='map' else self.tape_scan)(x,y,w,h)
         else:
             places=self.places(x,y,w,h)
-            if 'poster' in places:self.poster(*places['poster'])
+            self.placed=places
+            # Someone on stage stands in front of the list, and the rest beside it.
+            stage='poster' in places and theme.look('.poster').get('--layout') in ON_STAGE
+            if stage:self.behind(places)
+            elif 'poster' in places:self.poster(*places['poster'])
             if self.live and scanning=='preview':self.capture_scan(*self.beside(places))
             else:
                 if 'headline' in places:self.headline(*places['headline'])
                 self.roster(*places['roster'])
+            if stage:self.in_front(places)
         self.scan_bar()
 
     def pattern(self,head):
@@ -385,6 +391,16 @@ class Layout(Table,ScanBar):
         for name,(r,c,deep,wide) in grid.areas.items():
             left,top=round(x+sum(columns[:c])+across*c),round(y+sum(rows[:r])+down*r)
             found[name]=left,top,round(x+sum(columns[:c+wide])+across*(c+wide-1))-left,round(y+sum(rows[:r+deep])+down*(r+deep-1))-top
+        self.sides=None
+        if theme.look('.roster').get('--layout')=='wings' and 'poster' in found:
+            a,b,u,v=found['roster']
+            left,top,wide,tall=found['poster']
+            if top<b+v and top+tall>b:
+                # Half of the list moves to the other side of the portrait.
+                start,end=min(a,left),max(a+u,left+wide)
+                half=int((end-start-wide)/2-across)
+                found['poster']=start+half+across,top,wide,tall
+                self.sides=[(start,half),(end-half,half)]
         return found
 
     def beside(self,places):
@@ -510,6 +526,7 @@ class Layout(Table,ScanBar):
 
     def headline(self,x,y,w,h):
         """How many agents there are, and when they were saved."""
+        if theme.look('.headline').get('--layout')=='name':return self.name_banner(x,y,w,h)
         x,y,w,h=self.part('.headline',x,y,w,h)
         if not self.names:return
         if self.live:count,title,note=self.count,self.step or 'Getting ready',self.found
@@ -532,6 +549,9 @@ class Layout(Table,ScanBar):
             self.table(x,y,w,h)
             return
         x,y,w,h=self.part('.roster',x,y,w,h)
+        if kind in AROUND:
+            getattr(self,kind)(x,y,w,h)
+            return
         if kind=='shelf':x,w=x+4,w-8
         used=self.tools(x,y,w)
         if not self.names:
@@ -761,6 +781,10 @@ class Layout(Table,ScanBar):
         if not self.player.wanted:self.player.stop()
         if not banner:self.player.size=None
         self.player.spokes=[]
+        self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
+        self.shown=next((n for n in (self.peek,self.active,*self.names) if n in self.names),None)
+        # Some styles take their colors from the agent on screen.
+        if theme.follow(self.shown):a.recolor()
         self.start()
         if self.version!=theme.version:
             self.version=theme.version
@@ -773,7 +797,6 @@ class Layout(Table,ScanBar):
             if not a.running:self.active=None
             self.page=self.top=0
             self.only_flagged=False
-        self.names=list(dict.fromkeys([*a.records.states,*a.records.names]))
         self.shown=next((n for n in (self.peek,self.active,*self.names) if n in self.names),None)
         self.read_state()
         self.dashboard()

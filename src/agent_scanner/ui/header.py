@@ -39,9 +39,17 @@ class Header(Painter):
         self.job=None
         if not self.visible or self.c.winfo_width()<100:return
         self.start()
-        kind=theme.look('.top').get('--layout')
-        height=TABS if kind=='tabs' else 72 if kind=='banner' else max(72,self.head_height())
+        height=self.tall()
         if int(self.c['height'])!=height:self.c.configure(height=height)
+        self.links_and_name()
+        self.finish()
+
+    def tall(self):
+        kind=theme.look('.top').get('--layout')
+        return TABS if kind=='tabs' else 72 if kind=='banner' else max(72,self.head_height())
+
+    def links_and_name(self):
+        kind=theme.look('.top').get('--layout')
         if kind=='banner':
             self.part('.top',0,0,self.w,72)
             if not self.sticker or self.version!=theme.version:
@@ -50,4 +58,3 @@ class Header(Painter):
             self.c.create_image(20,3,image=self.sticker,anchor='nw')
             self.nav(34)
         else:self.masthead(self.head_height())
-        self.finish()
