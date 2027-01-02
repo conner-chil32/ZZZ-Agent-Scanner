@@ -160,15 +160,19 @@ def neon(name,font,size,width,inside,color,shine):
 
 # Figures
 
-def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None):
+def figure_size(im,spot,body,room):
+    """How wide and tall a figure is drawn."""
+    tall=body/(1-spot[1])
+    wide=tall*im.width/im.height
+    return (room*2.2,tall*room*2.2/wide) if wide>room*2.2 else (wide,tall)
+
+def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None,side=0):
     """A figure with its head at a place inside a space of this size. body is how tall it is from the head down.
 
     bare is how much of it is still only a shape while an agent is being scanned, from the bottom up. soft fades it out
-    from one height to another."""
+    from one height to another, and side is how far in from the left it takes to show fully."""
     hx,hy=spot
-    tall=body/(1-hy)
-    wide=tall*im.width/im.height
-    if wide>size[0]*2.2:tall,wide=tall*size[0]*2.2/wide,size[0]*2.2
+    wide,tall=figure_size(im,spot,body,size[0])
     shown=im.resize((max(1,round(wide)),max(1,round(tall))),LANCZOS)
     out=Image.new('RGBA',size)
     at=round(head[0]-hx*wide),round(head[1]-hy*tall)
@@ -189,6 +193,10 @@ def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None):
     if soft:
         y=np.clip((soft[1]-np.arange(size[1]))/max(1,soft[1]-soft[0]),0,1)*255
         fade=Image.fromarray(np.repeat(y.astype(np.uint8)[:,None],size[0],1))
+        out.putalpha(ImageChops.multiply(out.getchannel('A'),fade))
+    if side>=1:
+        x=np.clip(np.arange(size[0])/side,0,1)*255
+        fade=Image.fromarray(np.repeat(x.astype(np.uint8)[None],size[1],0))
         out.putalpha(ImageChops.multiply(out.getchannel('A'),fade))
     return out
 

@@ -443,15 +443,42 @@ class Showcase:
                 self.box(a+pw/2+i*9,b+ph*.5+pitch*.3*t*(2-t),4,2,'#ffffff')
         font=lettering.face_of(theme.look('.agent .name'))
         paper,peg,dark=theme.token('--photo'),theme.token('--depth'),theme.token('--agent-dark')
+        self.pegged=[]
         for i,n in enumerate(shown):
             a,b=spot_of(i)
             photo=self.a.records.assets.source(n)
             gone=n==star and hung
             args=pw,ph,portraits.center(photo) if photo else (.5,.5),ck.display(n),font,paper,peg,round(steady(n,-7,7),1),self.waiting(n),dark if gone else None
-            self.piece(('photo',id(photo),args),lambda p=photo,z=args:scenery.polaroid(p,*z)[0],a-16,b-16)
+            def show(n=n,a=a,b=b,p=photo,z=args):
+                self.piece(('photo',id(p),z),lambda:scenery.polaroid(p,*z)[0],a-16,b-16)
+                self.flag_mark(n,a+6,b+ph-6,pw-12)
+            show()
+            if not gone:self.pegged.append((a,b,pw,ph,show))
             self.mark('.agent',a,b,pw,ph)
-            self.flag_mark(n,a+6,b+ph-6,pw-12)
             self.target(n,a,b,pw,ph)
+
+    # How much of a photo an agent may cover before it goes in front of them.
+    COVER=.2
+
+    def lift(self,name,x,y,body,wide,end):
+        """Put photos that an agent would hide in front of them. x and y are where their head is, and end is where they fade out."""
+        found=self.whole(name)
+        if not found:return
+        im,spot=found
+        w,h=scenery.figure_size(im,spot,body,wide)
+        left,top=x-spot[0]*w,y-spot[1]*h
+        # A small outline is enough.
+        q=6
+        key=id(im),round(w),round(h)
+        if getattr(self,'outline',(None,))[0]!=key:self.outline=key,im.getchannel('A').resize((max(1,round(w/q)),max(1,round(h/q))),Image.Resampling.BOX).point(lambda v:255*(v>110)) if 'A' in im.getbands() else None
+        shape=self.outline[1]
+        if shape is None:return
+        for a,b,u,v,show in self.pegged:
+            box=[round(c/q) for c in (a-left,b-top,a+u-left,min(b+v,end)-top)]
+            if box[3]<=box[1]:continue
+            seen=shape.crop(box)
+            hidden=seen.histogram()[255]*q*q/(u*v)
+            if hidden>self.COVER:show()
 
     def any_filters(self):
         return self.only_flagged or any(map(self.flag,self.names)) or self.a.mode.get()==2 and bool(self.a.checks) and not self.a.running
@@ -465,7 +492,8 @@ class Showcase:
         spill=min(x,int(190*k))
         rows=[('Level',str(self.record_of(n).get('level') or '–')),*self.saved_parts(n)]
         foot=27*len(rows)+46
-        self.figure_piece(n,x-spill,y,w+spill,h,800*k,(spill+w*.44,84*k),over=y,rim=theme.token('--lit'),drop=(-14,10),soft=(h-foot-90*k,h-foot+26))
+        self.figure_piece(n,x-spill,y,w+spill,h,800*k,(spill+w*.44,84*k),over=y,rim=theme.token('--lit'),drop=(-14,10),soft=(h-foot-90*k,h-foot+26),side=round(90*k))
+        self.lift(n,x+w*.44,y+84*k,800*k,w+spill,y+h-foot)
         u=min(300,w-24)
         self.table_of(rows,x+4,y+h-foot,u)
         self.open_button(x+4,y+h-38,u,30)
