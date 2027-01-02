@@ -369,6 +369,7 @@ class Showcase:
 
     def mural(self,places):
         """Faint Mindscape art behind the photos."""
+        self.late_name=None
         n=self.star()
         art=portraits.mindscape(n) if n and self.a.artwork else None
         if art is None:return
@@ -392,7 +393,13 @@ class Showcase:
         if not n:return
         look=theme.look('.headline h3')
         size=min(look.font_size or 136,h*.86)
-        self.big_name(n,x+28,y+h*.8,w*.92,size,-3,'.headline h3')
+        lines,fit=scenery.lines_of(self.case(look,ck.display(n)).upper(),lettering.face_of(look),round(size),round(w*.92))
+        # A second line would reach the photos, so both move up.
+        up=(len(lines)-1)*fit*.6
+        def draw():self.big_name(n,x+28,y+h*.8-up,w*.92,size,-3,'.headline h3')
+        # It goes over the agent's art, so it waits for that.
+        if theme.look('.poster').get('--layout')=='hung' and 'poster' in self.placed:self.late_name=draw
+        else:draw()
 
     def photos(self,x,y,w,h):
         """Photos pegged to threads that sag toward whoever is on stage."""
@@ -493,6 +500,7 @@ class Showcase:
         rows=[('Level',str(self.record_of(n).get('level') or '–')),*self.saved_parts(n)]
         foot=27*len(rows)+46
         self.figure_piece(n,x-spill,y,w+spill,h,800*k,(spill+w*.44,84*k),over=y,rim=theme.token('--lit'),drop=(-14,10),soft=(h-foot-90*k,h-foot+26),side=round(90*k))
+        if self.late_name:self.late_name()
         self.lift(n,x+w*.44,y+84*k,800*k,w+spill,y+h-foot)
         u=min(300,w-24)
         self.table_of(rows,x+4,y+h-foot,u)
