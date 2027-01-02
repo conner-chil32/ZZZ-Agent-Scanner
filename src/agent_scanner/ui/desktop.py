@@ -643,7 +643,7 @@ class App:
                     self.can_pause=True
                     self.status.set('Scanning…')
                 elif typ=='voice':
-                    if not self.gate.request.is_set():self.status.set('Kafka has something to say…' if a[0] else 'Scanning…')
+                    if not self.gate.request.is_set():self.status.set('Kafka speaks…' if a[0] else 'Scanning…')
                 elif typ=='meter':self.meter=a[0]
                 elif typ=='start_clock':
                     self.clock=ScanTime(*a)
