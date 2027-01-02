@@ -210,6 +210,10 @@ def standing(image):
     """Whether a picture is a figure on nothing, and not one with a background."""
     return image.getchannel('A').resize((16,16)).getextrema()[0]<=200
 
+# Art this much wider than it is tall has wings. Fitting those in would leave the agent tiny.
+WINGS=1.2
+def winged(image):return image.width>image.height*WINGS
+
 def _spot(image):
     small=image.getchannel('A').resize((96,max(12,round(96*image.height/image.width))))
     wide,tall=small.size
@@ -225,7 +229,9 @@ def spot(store,name,image):
     """The middle of an agent's head, as shares of a picture's width and height."""
     if not standing(image):return .5,.3
     key=ck.key(name)
-    # Known for the app's own portraits, and worked out for skins and anyone's own pictures.
-    if key in agent_catalog.HEADS and not store.art(name) and slug(key) not in store.figures:return agent_catalog.HEADS[key]
+    # Known for the app's own portraits and a few skins, and worked out for the rest and anyone's own pictures.
+    look=store.look(name)
+    if look:key+='/'+look
+    if key in agent_catalog.HEADS and (look or slug(key) not in store.figures):return agent_catalog.HEADS[key]
     if 'head' not in image.info:image.info['head']=_spot(image)
     return image.info['head']

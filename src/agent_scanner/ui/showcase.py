@@ -57,6 +57,8 @@ class Showcase:
         found=self.whole(name)
         if not found or min(w,h)<20:return
         im,spot=found
+        # Wings may not fit, and should not end in a straight line.
+        if 'side' not in more and portraits.winged(im):more.update(side=round(w*.1),far=round(w*.1))
         over=int(max(0,min(over,y)))
         more.update(bare=round(bare*h/(h+over),3),soft=soft and tuple(v+over for v in soft))
         head=head[0],head[1]+over
@@ -472,8 +474,7 @@ class Showcase:
         found=self.whole(name)
         if not found:return
         im,spot=found
-        w,h=scenery.figure_size(im,spot,body,wide)
-        left,top=x-spot[0]*w,y-spot[1]*h
+        left,top,w,h=scenery.figure_place(im,spot,body,wide,(x,y))
         # A small outline is enough.
         q=6
         key=id(im),round(w),round(h)

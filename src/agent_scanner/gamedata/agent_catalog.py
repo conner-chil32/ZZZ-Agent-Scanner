@@ -38,7 +38,7 @@ SCENE['ellen']='ellen'
 # For agents added since.
 ANYWHERE='new-eridu'
 
-# The middle of each head, as shares of the portrait's width and height.
+# The middle of each head, as shares of the portrait's width and height. Skins are only here if it can't be worked out.
 HEADS={
     'alice':(0.439,0.069),'anby':(0.689,0.077),'anton':(0.494,0.079),'aria':(0.627,0.106),'astra_yao':(0.476,0.114),'banyue':(0.43,0.16),
     'ben_bigger':(0.28,0.2),'billy':(0.506,0.091),'burnice':(0.588,0.135),'caesar':(0.606,0.124),'cissia':(0.614,0.136),'claret':(0.654,0.234),
@@ -46,11 +46,12 @@ HEADS={
     'hugo':(0.618,0.074),'jane_doe':(0.468,0.056),'ju_fufu':(0.275,0.22),'kafka':(0.51,0.144),'koleda':(0.445,0.125),'lighter':(0.55,0.06),
     'lucia':(0.358,0.119),'lucy':(0.574,0.15),'lycaon':(0.522,0.085),'manato':(0.475,0.091),'miyabi':(0.476,0.278),'nangong_yu':(0.717,0.16),
     'nekomata':(0.578,0.132),'nicole':(0.715,0.1),'norma':(0.373,0.2),'orphie_&_magus':(0.424,0.178),'pan_yinhu':(0.478,0.066),'phoenix':(0.354,0.144),
-    'piper':(0.425,0.131),'promeia':(0.508,0.064),'pulchra':(0.482,0.19),'pyrois':(0.601,0.22),'qingyi':(0.55,0.102),'remielle':(0.527,0.2),
+    'piper':(0.425,0.131),'promeia':(0.508,0.064),'pulchra':(0.482,0.19),'pyrois':(0.552,0.13),'qingyi':(0.55,0.102),'remielle':(0.513,0.075),
     'rina':(0.406,0.096),'robin':(0.545,0.115),'roxy':(0.526,0.058),'seed':(0.591,0.07),'seth':(0.547,0.097),'severian':(0.574,0.119),
     'sigrid':(0.36,0.158),'soldier_0_-_anby':(0.49,0.064),'soldier_11':(0.564,0.062),'soukaku':(0.619,0.117),'starlight_-_billy':(0.523,0.128),'sunbringer':(0.351,0.063),
     'sunna':(0.56,0.093),'trigger':(0.461,0.067),'velina':(0.472,0.125),'vivian':(0.62,0.285),'yanagi':(0.331,0.11),'ye_shunguang':(0.487,0.117),
-    'yidhari':(0.37,0.085),'yixuan':(0.566,0.091),'yuzuha':(0.56,0.216),'zhao':(0.344,0.21),'zhu_yuan':(0.446,0.055)}
+    'yidhari':(0.37,0.085),'yixuan':(0.566,0.091),'yuzuha':(0.56,0.216),'zhao':(0.344,0.21),'zhu_yuan':(0.446,0.055),
+    'remielle/Moonlight Whispers':(0.562,0.08),'remielle/Moonlight Whispers (Veil)':(0.562,0.08)}
 
 def faction(name):return FACTION.get(ck.key(name),'')
 def scene(name):return SCENE.get(ck.key(name),ANYWHERE)

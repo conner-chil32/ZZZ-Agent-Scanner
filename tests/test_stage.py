@@ -7,6 +7,7 @@ from unittest import mock
 import numpy as np
 from PIL import Image, ImageDraw
 
+from agent_scanner.gamedata import skin_catalog
 from agent_scanner.ui import portraits, space, styles, theme
 
 def someone(far=0):
@@ -33,7 +34,7 @@ class Standing(unittest.TestCase):
         ImageDraw.Draw(thin).line((100, 0, 100, 299), 'red')
         for im in (thin, Image.new('RGBA', (400, 100), 'red'), Image.new('RGBA', (40, 40), 'red')):
             figure = space.Figure(im)
-            self.assertLessEqual(figure.place.w, space.LARGEST[1] + 1)
+            self.assertLessEqual(figure.place.w, (space.WINGSPAN if figure.wings else space.LARGEST[1]) + 1)
             figure.floor(True)
 
     def test_every_figure_fits(self):
@@ -41,6 +42,28 @@ class Standing(unittest.TestCase):
             place = space.Figure(portraits.load(path, original=True), name).place
             self.assertGreaterEqual(place.y, 40, name)
             self.assertLess(place.y + place.h, space.TALL, name)
+
+class Wings(unittest.TestCase):
+    def test_heads_are_found_between_wings(self):
+        store = portraits.Store()
+        for look in (None, *skin_catalog.INDEX['remielle']):
+            store.set_look('remielle', look)
+            im = store.figure('remielle')
+            x, y = portraits.spot(store, 'remielle', im)
+            # Hair and face, and not what is below them.
+            self.assertLess(y, .1, look)
+            self.assertGreater(im.getpixel((round(x * im.width), round(y * im.height)))[3], 200, look)
+
+    def test_a_head_under_a_tall_crown(self):
+        store = portraits.Store()
+        x, y = portraits.spot(store, 'pyrois', store.figure('pyrois'))
+        self.assertTrue(.5 < x < .6 and .08 < y < .18, (x, y))
+
+    def test_wings_do_not_make_someone_tiny(self):
+        figure = space.Figure(portraits.Store().figure('remielle'), 'remielle')
+        self.assertTrue(figure.wings)
+        self.assertGreater(figure.tall, 450)
+        self.assertFalse(space.Figure(someone()).wings)
 
 class Shadows(unittest.TestCase):
     def setUp(self):

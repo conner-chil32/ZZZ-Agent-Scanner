@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 from agent_scanner.paths import ASSETS
+from agent_scanner.ui import portraits
 
 FOLDER=ASSETS/'scenes'
 # Everything is drawn at twice its size, then reduced.
@@ -160,22 +161,27 @@ def neon(name,font,size,width,inside,color,shine):
 
 # Figures
 
-def figure_size(im,spot,body,room):
-    """How wide and tall a figure is drawn."""
+# The size of a figure with wings, next to others.
+WINGED=.78
+
+def figure_place(im,spot,body,room,head):
+    """Where a figure is drawn, as (left, top, width, height). One with wings is smaller, and a little lower to stay near the floor."""
+    x,y=head
+    if portraits.winged(im):y,body=y+body*(1-WINGED)*.5,body*WINGED
     tall=body/(1-spot[1])
     wide=tall*im.width/im.height
-    return (room*2.2,tall*room*2.2/wide) if wide>room*2.2 else (wide,tall)
+    if wide>room*2.2:wide,tall=room*2.2,tall*room*2.2/wide
+    return x-spot[0]*wide,y-spot[1]*tall,wide,tall
 
-def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None,side=0):
+def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None,side=0,far=0):
     """A figure with its head at a place inside a space of this size. body is how tall it is from the head down.
 
     bare is how much of it is still only a shape while an agent is being scanned, from the bottom up. soft fades it out
-    from one height to another, and side is how far in from the left it takes to show fully."""
-    hx,hy=spot
-    wide,tall=figure_size(im,spot,body,size[0])
+    from one height to another, and side is how far in from the left it takes to show fully. far is the same from the right."""
+    left,top,wide,tall=figure_place(im,spot,body,size[0],head)
     shown=im.resize((max(1,round(wide)),max(1,round(tall))),LANCZOS)
     out=Image.new('RGBA',size)
-    at=round(head[0]-hx*wide),round(head[1]-hy*tall)
+    at=round(left),round(top)
     out.paste(shown,at,shown)
     if bare>0:
         line=round(size[1]*(1-bare))
@@ -194,8 +200,9 @@ def figure(im,spot,body,size,head,bare=0,rim='#ffffff',drop=(-14,11),soft=None,s
         y=np.clip((soft[1]-np.arange(size[1]))/max(1,soft[1]-soft[0]),0,1)*255
         fade=Image.fromarray(np.repeat(y.astype(np.uint8)[:,None],size[0],1))
         out.putalpha(ImageChops.multiply(out.getchannel('A'),fade))
-    if side>=1:
-        x=np.clip(np.arange(size[0])/side,0,1)*255
+    if side>=1 or far>=1:
+        x=np.arange(size[0])
+        x=np.clip(np.minimum(x/max(1,side),x[::-1]/max(1,far)),0,1)*255
         fade=Image.fromarray(np.repeat(x.astype(np.uint8)[None],size[1],0))
         out.putalpha(ImageChops.multiply(out.getchannel('A'),fade))
     return out

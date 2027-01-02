@@ -12,6 +12,7 @@ from PIL import Image, ImageFilter
 from scipy.ndimage import gaussian_filter, maximum_filter, minimum_filter
 
 from agent_scanner.paths import USER_DATA
+from agent_scanner.ui import portraits
 
 CACHE=USER_DATA/'Stage'
 # Goes up when shadows are drawn differently, so old ones are not used.
@@ -27,6 +28,8 @@ TOP=HORIZON-46
 PLANET=1720,930
 # The tallest and widest a figure can be.
 LARGEST=640,620
+# The widest one with wings can be, which go past what is beside it.
+WINGSPAN=780
 # The colors that a sky is made of.
 COLORS=('--sky','--dusk','--nebula','--haze','--planet','--ground','--shade','--rim')
 
@@ -250,7 +253,8 @@ class Figure:
         tall=max(1,bottom-top)
         found=feet(mask,tall)
         if key in ONE_FOOT:found=found[:1]
-        scale=min(LARGEST[0]/tall,LARGEST[1]/im.width)
+        self.wings=portraits.winged(im)
+        scale=min(LARGEST[0]/tall,(WINGSPAN if self.wings else LARGEST[1])/im.width)
         apart=(found[0][1]-found[-1][1])*scale
         # Two feet go on both sides of the middle of the rings.
         base=min(726,FLOOR+apart/2)
@@ -360,7 +364,7 @@ def figure_of(im,key=''):
 def name_of(figure,dark):
     """The same for the same picture, whatever file it came from."""
     im=figure.im
-    return hashlib.sha256(f'{VERSION} {im.size} {len(figure.feet)} {bool(dark)}'.encode()+im.resize((64,96),Image.Resampling.BOX).tobytes()).hexdigest()
+    return hashlib.sha256(f'{VERSION} {im.size} {len(figure.feet)} {bool(dark)}{WINGSPAN if figure.wings else ""}'.encode()+im.resize((64,96),Image.Resampling.BOX).tobytes()).hexdigest()
 
 def saved(name):
     """A Floor from disk, or None."""

@@ -158,6 +158,8 @@ class Card(Press):
         x,y,s=self.floor
         cx,k=x*self.z,s*self.z
         figure,floor=standing(build)
+        # Wings go behind what is beside them.
+        if figure and figure.wings:limit=min(700,limit*1.45)
         small=min(1,limit/(figure.place.w*s)) if figure else 1
         glow=space.light(round(540*k),round(660*k),rgba(self.rim) if theme.mode else (255,255,255),.26 if theme.mode else .7)
         self.im.paste(glow,(round(cx-glow.width/2),round((y-314*s)*self.z-glow.height/2)),glow)
