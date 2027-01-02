@@ -120,20 +120,28 @@ class ScanGate:
         with self.lock:
             return (self.since if self.since is not None else time.monotonic()) - self.excluded
 
-    def checkpoint(self, stop, events):
+    @contextmanager
+    def waiting(self):
+        """Time spent in here does not count as scanning."""
         import time
-        if not self.request.is_set() or stop.is_set():
-            return
-        self.release.clear()
         with self.lock:
             self.since = time.monotonic()
-        events.put(('paused',))
         try:
-            while not stop.is_set() and not self.release.wait(.1):
-                pass
+            yield
         finally:
             with self.lock:
                 self.excluded += time.monotonic() - self.since
                 self.since = None
+
+    def checkpoint(self, stop, events):
+        if not self.request.is_set() or stop.is_set():
+            return
+        self.release.clear()
+        try:
+            with self.waiting():
+                events.put(('paused',))
+                while not stop.is_set() and not self.release.wait(.1):
+                    pass
+        finally:
             self.request.clear()
             events.put(('resumed',))

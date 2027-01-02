@@ -13,7 +13,7 @@ from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, 
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, styles, theme, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, styles, theme, voice_lines, windowbar
 from agent_scanner.ui.activity_view import ActivityView
 from agent_scanner.ui.import_view import ImportView
 from agent_scanner.ui.header import Header
@@ -63,6 +63,9 @@ class App:
         self.custom=self.prefs.get('style') or ''
         if self.custom not in styles.library:self.custom=''
         self.artwork=self.prefs.get('artwork',True)
+        # Whether Kafka may speak, and the line to play at the next safe moment.
+        self.voices=bool(self.prefs.get('voices',True))
+        self.voice=None
         self.windowbar=windowbar.WindowBar(self)
         self.records=Records()
         folder=Path(self.prefs.get('portrait_folder') or portraits.DEFAULT)
@@ -166,7 +169,7 @@ class App:
             USER_DATA.mkdir(parents=True,exist_ok=True)
             threads=self.threads.get()
             w.atomic(preferences.PATH,dict(width=self.root.winfo_width(),height=self.root.winfo_height(),
-                design=self.design,style=self.custom,artwork=self.artwork,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
+                design=self.design,style=self.custom,artwork=self.artwork,voices=self.voices,mode=self.mode.get(),dark=self.dark.get(),background=self.hidden.get(),
                 threads=int(threads) if threads in map(str,range(1,17)) else s.WORKERS,
                 portrait_folder=str(self.records.assets.folder) if self.records.assets.folder!=portraits.DEFAULT else "",json=self.json_path,
                 looks=self.records.assets.looks,
@@ -401,7 +404,9 @@ class App:
         self.last_frame=None
         self.capture_title='Latest capture'
         session.captures.preview=lambda title,im:events.put(('frame',title,im))
+        self.voice=None
         def update_dashboard(kind,*args):
+            if kind=='state' and self.voices:self.voice=voice_lines.pick(self.design,*args)
             if kind=='identified':
                 name,agent,position=args
                 im=portraits.portrait(agent,position)
@@ -485,6 +490,14 @@ class App:
                 self.check_stop()
                 return value
             except Empty:pass
+    def checkpoint(self):
+        """Called by the scan when an agent is saved and nothing is being read."""
+        line,self.voice=self.voice,None
+        if line and not self.stop.is_set() and voice_lines.in_front(self.root):
+            self.events.put(('voice',True))
+            with self.gate.waiting():voice_lines.play(line,self.stop)
+            self.events.put(('voice',False))
+        self.gate.checkpoint(self.stop,self.events)
     def work(self,m,selected,limit):
         def log(*args):self.events.put(('log',' '.join(map(str,args))))
         def notify(*a):self.events.put(('progress',self.gate.clock(),*a))
@@ -514,7 +527,7 @@ class App:
                             s.OCR_POOL=pool
                             meter.ocr_config=dict(threads=count,persistent_started=pool.started)
                             try:
-                                w.run(page,self.session,m,selected,limit,notify,self.stop,lambda:self.gate.checkpoint(self.stop,self.events))
+                                w.run(page,self.session,m,selected,limit,notify,self.stop,self.checkpoint)
                             finally:
                                 meter.ocr_config['persistent_remaining']=len(pool.live)
                                 s.OCR_POOL=None
@@ -579,7 +592,7 @@ class App:
                 if self.closing or time.perf_counter()>=deadline:break
                 typ,*a=self.events.get_nowait()
                 self.layout.refresh()
-                if self.stop.is_set() and typ in ('ask','error','progress','paused','resumed'):continue
+                if self.stop.is_set() and typ in ('ask','error','progress','paused','resumed','voice'):continue
                 if typ=='log':self.line(a[0])
                 elif typ=='frame':
                     self.last_frame=a[1]
@@ -629,6 +642,8 @@ class App:
                 elif typ=='resumed':
                     self.can_pause=True
                     self.status.set('Scanning…')
+                elif typ=='voice':
+                    if not self.gate.request.is_set():self.status.set('Kafka has something to say…' if a[0] else 'Scanning…')
                 elif typ=='meter':self.meter=a[0]
                 elif typ=='start_clock':
                     self.clock=ScanTime(*a)

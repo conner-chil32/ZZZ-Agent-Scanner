@@ -92,6 +92,7 @@ def stage_files():
                 target=dest/f.relative_to(SRC/name)
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(f,target)
+    shutil.copytree(SRC/'audio',internal/'audio',dirs_exist_ok=True,ignore=lambda folder,names:[n for n in names if (Path(folder)/n).is_file() and not n.endswith('.wav')])
     (internal/'styles').mkdir(exist_ok=True)
     for f in (SRC/'styles').glob('*.css'):shutil.copy2(f,internal/'styles')
     for name in ['disc_drive_lookup.json','skin_lookup.json','icon.png','hanger.png','lock.png','str.png','soldier.jpg']:

@@ -8,7 +8,7 @@ from PIL import ImageTk
 from agent_scanner import VERSION
 from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
-from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, style_editor, theme
+from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, style_editor, theme, voice_lines
 from agent_scanner.ui.formatting import when
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
@@ -32,6 +32,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.design=tk.StringVar()
         self.dark=tk.BooleanVar()
         self.art=tk.BooleanVar()
+        self.voices=tk.BooleanVar()
         self.hidden=tk.BooleanVar()
         self.folder=tk.StringVar()
         self.output=tk.StringVar()
@@ -292,6 +293,8 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
     def look(self,parent):
         self.toggle(parent,'dark','Dark mode',self.dark,self.apply)
         self.toggle(parent,'art','Dashboard artwork',self.art,self.apply)
+        if self.app.design==voice_lines.STYLE:
+            self.toggle(parent,'voices','Kafka voice lines',self.voices,self.apply_voices,'If this app is in front when Kafka has been scanned, there is a 1 in 4 chance to hear one. The scan waits until it ends.')
 
     def scanner(self,parent):
         self.scanner_controls.append(self.toggle(parent,'hidden','Background browser',self.hidden,self.apply_scanner,
@@ -413,6 +416,7 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.design.set(app.style_key)
         self.dark.set(app.dark.get())
         self.art.set(app.artwork)
+        self.voices.set(app.voices)
         self.folder.set(str(app.records.assets.folder))
         self.output.set(app.output)
         self.hidden.set(app.hidden.get())
@@ -489,6 +493,10 @@ class SettingsView(OliveSettings,WantedSettings,Page,controls.Kit):
         self.folder.set(str(app.records.assets.folder))
         self.paths()
         app.save_settings()
+
+    def apply_voices(self):
+        self.app.voices=self.voices.get()
+        self.app.save_settings()
 
     def apply_scanner(self,*args):
         if self.syncing or self.app.running:return

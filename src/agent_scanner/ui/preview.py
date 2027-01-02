@@ -55,7 +55,7 @@ class Sample:
         self.dark=Value(True)
         self.design=theme.DEFAULT
         self.root=SimpleNamespace(winfo_width=lambda:WIDTH,winfo_height=lambda:HEIGHT+BAR,winfo_rootx=lambda:0,winfo_rooty=lambda:0,focus_get=nothing)
-        self.artwork=True
+        self.artwork=self.voices=True
         live=self.running=self.can_pause=state=='scanning'
         self.paused=self.signing_in=self.closing=False
         self.editor=self.page=None
