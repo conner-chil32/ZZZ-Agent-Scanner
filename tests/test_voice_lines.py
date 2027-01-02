@@ -2,7 +2,7 @@
 import random
 import time
 import unittest
-import wave
+from pathlib import Path
 from queue import Queue
 from threading import Event, Timer
 from unittest import mock
@@ -39,26 +39,34 @@ class VoiceLines(unittest.TestCase):
             for owner[:], front in (([v.os.getpid()], True), ([v.os.getpid() + 1], False)):
                 self.assertIs(v.in_front(None), front)
 
-    def test_waits_for_the_line_but_not_after_a_stop(self):
-        shortest = min(LINES, key=lambda path: path.stat().st_size)
-        with wave.open(str(shortest)) as f:
-            length = f.getnframes() / f.getframerate()
-        for delay in (None, .2):
-            stop, quiet = Event(), mock.Mock()
-            if delay:
-                Timer(delay, stop.set).start()
-            begun = time.monotonic()
-            with mock.patch.object(v, 'start', return_value=quiet):
-                v.play(shortest, stop)
-            took = time.monotonic() - begun
-            quiet.assert_called_once()
-            self.assertTrue(took < 1 if delay else length <= took < length + 1, took)
+    def test_line_follows_its_build_up(self):
+        for path in LINES:
+            line, rate = v.read(path)
+            voice = v.Voice(path)
+            try:
+                sound, same = v.read(voice.path)
+            finally:
+                voice.remove()
+            self.assertEqual((same, len(sound)), (rate, round(v.LEAD * rate) + len(line)))
+            self.assertAlmostEqual(voice.length, v.LEAD + len(line) / rate)
+            # Something is heard before the voice, and it is never louder than the voice.
+            before = abs(sound[:round(v.LEAD * rate)]).max()
+            self.assertTrue(.1 < before < abs(line).max())
+            # It grows toward the first word.
+            self.assertLess(voice.loud(.2), voice.loud(v.LEAD - .1))
+            self.assertGreater(voice.loud(v.LEAD - .1), .2)
+            self.assertEqual((voice.loud(-1), voice.loud(voice.length + 1)), (0, 0))
+            self.assertFalse(Path(voice.path).exists())
 
-    def test_goes_on_when_sound_fails(self):
+    def test_scan_waits_for_the_line_but_not_after_a_stop(self):
+        for which in (0, 1):
+            events = Event(), Event()
+            Timer(.2, events[which].set).start()
+            begun = time.monotonic()
+            v.hold(*events)
+            self.assertTrue(.15 < time.monotonic() - begun < 1)
         begun = time.monotonic()
-        with mock.patch.object(v, 'start', side_effect=RuntimeError):
-            v.play(LINES[0], Event())
-        v.play(ASSETS / 'missing.wav', Event())
+        v.hold(Event(), Event(), .1)
         self.assertLess(time.monotonic() - begun, 1)
 
     def test_the_wait_is_not_scan_time(self):

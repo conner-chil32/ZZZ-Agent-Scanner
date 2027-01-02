@@ -2,7 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.paths import ASSETS
@@ -12,10 +12,23 @@ from agent_scanner.ui.formatting import SLOTS, describe, when
 from agent_scanner.ui.painter import MONO, SANS, TABS, blend
 from agent_scanner.ui.scan_bar import BAR, ScanBar
 from agent_scanner.ui.showcase import AROUND, ON_STAGE, Showcase
+from agent_scanner.ui.steady import steady
 
 # How tall a piece is when its row is auto.
 SUMMARY=78
 DECK=128
+
+def check_mark(color,size=23):
+    """A smooth check mark in the middle of a box. A canvas would draw it with rough edges."""
+    z=8
+    im=Image.new('L',(size*z,size*z))
+    pen=ImageDraw.Draw(im)
+    points=[(size/2*z+x*z,size/2*z+y*z) for x,y in ((-5.4,.4),(-1.8,4),(5.4,-4))]
+    pen.line(points,255,round(2.6*z),joint='curve')
+    for x,y in points:pen.ellipse((x-1.3*z,y-1.3*z,x+1.3*z,y+1.3*z),255)
+    mark=Image.new('RGBA',(size,size),color)
+    mark.putalpha(im.resize((size,size),Image.Resampling.LANCZOS))
+    return mark
 
 class Layout(Showcase,Table,ScanBar):
     def __init__(self,app,canvas=None):
@@ -31,6 +44,8 @@ class Layout(Showcase,Table,ScanBar):
         self.keys=[]
         self.dated=(None,None,'')
         self.sticker=None
+        # The check mark in chosen boxes, and its color.
+        self.mark_photo=None,None
         # The colors the sticker and reels were drawn in.
         self.version=0
         self.pages=1
@@ -137,11 +152,12 @@ class Layout(Showcase,Table,ScanBar):
 
     def show(self):
         a=self.a
-        if a.page:a.page.close(False)
-        a.header.hide()
-        self.visible=True
-        self.c.pack(fill='both',expand=True)
-        self.refresh()
+        with steady(a):
+            if a.page:a.page.close(False)
+            a.header.hide()
+            self.visible=True
+            self.c.pack(fill='both',expand=True)
+            self.refresh()
 
     def hide(self):
         if getattr(self,"build",None):self.build.close()
@@ -173,7 +189,10 @@ class Layout(Showcase,Table,ScanBar):
     def checkbox(self,n,x,y):
         on=self.a.checks[n].get()
         self.box(x,y,22,22,self.accent if on else self.bg,self.accent if on else self.fg)
-        if on:self.c.create_line(x+5,y+11,x+9,y+16,x+17,y+6,fill=self.bg,width=3)
+        if not on:return
+        key=str(self.bg)
+        if self.mark_photo[0]!=key:self.mark_photo=key,self.photo(check_mark(key))
+        self.c.create_image(x,y,image=self.mark_photo[1],anchor='nw')
 
     def match(self):
         """Find the agents to list. Returns the search text and every flagged agent."""

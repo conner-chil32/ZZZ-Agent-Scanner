@@ -1,6 +1,8 @@
 """A view that takes the place of the dashboard until it is closed."""
 from tkinter import ttk
 
+from agent_scanner.ui.steady import steady
+
 class Page:
     title=''
     # Its link in the header.
@@ -36,6 +38,7 @@ class Page:
         """Leave the page. Without restore, the caller shows something else."""
         app=self.app
         app.root.unbind('<Escape>',self.escape)
-        app.page=None
-        self.win.destroy()
-        if restore:app.layout.show()
+        with steady(app):
+            app.page=None
+            self.win.destroy()
+            if restore:app.layout.show()

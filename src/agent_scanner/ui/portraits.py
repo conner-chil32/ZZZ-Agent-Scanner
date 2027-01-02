@@ -44,11 +44,14 @@ FOCUS={name:ratio for ratio,names in (
 FOCUS.update({'ben_bigger':.32,'banyue':.35,'trigger':.32,'sigrid':.36,'lighter':.32,'promeia':.53,'lucy':.33,'pulchra':.34,'zhao':.64})
 ICON_CENTER={path:FOCUS.get(k,.405) for k in ck.KNOWN if (path:=ICONS.get(slug(k)))}
 
-def load(path, *, original=False):
+# How large pictures are kept. Figures may fill the whole window.
+SMALL,LARGE=800,1600
+
+def load(path, *, original=False, limit=SMALL):
     try:
         with Image.open(path) as im:
             if im.width*im.height>40000000:return
-            if not original:im.thumbnail((800,800),Image.Resampling.LANCZOS)
+            if not original:im.thumbnail((limit,limit),Image.Resampling.LANCZOS)
             im=ImageOps.exif_transpose(im).convert('RGBA')
             if not im.getbbox():return None
             im=im.crop(im.getbbox())
@@ -141,7 +144,7 @@ class Store:
         if not look:return None
         if key not in self.arts:
             path=own_path(name) if look==OWN else skin_catalog.INDEX.get(key,{}).get(look)
-            figure=load(path) if path else None
+            figure=load(path,limit=LARGE) if path else None
             face=load(skin_catalog.icon(path)) if figure is not None and look!=OWN else None
             if face is not None:face.info['agent_focus']=.45
             self.arts[key]=(figure,face or head(figure)) if figure is not None else None
@@ -170,7 +173,7 @@ class Store:
         key=slug(ck.key(name))
         for path in (self.figures.get(key),FIGURES.get(key)):
             if path:
-                im=load(path)
+                im=load(path,limit=LARGE)
                 if im is not None:return im
 
     def usual_source(self,name,scan=None):

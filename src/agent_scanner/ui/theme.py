@@ -160,20 +160,17 @@ def wall(size,back):
 @lru_cache(8)
 def _wall(number,size,back):
     window=look('.window')
-    page=Image.new('RGBA',size,back)
-    if window.get('--pattern')=='scene':page=scenery.scene(place,size).convert('RGBA')
     small=size
     # Large cards are drawn at three times their size. The picture does not need that.
     while small[0]*small[1]>4_000_000:small=small[0]//2,small[1]//2
-    art=boxes.layers(window,*small,style.picture)
-    if small!=size:art=art.resize(size,Image.Resampling.BILINEAR)
-    page=Image.alpha_composite(page,art).convert('RGB')
+    page=scenery.scene(place,small).convert('RGBA') if window.get('--pattern')=='scene' else Image.new('RGBA',small,back)
+    page=Image.alpha_composite(page,boxes.layers(window,*small,style.picture)).convert('RGB')
     strength=window.get('--picture-strength',1)
-    if strength<1:page=Image.blend(Image.new('RGB',size,back),page,strength)
+    if strength<1:page=Image.blend(Image.new('RGB',small,back),page,strength)
     if window.get('--pattern')=='threads':
         lines=scenery.loose_threads(small,token('--accent'))
-        page.paste(lines if small==size else lines.resize(size,Image.Resampling.BILINEAR),(0,0),lines if small==size else lines.resize(size,Image.Resampling.BILINEAR))
-    return page
+        page.paste(lines,(0,0),lines)
+    return page if small==size else page.resize(size,Image.Resampling.BILINEAR)
 
 def apply(app):
     from agent_scanner.ui import lettering

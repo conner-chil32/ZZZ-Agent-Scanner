@@ -1,5 +1,6 @@
 """Draws the background, border and round corners of a part as a picture, for whatever a canvas cannot do itself."""
 import math
+from functools import lru_cache
 
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw
@@ -8,22 +9,12 @@ from agent_scanner.ui import css
 
 SS=3
 
+@lru_cache(12)
 def ramp(gradient,w,h):
     """A gradient as an RGBA picture."""
-    # Drawn larger and reduced, so hard edges come out smooth.
-    k=2 if w*h<1_500_000 else 1
-    w2,h2=w*k,h*k
-    y,x=np.mgrid[0:h2,0:w2].astype(np.float32)
-    x=(x+.5)/k-w/2
-    y=(y+.5)/k-h/2
-    if gradient.kind=='linear':
-        a=math.radians(gradient.angle)
-        span=abs(w*math.sin(a))+abs(h*math.cos(a)) or 1
-        at=(x*math.sin(a)-y*math.cos(a))/span+.5
-    else:
-        # Reaches the corners, as CSS gradients do.
-        span=math.hypot(w/2,h/2) or 1
-        at=np.sqrt((x*math.sqrt(2)/max(1,w))**2+(y*math.sqrt(2)/max(1,h))**2)
+    a=math.radians(gradient.angle) if gradient.kind=='linear' else 0
+    # Radial ones reach the corners, as CSS gradients do.
+    span=(abs(w*math.sin(a))+abs(h*math.cos(a)) if gradient.kind=='linear' else math.hypot(w/2,h/2)) or 1
     places=[None if s is None else s[1] if s[0]=='%' else s[1]/span for _,s in gradient.stops]
     if places[0] is None:places[0]=0
     if places[-1] is None:places[-1]=1
@@ -35,6 +26,16 @@ def ramp(gradient,w,h):
             for n in range(i,j):places[n]=places[i-1]+(places[j]-places[i-1])*(n-i+1)/(j-i+1)
         i+=1
     for i in range(1,len(places)):places[i]=max(places[i],places[i-1])
+    # Hard edges are drawn larger and reduced, so they come out smooth. Large soft ones do not need that.
+    long=span if gradient.kind=='linear' else min(w,h)/math.sqrt(2)
+    hard=gradient.repeating or any((b-a)*long<8 for a,b in zip(places,places[1:]))
+    k=2 if w*h<1_500_000 and (hard or w*h<100_000) else 1
+    w2,h2=w*k,h*k
+    y,x=np.mgrid[0:h2,0:w2].astype(np.float32)
+    x=(x+.5)/k-w/2
+    y=(y+.5)/k-h/2
+    if gradient.kind=='linear':at=(x*math.sin(a)-y*math.cos(a))/span+.5
+    else:at=np.sqrt((x*math.sqrt(2)/max(1,w))**2+(y*math.sqrt(2)/max(1,h))**2)
     if gradient.repeating and places[-1]>places[0]:at=places[0]+np.mod(at-places[0],places[-1]-places[0])
     # interp() needs places that go up, so equal ones are nudged apart.
     steps=np.array(places,dtype=np.float64)+np.arange(len(places))*1e-7

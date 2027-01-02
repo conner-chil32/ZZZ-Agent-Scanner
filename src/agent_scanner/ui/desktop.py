@@ -13,13 +13,14 @@ from agent_scanner.scanning import agent_workflow as w, import_json, lifecycle, 
 from agent_scanner.scanning.browser_session import open_page
 from agent_scanner.scanning.export_json import pack, unpack
 from agent_scanner.scanning.scan_time import ScanTime
-from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, styles, theme, voice_lines, windowbar
+from agent_scanner.ui import account_dialog, layouts, lettering, portraits, preferences, problem_report, styles, theme, voice_lines, voice_view, windowbar
 from agent_scanner.ui.activity_view import ActivityView
 from agent_scanner.ui.import_view import ImportView
 from agent_scanner.ui.header import Header
 from agent_scanner.ui.records import Records
 from agent_scanner.ui.review_editor import Editor
 from agent_scanner.ui.settings_view import SettingsView
+from agent_scanner.ui.steady import steady
 from agent_scanner.ui.update_dialog import Updates
 from agent_scanner.ui.widgets import open_path, set_icon
 
@@ -115,8 +116,9 @@ class App:
         """Switch to a page. Returns it, or None while Manual review is open."""
         if self.editor:return
         if isinstance(self.page,kind):return self.page
-        if self.page:self.page.close(False)
-        return kind(self)
+        with steady(self):
+            if self.page:self.page.close(False)
+            return kind(self)
 
     @property
     def style_key(self):
@@ -135,11 +137,12 @@ class App:
 
     def restyle(self):
         """Show the current style everywhere, after another was chosen or this one changed."""
-        theme.apply(self)
-        build=getattr(self.layout,'build',None)
-        if build:build.restyle()
-        self.layout.refresh()
-        if self.page:self.page.sync()
+        with steady(self):
+            theme.apply(self)
+            build=getattr(self.layout,'build',None)
+            if build:build.restyle()
+            self.layout.refresh()
+            if self.page:self.page.sync()
 
     def recolor(self):
         """The dashboard shows another agent, in a style that takes its colors from them."""
@@ -490,13 +493,28 @@ class App:
                 self.check_stop()
                 return value
             except Empty:pass
+    def speak(self,line,done):
+        """Show Kafka while a voice line plays. The scan waits for done."""
+        def over():
+            done.set()
+            if self.running and not self.stop.is_set() and not self.gate.request.is_set():self.status.set('Scanning…')
+        def show():
+            if self.stop.is_set():return over()
+            try:voice_view.VoiceView(self,line,over)
+            except Exception as exc:
+                # Nothing here is worth losing a scan for.
+                self.line('Voice line unavailable: '+str(exc))
+                over()
+        self.status.set('Kafka speaks…')
+        # The dashboard first shows that Kafka is done, as the view blurs what is there.
+        self.root.after(200,show)
     def checkpoint(self):
         """Called by the scan when an agent is saved and nothing is being read."""
         line,self.voice=self.voice,None
         if line and not self.stop.is_set() and voice_lines.in_front(self.root):
-            self.events.put(('voice',True))
-            with self.gate.waiting():voice_lines.play(line,self.stop)
-            self.events.put(('voice',False))
+            done=Event()
+            self.events.put(('voice',line,done))
+            with self.gate.waiting():voice_lines.hold(done,self.stop)
         self.gate.checkpoint(self.stop,self.events)
     def work(self,m,selected,limit):
         def log(*args):self.events.put(('log',' '.join(map(str,args))))
@@ -643,7 +661,7 @@ class App:
                     self.can_pause=True
                     self.status.set('Scanning…')
                 elif typ=='voice':
-                    if not self.gate.request.is_set():self.status.set('Kafka speaks…' if a[0] else 'Scanning…')
+                    self.speak(*a)
                 elif typ=='meter':self.meter=a[0]
                 elif typ=='start_clock':
                     self.clock=ScanTime(*a)
