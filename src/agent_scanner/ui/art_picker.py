@@ -169,7 +169,7 @@ class ArtPicker:
             usual=parts.usually('.card',tone['back'],tone['radius'],edge,None,states)
             parts.mark('.card',a,b,wide,tall)
             own=parts.own('.card',BOX,states)
-            look=css.Look({**usual,**parts.look('.card',states)})
+            style=css.Look({**usual,**parts.look('.card',states)})
             tile=Image.new('RGBA',size,tone['back'])
             # The card's own parts are drawn on the tile, and marked where the tile goes.
             inner=Sections('.picker',tile,scale,parts.edges,parts.dark)
@@ -177,7 +177,7 @@ class ArtPicker:
             if own:
                 u,v=at(a,b)
                 tile.paste(im.crop((u,v,u+size[0],v+size[1])))
-                inner.paint(css.Look({k:v for k,v in look.items() if not k.startswith('border-')}),0,0,wide,tall)
+                inner.paint(css.Look({k:v for k,v in style.items() if not k.startswith('border-')}),0,0,wide,tall)
             room=(size[0],size[1]-round(FOOT*scale))
             pen=theme.Ink(tile)
             if image is not None:
@@ -210,8 +210,8 @@ class ArtPicker:
                     inner.wrote('.card .name',place[0]/scale,place[1]/scale,line,letter,'lm')
             say(inner,pen,'.card .note',(9*scale,size[1]-13*scale),'Showing' if picked else WORDS[state],12,tone['edge'] if picked else tone['muted'],tone['note'],'lm',wide-18,states)
             if own:
-                inner.paint(css.Look({k:v for k,v in look.items() if k.startswith('border-') or k in ('opacity','color')}),0,0,wide,tall)
-                mask=boxes.mask(*size,min(round((look.border_radius or 0)*scale),size[0]//2,size[1]//2))
+                inner.paint(css.Look({k:v for k,v in style.items() if k.startswith('border-') or k in ('opacity','color')}),0,0,wide,tall)
+                mask=boxes.mask(*size,min(round((style.border_radius or 0)*scale),size[0]//2,size[1]//2))
             else:
                 pen.rounded_rectangle((0,0,size[0]-1,size[1]-1),tone['radius']*scale,None,tone['edge'] if picked else tone['line'],max(1,round((3 if picked else 1)*scale)))
                 mask=Image.new('L',size)

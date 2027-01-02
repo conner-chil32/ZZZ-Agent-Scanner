@@ -12,7 +12,7 @@ from unittest import mock
 
 from PIL import Image
 
-from agent_scanner.ui import boxes, css, css_reference, dialogs, layout_pictures, sections, styles, theme
+from agent_scanner.ui import art_picker, boxes, css, css_reference, dialogs, layout_pictures, portraits, sections, styles, theme
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -172,6 +172,17 @@ class Builds(unittest.TestCase):
         self.assertEqual(parts.im.getpixel((5, 5)), (0, 255, 0))
         # How it looks without a state counts first.
         self.assertEqual(parts.known()['.picker .card'].fill, (0, 0, 255, 255))
+
+    def test_cards_say_which_art_they_are_for(self):
+        class Picker(art_picker.ArtPicker):
+            look, art_page = None, 0
+            choices = [(None, 'Default', 'owned', None), ('Veil', 'Veil', 'owned', Image.new('RGBA', (20, 40), 'teal')), (portraits.OWN, 'Your own picture', 'own', Image.new('RGBA', (20, 40), 'teal'))]
+        tone = dict.fromkeys(('back', 'strip', 'on', 'line'), '#000000') | dict.fromkeys(('fg', 'muted', 'edge'), '#ffffff') | dict(radius=0, name=sections.F, note=sections.F)
+        for text in ('', '.picker .card { background: lime; border-radius: 4px; }'):
+            with theme.using(styles.Style('Cover Story', 'Test', text)):
+                im = Image.new('RGB', (600, 500))
+                spots = Picker().draw_cards(im, 1, 0, 0, 600, 500, sections.Sections('.picker', im, 1, ('#ffffff', '#000000')), tone)
+            self.assertEqual([key[2] for *_, key in spots if key[:2] == ('art', 'wear')], [None, 'Veil', portraits.OWN])
 
     def test_hard_to_read(self):
         for text, count in (('.build .stat { color: #111111; background: black; }', 1), ('.build .stat { color: #111111; }', 0), ('.build .stat { color: white; background: black; }', 0)):
