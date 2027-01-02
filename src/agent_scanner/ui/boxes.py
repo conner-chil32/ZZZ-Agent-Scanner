@@ -31,7 +31,9 @@ def ramp(gradient,w,h):
     hard=gradient.repeating or any((b-a)*long<8 for a,b in zip(places,places[1:]))
     k=2 if w*h<1_500_000 and (hard or w*h<100_000) else 1
     w2,h2=w*k,h*k
-    y,x=np.mgrid[0:h2,0:w2].astype(np.float32)
+    # All four quarters of a round one are the same.
+    round_=gradient.kind!='linear'
+    y,x=np.mgrid[0:(h2+1)//2 if round_ else h2,0:(w2+1)//2 if round_ else w2].astype(np.float32)
     x=(x+.5)/k-w/2
     y=(y+.5)/k-h/2
     if gradient.kind=='linear':at=(x*math.sin(a)-y*math.cos(a))/span+.5
@@ -42,9 +44,12 @@ def ramp(gradient,w,h):
     colors=np.array([c for c,_ in gradient.stops],dtype=np.float32)
     # Mix with transparency taken into account, so edges do not turn gray.
     solid=np.interp(at,steps,colors[:,3])
-    out=np.empty((h2,w2,4),dtype=np.uint8)
+    out=np.empty((*at.shape,4),dtype=np.uint8)
     for n in range(3):out[...,n]=np.clip(np.interp(at,steps,colors[:,n]*colors[:,3])/np.maximum(solid,1e-3),0,255)
     out[...,3]=solid
+    if round_:
+        out=np.concatenate((out,out[:h2//2][::-1]))
+        out=np.concatenate((out,out[:,:w2//2][:,::-1]),1)
     im=Image.fromarray(out,'RGBA')
     return im.resize((w,h),Image.Resampling.BOX) if k>1 else im
 
@@ -80,6 +85,18 @@ def layers(look,w,h,files):
     return out
 
 def mask(w,h,r):
+    n=math.ceil(r)+1
+    if min(w,h)<2*n or max(w,h)<2*n+2:return _mask(w,h,r)
+    # Only the corners differ from a plain box.
+    size=2*n+1
+    small=_mask(size,size,r)
+    out=Image.new('L',(w,h),255)
+    for x,a in ((0,0),(w-n,size-n)):
+        for y,b in ((0,0),(h-n,size-n)):out.paste(small.crop((a,b,a+n,b+n)),(x,y))
+    return out
+
+@lru_cache(64)
+def _mask(w,h,r):
     big=Image.new('L',(w*SS,h*SS))
     ImageDraw.Draw(big).rounded_rectangle((0,0,w*SS-1,h*SS-1),r*SS,255)
     return big.resize((w,h),Image.Resampling.BOX)

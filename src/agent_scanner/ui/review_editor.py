@@ -9,6 +9,7 @@ from agent_scanner.gamedata import character_keys as ck
 from agent_scanner.scanning import agent_workflow as w
 from agent_scanner.ui import boxes, controls, css, portraits, theme
 from agent_scanner.ui.formatting import SLOTS, label
+from agent_scanner.ui.lineup_forms import LineupReview
 from agent_scanner.ui.olive_review import ROW as LINE, OliveReview
 from agent_scanner.ui.pages import BORDERS, TEXT, around
 from agent_scanner.ui.planet_forms import PlanetReview
@@ -32,7 +33,7 @@ def picture_title(path):
     if kind in ('stats','skins') and number.isdecimal():return f'{kind.capitalize()} {int(number)+(kind=="stats")}'
     return {'details':'Agent page','potential-vision':'Potential Vision','stats-bottom':'End of stats'}.get(stem,stem.replace('-',' ').capitalize())
 
-class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
+class Editor(OliveReview,WantedReview,PlanetReview,LineupReview,controls.Kit):
     page_area='.review'
 
     def __init__(self,app,name=None):
@@ -48,6 +49,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         self.plain=app.design=='Olive Drab'
         self.wanted=app.design=='Wanted'
         self.starry=app.design=='The Stage'
+        self.pegged=app.design=='The Lineup'
         # Height of a line in the list of flags.
         self.row=LINE if self.plain else ROW
         # The accent when it is used for words. Cover Story's red is too dark for that on black.
@@ -63,7 +65,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         self.bad='#a01450' if self.pop else '#ff9090' if app.dark.get() and self.night else self.warm if not self.night else RED
         if self.plain:self.bad=theme.Fixed(theme.token('--warn'))
         if self.wanted:self.bad=theme.Fixed(theme.token('--ink'))
-        if self.starry:self.bad=theme.Fixed(theme.token('--warn'))
+        if self.starry or self.pegged:self.bad=theme.Fixed(theme.token('--warn'))
         self.focusable={}
         self.sheets={}
         self.inputs=[]
@@ -78,7 +80,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         self.body=self.frame(self.win,self.base)
         self.body.pack(fill='both',expand=True,padx=24 if self.plain else 20,pady=12)
         self.body.rowconfigure(0,weight=1)
-        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page,'Wanted':self.posters,'The Stage':self.planet}.get(app.design,self.proofs)()
+        {'Cover Story':self.proofs,'Random Play':self.rewind,'Night Signal':self.compare,'Olive Drab':self.table_page,'Wanted':self.posters,'The Stage':self.planet,'The Lineup':self.strung}.get(app.design,self.proofs)()
         self.index=next((i for i,(n,_) in enumerate(self.session.queue()) if n==name),0)
         self.reload()
 
@@ -157,6 +159,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         if self.plain:return self.buttons_row()
         if self.wanted:return self.torn_bar()
         if self.starry:return self.sky_bar()
+        if self.pegged:return self.tag_bar()
         tone=self.deck if self.pop else self.raised if self.night else self.base
         if not self.pop and not self.night:
             foot=self.frame(self.win,tone)
@@ -224,6 +227,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         if self.plain:return self.draw_table()
         if self.wanted:return self.draw_cards()
         if self.starry:return self.draw_flags()
+        if self.pegged:return self.draw_pegged()
         c=self.list
         t=c.tone
         c.delete('all')
@@ -460,6 +464,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         sheet,t=self.sheet,self.tone
         self.tell(self.toggle_json,('View as JSON' if self.key=='build' else 'Edit as JSON') if sheet.json is None else 'Show values')
         if sheet.json is not None:
+            if self.pegged:self.put_right(None)
             name=next((x for x in sheet.lines if x.group=='rename'),None)
             if name:
                 row=self.inner(self.hold)
@@ -487,7 +492,10 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         form.bind('<Configure>',lambda e:c.configure(scrollregion=(0,0,1,max(form.winfo_reqheight(),1))))
         cover=self.app.design=='Cover Story' and self.key!='build'
         bad=sheet.flagged if cover else []
-        rest=[x for x in sheet.lines if x not in bad]
+        # The Lineup has the first one under the screenshot.
+        lead=self.lead() if self.pegged else None
+        if self.pegged:self.put_right(lead)
+        rest=[x for x in sheet.lines if x not in bad and x is not lead]
         self.at=0
         for line in bad:self.correction(line,len(bad)==1)
         if bad and rest:
@@ -515,13 +523,14 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
     def wrap(self,width):
         """Fit names, and the columns of a new build, to the space there is."""
         for words,share in self.names:
-            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(170 if self.night or self.wanted or self.starry else 105)))
+            if words.winfo_exists():self.fit(words,(100 if words.grid_info()['column']==0 else max(70,(width-108)//2-10)) if share else 132 if self.plain else max(80,width-(145 if self.pegged else 170 if self.night or self.wanted or self.starry else 105)))
 
     def see(self,widget):
         """Focus an input and scroll it into view."""
         widget.focus_set()
         if isinstance(widget,tk.Entry):widget.selection_range(0,'end');widget.icursor('end')
         c=self.area
+        if not str(widget).startswith(str(c)):return
         y=widget.winfo_rooty()-self.form.winfo_rooty()
         top,height=c.canvasy(0),c.winfo_height()
         if y<top or y+widget.winfo_reqheight()+8>top+height:c.yview_moveto(max(0,y-height//3)/max(1,self.form.winfo_reqheight()))
@@ -540,7 +549,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         """Rows of values. Ones that passed every check stay locked until clicked."""
         t,form=self.tone,self.form
         build=self.key=='build'
-        both=self.night or self.plain or self.wanted or self.starry or build
+        both=self.night or self.plain or self.wanted or self.starry or self.pegged or build
         if any(not x.long for x in lines) and both:
             for i,title in enumerate(('Saved','New') if build else ('Scan','Save as'),1):
                 self.wear(tk.Label(form,text=title,bg=t.bg,fg=t.muted,font=(MONO,-13) if self.night else self.face(-12)),'.note').grid(row=self.at,column=i,sticky='w',padx=(12 if self.plain else 8,0))
@@ -550,12 +559,13 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
             if line.group!=group and line.group in GROUPS:
                 if self.plain:self.group_title(GROUPS[line.group]).grid(row=self.at,column=0,columnspan=3,sticky='ew',pady=(8,3))
                 else:self.wear(tk.Label(form,text=GROUPS[line.group],bg=t.bg,fg=t.accent if not (self.base is t) else self.warm,
-                                        font=(MONO,-14) if self.night else ('Cinzel',-16,'bold') if self.wanted else (SANS,-13,'bold italic' if self.pop else 'bold')),'h3').grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
+                                        font=(MONO,-14) if self.night else ('Cinzel',-16,'bold') if self.wanted else ('Zen Dots',-15) if self.pegged else (SANS,-13,'bold italic' if self.pop else 'bold')),'h3').grid(row=self.at,column=0,columnspan=3,sticky='w',pady=(8,2))
                 self.at+=1
             group=line.group
             if line.long:self.paragraph(line)
             elif build:self.change(line)
             else:self.entry_row(line,both)
+            if self.pegged and not build and not line.long:self.underline()
             if not build and (i+1==len(lines) or lines[i+1].group!=group):self.adder(group)
         # A build being added to has no lines to follow in an empty group.
         if self.key=='details' and not build:
@@ -602,7 +612,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         if isinstance(name,tk.Label):self.names.append((name,False))
         if both:
             self.wear(tk.Label(self.form,text='—' if not line.scanned or line.added else line.scanned.capitalize() if line.group=='skins' else line.scanned,bg=t.bg,
-                               fg=self.bad if line.flagged else t.muted,font=(MONO,-14,*(['overstrike'] if self.wanted and line.flagged and line.scanned else []))),'.old',('flagged',) if line.flagged else ()).grid(row=self.at,column=1,sticky='w',padx=(8,0))
+                               fg=self.bad if line.flagged else t.muted,font=(SANS,-14,'bold',*(['overstrike'] if line.flagged and line.scanned else [])) if self.pegged else (MONO,-14,*(['overstrike'] if self.wanted and line.flagged and line.scanned else []))),'.old',('flagged',) if line.flagged else ()).grid(row=self.at,column=1,sticky='w',padx=(8,0))
         self.value_part(self.form,line).grid(row=self.at,column=2 if both else 1,columnspan=1 if both else 2,sticky='ew' if line.open else 'w',padx=(8,0),pady=2)
         self.at+=1
 
@@ -674,7 +684,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         if self.plain and not line.flagged:edge.configure(bg=t.field)
         inside=2 if line.flagged or self.plain else 1
         inner=edge
-        if self.plain:
+        if self.plain or self.pegged:
             # Space before the words, inside the colored border.
             inner=tk.Frame(edge,bg=t.field,padx=4)
             inner.pack(fill='x',padx=inside,pady=inside)
@@ -685,7 +695,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         entry.pack(fill='x',padx=inside,pady=inside,ipady=1 if self.plain else 3)
         if self.plain:self.edge(edge,t,False,entry)
         color=css.color(str(edge.cget('bg')))
-        self.wear_field(edge,entry,inner if self.plain else None,css.Edge(2,'solid',color) if line.flagged else css.Edge(1,'inset',None) if self.plain else css.Edge(1,'solid',color),
+        self.wear_field(edge,entry,inner if self.plain or self.pegged else None,css.Edge(2,'solid',color) if line.flagged else css.Edge(1,'inset',None) if self.plain else css.Edge(1,'solid',color),
                         ('flagged',) if line.flagged else (),True)
         if not self.plain:self.outline(entry,edge,t)
         return entry,edge
@@ -698,7 +708,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
             line.open=True
             self.fill(line)
         b=tk.Button(parent,text=text,command=unlock,relief='flat',bd=0,padx=4,pady=2,cursor='hand2',bg=t.bg,fg=t.fg,activebackground=t.line,activeforeground=t.fg,
-                         highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS if line.group in ('name','skins') or line.long else MONO,-14 if not line.long else -13,'bold' if line.group in ('name','skins') or line.long else 'normal'),
+                         highlightthickness=1,highlightbackground=t.bg,highlightcolor=t.fg,font=(SANS if line.group in ('name','skins') or line.long or self.pegged else MONO,-14 if not line.long else -13,'bold' if line.group in ('name','skins') or line.long or self.pegged else 'normal'),
                     anchor='w',justify='left')
         if self.plain:b.configure(highlightcolor=t.accent,pady=1,font=(PLAIN if line.group in ('name','skins') or line.long else MONO,-13))
         return self.wear(b,'.value')
@@ -849,7 +859,7 @@ class Editor(OliveReview,WantedReview,PlanetReview,controls.Kit):
         if (n,k) not in self.sheets:self.sheets[n,k]=self.make_sheet(n,k)
         sheet=self.sheet=self.sheets[n,k]
         self.tell(self.count,f'{i+1} of {len(self.jobs)}')
-        if self.night:self.tell(self.count_title,f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
+        if self.night or self.pegged:self.tell(self.count_title,f'{len(self.jobs)} flag'+('s' if len(self.jobs)>1 else ''))
         for b in (self.missing,self.discard,self.skipper,self.count):b.pack_forget()
         if k in w.SLOTS:self.missing.pack(side='left',padx=(0,8))
         if 'build' in self.session.notes.get(n,{}):self.discard.pack(side='left',padx=(0,8))

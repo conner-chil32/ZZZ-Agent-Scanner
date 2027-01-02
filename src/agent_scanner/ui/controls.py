@@ -5,7 +5,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from agent_scanner.ui import boxes, css, layouts, portraits, scenery, styles, theme
+from agent_scanner.ui import boxes, css, layouts, pegs, portraits, scenery, styles, theme
 from agent_scanner.ui.lettering import FONT_DIR
 from agent_scanner.ui.pages import Widgets
 from agent_scanner.ui.painter import BLACK, CREAM, MONO, ORANGE, PINK, PLAIN, RED, SANS
@@ -123,6 +123,8 @@ class Toggle(tk.Canvas):
         self.box=design=='Olive Drab'
         if self.box:self.W=self.H=15
         if design=='The Stage':self.W,self.H=46,26
+        self.pegged=design=='The Lineup'
+        if self.pegged:self.W,self.H=68,50
         self.words=None
         super().__init__(parent,width=self.W,height=self.H,bg=tone.bg,highlightthickness=2,highlightbackground=tone.bg,
                          highlightcolor=tone.fg,bd=0,takefocus=1,cursor='hand2')
@@ -156,6 +158,9 @@ class Toggle(tk.Canvas):
         if self.box:
             self.tick(t,on)
             return
+        if self.pegged:
+            self.tag(t,on)
+            return
         n=4
         w,h=self.W*n,self.H*n
         im=Image.new('RGB',(w,h),t.bg)
@@ -187,6 +192,26 @@ class Toggle(tk.Canvas):
         knob=color if self.hollow else (t.ink if on and self.enabled else t.muted)
         pen.rounded_rectangle((x,gap,x+size-1,h-gap-1),size//2 if self.round else 0,fill=knob)
         self.place_photo(im)
+
+    def tag(self,t,on):
+        """A small tag on a peg that says what it is."""
+        n=4
+        lit,deep,paper=(theme.token(x) for x in ('--lit','--depth','--photo'))
+        # A color from the stylesheet takes the place of the agent's.
+        top,bottom=(pegs.warm(lit,deep),deep) if str(t.accent)==str(theme.readable(deep,paper)) else (t.accent,t.accent)
+        size=52*n,30*n
+        tile=pegs.hot(*size,'#ffffff',str(top),str(bottom),2*n) if on else Image.new('RGBA',size,scenery.rgb(t.line)+(255,))
+        ink=theme.readable('#ffffff',str(bottom)) if on else str(t.muted)
+        ImageDraw.Draw(tile).text((size[0]/2,size[1]/2+n),'On' if on else 'Off',str(ink),ImageFont.truetype(str(FONT_DIR/'Montserrat_700Bold.ttf'),13*n),anchor='mm')
+        art,pad=pegs.pinned(tile,-3 if on else 2,deep,n,share=.3)
+        if not self.enabled:art.putalpha(art.getchannel('A').point(lambda v:v*2//5))
+        im=Image.new('RGBA',(self.W*n,self.H*n),scenery.rgb(t.bg)+(255,))
+        # Its shadow may end at the edge.
+        x,y=5*n-pad,9*n-pad
+        layer=Image.new('RGBA',im.size)
+        layer.paste(art,(x,y))
+        im.alpha_composite(layer)
+        self.place_photo(im.convert('RGB'))
 
     def place_photo(self,im):
         self.photo=ImageTk.PhotoImage(im.resize((self.W,self.H),Image.Resampling.LANCZOS),master=self)

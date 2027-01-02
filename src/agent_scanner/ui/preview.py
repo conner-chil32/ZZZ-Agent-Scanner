@@ -226,6 +226,10 @@ class Drawn:
         size=max(1,round(im.width*self.screen.scale)),max(1,round(im.height*self.screen.scale))
         return ImageTk.PhotoImage(im.resize(size,Image.Resampling.LANCZOS) if size!=im.size else im,master=self.screen.canvas)
 
+    def sliced(self,im):
+        # Strips would show seams at another size.
+        return [(self.photo(im),0)]
+
     def mark(self,part,x,y,w,h):
         (left,top),scale=self.screen.at((x,y)),self.screen.scale
         self.marks.append((part,left,top,w*scale,h*scale))

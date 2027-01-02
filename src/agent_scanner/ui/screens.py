@@ -12,6 +12,7 @@ def fonts(design):
     """The fonts of titles, sections, buttons, main buttons and small text."""
     if design=='Olive Drab':return ('Barlow Condensed',-27,'bold'),('Tahoma',-13,'bold'),('Tahoma',-13),('Tahoma',-13),('Tahoma',-12)
     if design=='Wanted':return ('Cinzel',-24,'bold'),('Cinzel',-16,'bold'),('Montserrat',-13,'bold'),('Montserrat',-14,'bold'),('Segoe UI',-13)
+    if design=='The Lineup':return ('Zen Dots',-22),('Zen Dots',-15),('Montserrat',-13,'bold'),('Montserrat',-14,'bold'),('Segoe UI',-13)
     if design=='The Stage':return ('Saira SemiBold',-24),('Saira SemiBold',-16),('Saira SemiBold',-14),('Saira SemiBold',-15),('Segoe UI',-13)
     pop=design=='Random Play'
     night=design=='Night Signal'

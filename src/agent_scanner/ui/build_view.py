@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageOps, ImageTk, ImageFilter
 
 from agent_scanner.gamedata import character_keys as ck, disc_catalog, engine_catalog
 from agent_scanner.paths import ASSETS, ROOT
-from agent_scanner.ui import card_export, planet_build, portraits, theme, wanted_build
+from agent_scanner.ui import card_export, lineup_build, planet_build, portraits, theme, wanted_build
 from agent_scanner.ui.agent_sheet import AgentSheet
 from agent_scanner.ui.art_picker import ArtPicker
 from agent_scanner.ui.cassette_label import paste_label
@@ -56,6 +56,8 @@ def backdrop(canvas):
 
 def open_build(layout,name):
     if getattr(layout,'build',None):layout.build.close()
+    # A style that takes its colors from an agent needs the right ones first.
+    if theme.follow(name):layout.a.recolor()
     layout.build=Build(layout,name)
 
 class Build(OliveBuild,ArtPicker):
@@ -63,6 +65,7 @@ class Build(OliveBuild,ArtPicker):
         self.gather(layout,name)
         app=layout.a
         self.back=backdrop(layout.c)
+        self.dense=self.density(layout.c.winfo_width(),layout.c.winfo_height())
         self.last=None
         self.job=None
         self.previous=app.root.focus_get()
@@ -95,6 +98,8 @@ class Build(OliveBuild,ArtPicker):
         self.wanted=app.design=='Wanted'
         # So does The Stage. See planet_build.
         self.starry=app.design=='The Stage'
+        # The Lineup says itself where everything can be clicked. See lineup_build.
+        self.pegged=app.design=='The Lineup'
         # The portrait is the usual artwork. The figure is what the build shows, which can be a skin.
         self.figure=self.portrait=self.records.assets.usual_figure(name) or self.records.assets.usual_source(name)
         # Choose art takes over the right side of the card.
@@ -118,6 +123,9 @@ class Build(OliveBuild,ArtPicker):
             self.on=theme.ink_for(colors,theme.mode)
         elif self.starry:
             colors=self.bg,self.panel,self.ink,_,_,self.ac=theme.palette('The Stage',theme.mode)
+            self.on=theme.ink_for(colors,theme.mode)
+        elif self.pegged:
+            colors=self.bg,self.panel,self.ink,_,_,self.ac=theme.palette('The Lineup',theme.mode)
             self.on=theme.ink_for(colors,theme.mode)
         elif self.olive:self.bg,self.panel,_,_,_,self.ac=theme.palette('Olive Drab',True)
         else:
@@ -172,10 +180,20 @@ class Build(OliveBuild,ArtPicker):
         else:self.close()
         return 'break'
 
+    # How many times its own size a card is drawn, before it is made to fit the window.
+    dense=3
+
+    def density(self,w,h):
+        """Cards with large pictures on them take long to draw, so those are only as large as the window needs."""
+        return 2 if (self.wanted or self.starry or self.pegged) and min(w/900,h/858)<=1.25 else 3
+
     def resize(self,event=None):
         w,h=self.c.winfo_width(),self.c.winfo_height()
         if min(w,h)<10:return
         self.scale=min((w-2)/900,(h-2)/858,1.6)
+        if self.density(w,h)>self.dense:
+            self.dense=3
+            self.card=self.paint()
         self.x,self.y=w//2,h//2
         if self.detail and hasattr(self.sheet,'fit'):self.sheet.fit()
         self.c.delete('all')
@@ -190,7 +208,7 @@ class Build(OliveBuild,ArtPicker):
         if not(0<x<880 and 0<y<840) or (not self.olive and x>821 and y<65):return 'close'
         for a,b,w,h,k in self.actions:
             if a<=x<a+w and b<=y<b+h:return k
-        if self.olive or self.picking:return
+        if self.olive or self.picking or self.pegged:return
         if x>=self.split and 164<y<451:return 'stats'
         if x>=self.split and 451<=y<490:return 'equipment'
         for a,b,k in self.targets:
@@ -231,7 +249,7 @@ class Build(OliveBuild,ArtPicker):
             self.say(message)
             return
         # Centered on the right side, clear of the buttons under the portrait.
-        x,y=self.x+self.split/2*self.scale,self.y+390*self.scale
+        x,y=self.x+self.split/2*self.scale,self.y+(300 if self.pegged else 390)*self.scale
         text=self.c.create_text(x,y,text=message,fill=theme.readable(WHITE,theme.tint(BLACK)),font=('Montserrat',-15,'bold'),tags='toast')
         a,b,u,v=self.c.bbox(text)
         self.c.create_rectangle(a-18,b-10,u+18,v+10,fill=theme.tint(BLACK),outline=self.ac,width=2,tags='toast')
@@ -338,6 +356,7 @@ class Build(OliveBuild,ArtPicker):
         """Draw the card. See share_card for the picture to share."""
         if self.wanted:return wanted_build.paint(self)
         if self.starry:return planet_build.paint(self)
+        if self.pegged:return lineup_build.paint(self)
         scale=3
         def xy(*values):return tuple(round(v*scale) for v in values)
         im=Image.new('RGB',xy(880,840),self.bg)

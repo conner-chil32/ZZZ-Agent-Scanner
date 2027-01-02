@@ -30,7 +30,6 @@ def night(version,size,k,edge,z):
     colors=[rgba(theme.token(name))[:3] for name in space.COLORS]
     return space.sky(small,colors,theme.mode,place=(k/2,edge/2,z/2)).resize(size,Image.Resampling.BICUBIC)
 
-_cast=[]
 def standing(build):
     """The agent as a space.Figure, and their shadow. None for a picture that cannot stand on anything."""
     im,key=build.figure,''
@@ -39,15 +38,11 @@ def standing(build):
     if large:
         full,key=large(build.name)
         im=full or im
-    for one,figure in _cast:
-        if one is im:break
-    else:
-        try:figure=space.Figure(im,key)
-        except (ValueError,ZeroDivisionError):return None,None
-        _cast.insert(0,(im,figure))
-        del _cast[3:]
+    figure=space.figure_of(im,key)
+    if figure is None:return None,None
     name=space.name_of(figure,theme.mode)
-    return figure,space.saved(name) or make(name,figure,theme.mode)
+    # The dashboard has just shown the same one.
+    return figure,getattr(build.layout,'floors',{}).get(name) or space.saved(name) or make(name,figure,theme.mode)
 
 class Card(Press):
     """Draws the cards, in their own units. floor is (x, y, size) of where the agent stands, if they do."""
@@ -215,7 +210,7 @@ class Card(Press):
 def paint(build):
     """The card. Its click areas are where every other style has them."""
     split=build.split=352
-    page=Card('.build',880,840,3,(178,646,.86))
+    page=Card('.build',880,840,build.dense,(178,646,.86))
     parts=build.parts=page.parts
     rec=build.record
     x,w=split+20,488

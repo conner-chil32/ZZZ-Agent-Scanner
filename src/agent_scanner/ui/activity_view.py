@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from agent_scanner.ui import css, portraits, problem_report, theme, timing
+from agent_scanner.ui.lineup_pages import LineupActivity
 from agent_scanner.ui.olive_activity import OliveActivity
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.pages import BORDERS, TEXT, Canvas
@@ -48,7 +49,7 @@ class ActivityView(Page):
         self.board.stop()
         super().close(restore)
 
-class Board(OliveActivity,WantedActivity,PlanetActivity,Canvas,ScanBar):
+class Board(OliveActivity,WantedActivity,PlanetActivity,LineupActivity,Canvas,ScanBar):
     page_area='.activity'
 
     def __init__(self,app,canvas):
@@ -128,10 +129,10 @@ class Board(OliveActivity,WantedActivity,PlanetActivity,Canvas,ScanBar):
         # The color of each kind of work in the chart.
         self.colors={part:theme.Fixed(theme.token('--chart-'+part.lower())) for part in timing.PARTS}
         page=self.bg
-        self.thin=6 if a.design=='The Stage' else 16
+        self.thin=6 if a.design in ('The Stage','The Lineup') else 16
         self.bar_style('Vertical.TScrollbar')
         self.behind(self.h-BAR)
-        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted,'The Stage':self.planet}.get(a.design,self.cover)()
+        {'Cover Story':self.cover,'Random Play':self.pop,'Night Signal':self.night,'Olive Drab':self.olive,'Wanted':self.wanted,'The Stage':self.planet,'The Lineup':self.pegged}.get(a.design,self.cover)()
         self.bg=page
         self.scan_bar()
         self.finish()

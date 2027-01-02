@@ -22,6 +22,9 @@ PLAIN='Tahoma'
 # Height of Olive Drab's row of tabs.
 TABS=36
 
+# How tall the strips of a see-through picture are.
+STRIP=32
+
 class Painter:
     # The page link to highlight.
     here='home'
@@ -95,9 +98,17 @@ class Painter:
 
     def piece(self,key,draw,x,y):
         """A picture that is kept until the page is drawn without it."""
-        if key not in self.panes:self.panes[key]=self.photo(draw())
+        if key not in self.panes:self.panes[key]=self.sliced(draw())
         self.shown_panes.add(key)
-        self.c.create_image(x,y,image=self.panes[key],anchor='nw')
+        self.stack(self.panes[key],x,y)
+
+    def sliced(self,im):
+        """A picture as strips of (photo, how far down). Tk takes very long to find the outline of a tall one that is partly see-through, such as an agent."""
+        if im.mode!='RGBA' or im.height<=STRIP*2:return [(self.photo(im),0)]
+        return [(self.photo(im.crop((0,y,im.width,min(im.height,y+STRIP)))),y) for y in range(0,im.height,STRIP)]
+
+    def stack(self,strips,x,y):
+        for photo,down in strips:self.c.create_image(x,y+down,image=photo,anchor='nw')
 
     def fill(self,x,y,w,h,color,outline=''):
         """A plain box. Large ones let some of the background picture through."""

@@ -10,6 +10,7 @@ from agent_scanner.paths import SCANS
 from agent_scanner.scanning.scanner import REGIONS, roster_url
 from agent_scanner.ui import clear_data, controls, css, portraits, problem_report, theme, voice_lines
 from agent_scanner.ui.formatting import when
+from agent_scanner.ui.lineup_forms import LineupSettings
 from agent_scanner.ui.olive_settings import OliveSettings
 from agent_scanner.ui.page import Page
 from agent_scanner.ui.painter import BLACK, BROWN, CREAM, ORANGE, PLAIN, RED, SANS
@@ -21,7 +22,7 @@ WIDTH=1120
 THREADS=tuple(map(str,range(1,17)))
 SECTIONS=('Appearance','Scanning','Account','Folders','Help and data')
 
-class SettingsView(OliveSettings,WantedSettings,PlanetSettings,Page,controls.Kit):
+class SettingsView(OliveSettings,WantedSettings,PlanetSettings,LineupSettings,Page,controls.Kit):
     title='Settings'
     key='settings'
     page_area='.settings'
@@ -81,11 +82,13 @@ class SettingsView(OliveSettings,WantedSettings,PlanetSettings,Page,controls.Kit
         self.canvas.configure(bg=bg)
         self.slim_bar(self.scroll,self.base)
         self.canvas.delete('all')
+        # Some styles have a wider page.
+        if self.width:self.width=self.broad(self.canvas.winfo_width())
         self.page=self.frame(self.canvas,self.base,padx=20,pady=7)
         self.page.part=self.page_area
         self.item=self.canvas.create_window(self.canvas.winfo_width()//2,0,window=self.page,anchor='n',width=self.width or 740)
         self.page.bind('<Configure>',lambda e:self.canvas.configure(scrollregion=(0,0,1,self.page.winfo_reqheight())))
-        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog,'Wanted':lambda:self.posters(self.groups()),'The Stage':self.planet}.get(app.design,self.contents)()
+        {'Cover Story':self.contents,'Random Play':self.shop,'Night Signal':self.console,'Olive Drab':self.dialog,'Wanted':lambda:self.posters(self.groups()),'The Stage':self.planet,'The Lineup':self.pegged}.get(app.design,self.contents)()
         self.bind_wheel(self.page)
         self.notes()
         self.sweep()
@@ -199,7 +202,7 @@ class SettingsView(OliveSettings,WantedSettings,PlanetSettings,Page,controls.Kit
 
     def row(self,parent,title,note='',last=False):
         """A setting's name on the left. Returns its line, for the control on the right, and its title."""
-        if self.app.design=='The Stage':return self.round_row(parent,title,note,last)
+        if self.app.design in ('The Stage','The Lineup'):return self.round_row(parent,title,note,last)
         line=self.frame(parent,parent.tone)
         line.pack(fill='x',pady=3)
         words=self.frame(line,parent.tone)
@@ -400,11 +403,13 @@ class SettingsView(OliveSettings,WantedSettings,PlanetSettings,Page,controls.Kit
         self.lock_note.configure(text='Scanner and account options unlock after the scan.' if running else 'Changes are saved automatically.')
 
     def resize(self,event):
-        width=min(event.width,WIDTH if self.app.design!='The Stage' else 1440)
+        width=self.broad(event.width)
         self.canvas.coords(self.item,event.width//2,0)
         if width!=self.width:
             self.width=width
             self.canvas.itemconfigure(self.item,width=width)
+
+    def broad(self,width):return min(width,WIDTH if self.app.design not in ('The Stage','The Lineup') else 1440)
 
     def scrolled(self,first,last):
         """Move the scrollbar, or hide it when everything fits."""

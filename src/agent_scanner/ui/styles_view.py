@@ -14,7 +14,7 @@ from agent_scanner.ui.preview import BAR, HEIGHT, WIDTH, Preview
 # The room between styles, around a picture, and for the name under it.
 GAP,EDGE,NAME=16,8,40
 # The font of the title, where it is not the usual one.
-TITLES={'Cover Story':'Barlow Condensed','Random Play':'Barlow Condensed','Night Signal':MONO,'Olive Drab':PLAIN,'Wanted':'Cinzel'}
+TITLES={'Cover Story':'Barlow Condensed','Random Play':'Barlow Condensed','Night Signal':MONO,'Olive Drab':PLAIN,'Wanted':'Cinzel','The Lineup':'Zen Dots'}
 
 class StylesView(Page):
     title='Styles'
@@ -126,7 +126,7 @@ class Board(PlanetCanvas,Canvas,Painter):
             right-=126
             self.push('.button',key,right,y,126,34,text,fn,size=13)
             right-=8
-        size=18 if olive else 24 if design in ('The Stage','Night Signal','Wanted') else 34
+        size=18 if olive else 24 if design in ('The Stage','Night Signal','Wanted','The Lineup') else 34
         face=TITLES.get(design)
         x=side+130
         slant=design in ('Cover Story','Random Play')

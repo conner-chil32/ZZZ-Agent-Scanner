@@ -251,16 +251,17 @@ def polaroid(photo,w,h,center,name,font,paper,peg,angle,dim=False,gone=None):
 def threads(size,paths,color,glow=True):
     """Curved threads as (points, width, strength). Three points make a curve that hangs."""
     mask=Image.new('L',(size[0]*Z,size[1]*Z))
-    for points,width,share in paths:
+    pen=ImageDraw.Draw(mask)
+    # The strongest go last, so they are never covered by weaker ones.
+    for points,width,share in sorted(paths,key=lambda p:p[2]):
         if len(points)==3:
             a,b,c=points
             points=[tuple((1-t)**2*p+2*t*(1-t)*q+t*t*r for p,q,r in zip(a,b,c)) for t in (i/40 for i in range(41))]
-        layer=Image.new('L',mask.size)
-        ImageDraw.Draw(layer).line([v*Z for p in points for v in p],round(255*share),max(1,round(width*Z)),joint='curve')
-        mask=ImageChops.lighter(mask,layer)
+        pen.line([v*Z for p in points for v in p],round(255*share),max(1,round(width*Z)),joint='curve')
+    mask=mask.reduce(Z)
     im=solid(mask,color)
-    if glow:im=Image.alpha_composite(solid(mask.filter(ImageFilter.GaussianBlur(4*Z)).point(lambda v:min(255,v*2)),color,.8),im)
-    return im.reduce(Z)
+    if glow:im=Image.alpha_composite(solid(mask.filter(ImageFilter.GaussianBlur(4)).point(lambda v:min(255,v*2)),color,.8),im)
+    return im
 
 def loose_threads(size,color):
     """Threads pulled across a whole page."""

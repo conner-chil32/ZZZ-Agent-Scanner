@@ -1,6 +1,7 @@
 """Equipment sheets share a read-only model and use the dashboard's bundled type."""
 import re
 import tkinter as tk
+from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageTk, ImageOps
 
@@ -17,14 +18,19 @@ S=2
 def normalized(text):
     return re.sub(r'[^a-z0-9.%?]+','',str(text).casefold())
 
+@lru_cache(24)
+def picture(path):
+    """The picture of an item. The same few are on many builds, so they are kept."""
+    return portraits.load(path)
+
 class Item:
     def __init__(self,build,key):
         gear=build.record.get('equipment') or {}
         item=gear.get(key) or {}
         self.disc=key in SLOTS
         self.slot=SLOTS.index(key)+1 if self.disc else 0
-        self.pop,self.night,self.wanted,self.starry=build.pop,build.night,build.wanted,build.starry
-        self.ac=build.ac if self.pop or self.wanted or self.starry else theme.tint('#68eeff' if self.night else '#ff5263')
+        self.pop,self.night,self.wanted,self.starry,self.pegged=build.pop,build.night,build.wanted,build.starry,build.pegged
+        self.ac=build.ac if self.pop or self.wanted or self.starry or self.pegged else theme.tint('#68eeff' if self.night else '#ff5263')
         name=item.get('name') or ''
         self.name,ref=(disc_catalog if self.disc else engine_catalog).find(name)
         ref=ref or {}
@@ -34,10 +40,10 @@ class Item:
         self.lv=item.get('level')
         self.icon=None
         path=disc_catalog.icon(name) if self.disc else ROOT/ref['icon'] if ref.get('icon') else None
-        if path:self.icon=portraits.load(path)
+        if path:self.icon=picture(path)
         if self.icon is None:
             fallback=build.icons.get(portraits.slug(name))
-            if fallback:self.icon=portraits.load(fallback)
+            if fallback:self.icon=picture(fallback)
         self.metrics=[]
         for field in ('base_stats','random_stats' if self.disc else 'advanced_stats'):
             for stat in item.get(field) or []:
@@ -78,6 +84,9 @@ def render(m,tall=0):
     if m.starry:
         from agent_scanner.ui import planet_build
         return planet_build.item(m,tall)
+    if m.pegged:
+        from agent_scanner.ui import lineup_build
+        return lineup_build.item(m,tall)
     # Render at twice logical size, then downsample once at the window scale.
     pop,night,ac=m.pop,m.night,m.ac
     cover=not (pop or night)

@@ -78,13 +78,21 @@ def sky(size,colors,dark,low=None,place=None):
     stars(page,round(many),(edge if place else level(h,k,lift,HORIZON))+PLANET[1]*k*.12,(255,255,255) if dark else (96,114,196),star)
     rx,ry=PLANET[0]*k,PLANET[1]*k
     dx,dy=(x-w/2)/rx,(y-edge-ry)/ry
+    # Its light reaches a little way above the highest point. Nothing changes over that.
+    start=max(0,min(h-1,int(edge-60*max(1,k))))
+    dy,ground_page=dy[start:],page[start:]
     far=dx*dx+dy*dy
     away=(far-1)/(2*np.sqrt((dx/rx)**2+(dy/ry)**2))
-    over(page,rim,.55*soft(away/k,7,9))
+    glow=np.abs(away)<56*k
+    lit=np.zeros(away.shape,np.float32)
+    lit[glow]=.55*soft(away[glow]/k,7,9)
+    over(ground_page,rim,lit)
+    inside=away<.5
     at=np.sqrt((dx/2)**2+((dy+1)/2)**2)/.55
-    solid=np.clip(.5-away,0,1)[...,None]
-    page+=(mix(at,((0,planet),(.5,ground),(1,shade)))-page)*solid
-    over(page,rim,np.clip(.5+.75*max(1,k)-np.abs(away),0,1))
+    solid=np.clip(.5-away[inside],0,1)[...,None]
+    now=ground_page[inside]
+    ground_page[inside]=now+(mix(at[inside],((0,planet),(.5,ground),(1,shade)))-now)*solid
+    over(ground_page,rim,np.clip(.5+.75*max(1,k)-np.abs(away),0,1))
     if low:
         deep=min(h,130)
         over(page[h-deep:],low,np.repeat(.84*eased(deep)[:,None],w,1))
@@ -337,6 +345,17 @@ class Figure:
         return Image.fromarray(out.astype(np.uint8),'RGBA')
 
 # Keeping them
+
+_figures=[]
+def figure_of(im,key=''):
+    """The Figure for a picture, or None. The last few are kept, as the dashboard and a build show the same one."""
+    for one,figure in _figures:
+        if one is im:return figure
+    try:figure=Figure(im,key)
+    except (ValueError,ZeroDivisionError):return None
+    _figures.insert(0,(im,figure))
+    del _figures[3:]
+    return figure
 
 def name_of(figure,dark):
     """The same for the same picture, whatever file it came from."""

@@ -344,6 +344,9 @@ def landscape(build):
     if build.starry:
         from agent_scanner.ui import planet_build
         return planet_build.landscape(build)
+    if build.pegged:
+        from agent_scanner.ui import lineup_build
+        return lineup_build.landscape(build)
     count=len(attributes(build.record))
     columns=6 if count<=12 else 7
     rows=max(2,-(-count//columns))
@@ -371,6 +374,9 @@ def portrait(build):
     if build.starry:
         from agent_scanner.ui import planet_build
         return planet_build.portrait(build)
+    if build.pegged:
+        from agent_scanner.ui import lineup_build
+        return lineup_build.portrait(build)
     count=len(attributes(build.record))
     rows=max(6,-(-count//2))
     down=(rows-6)*45

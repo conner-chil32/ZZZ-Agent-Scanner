@@ -194,7 +194,7 @@ class PlanetKit:
 
     def slim_bar(self,bar,tone):
         """A thin scrollbar, or the usual one in other styles."""
-        starry=self.app.design=='The Stage'
+        starry=self.app.design in ('The Stage','The Lineup')
         mix=lambda color,solid:theme.solid((*rgba(color)[:3],solid),tone.bg)
         bar.configure(style=slim(bar,mix(tone.muted,40),mix(tone.muted,170)) if starry else 'Vertical.TScrollbar')
 

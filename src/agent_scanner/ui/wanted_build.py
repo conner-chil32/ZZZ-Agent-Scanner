@@ -251,7 +251,7 @@ def sets_of(gear):
 
 def paint(build):
     """The card. Its click areas are where every other style has them."""
-    page=Press('.build',880,840,3)
+    page=Press('.build',880,840,build.dense)
     parts=build.parts=page.parts
     split=build.split=352
     x=split+20

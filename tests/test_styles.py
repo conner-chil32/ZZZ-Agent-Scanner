@@ -202,6 +202,13 @@ class Pages(unittest.TestCase):
             self.assertEqual(sorted(found), sorted(p for p in css.PART if css.area(p) == area))
             self.assertEqual(found[0], area)
 
+    def test_round_corners_are_the_same_at_every_size(self):
+        # Large boxes are put together from their corners, which must look as if they were drawn whole.
+        for size in ((40, 30), (41, 90), (300, 120)):
+            for r in (1, 7.5, 9, 15):
+                whole = boxes._mask(*size, r)
+                self.assertEqual(boxes.mask(*size, r).tobytes(), whole.tobytes(), (size, r))
+
     def test_plain_parts(self):
         def problems(text):
             return len(css.Sheet(text, styles.base_sheet()).problems)

@@ -46,9 +46,7 @@ class Planet:
         if usual is None:return None
         if not self.cast or self.cast[0] is not usual:
             im,key=assets.large(name)
-            try:figure=space.Figure(im or usual,key)
-            except (ValueError,ZeroDivisionError):figure=None
-            self.cast=usual,figure
+            self.cast=usual,space.figure_of(im or usual,key)
         return self.cast[1]
 
     def floor_of(self,figure):
@@ -86,7 +84,7 @@ class Planet:
         old=self.sets.get(slot)
         if not old or old[0]!=key:
             im=draw()
-            old=self.sets[slot]=key,im,self.photo(im) if im is not None else None
+            old=self.sets[slot]=key,im,None if im is None else self.sliced(im) if slot in ('mirror','art') else self.photo(im)
         return old
 
     # The set
@@ -141,12 +139,12 @@ class Planet:
             def mirror():
                 size=round(space.WIDE*k),round((space.TALL-space.TOP)*k)
                 return floor.reflection.resize(size,Image.Resampling.BILINEAR) if size!=floor.reflection.size else floor.reflection
-            _,_,photo=self.kept('mirror',(page,who,True),mirror)
-            self.c.create_image(round(cx-space.MIDDLE*k),round(down(space.TOP)),image=photo,anchor='nw')
+            _,_,strips=self.kept('mirror',(page,who,True),mirror)
+            self.stack(strips,round(cx-space.MIDDLE*k),round(down(space.TOP)))
         place=figure.place
         # Only ever made smaller or larger. Nothing is drawn over the art.
-        _,_,photo=self.kept('art',(page,who),lambda:figure.im.resize((max(1,round(place.w*k)),max(1,round(place.h*k))),Image.Resampling.LANCZOS))
-        self.c.create_image(round(cx+(place.x-space.MIDDLE)*k),round(down(place.y)),image=photo,anchor='nw')
+        _,_,strips=self.kept('art',(page,who),lambda:figure.im.resize((max(1,round(place.w*k)),max(1,round(place.h*k))),Image.Resampling.LANCZOS))
+        self.stack(strips,round(cx+(place.x-space.MIDDLE)*k),round(down(place.y)))
 
     def shine(self,cx,down,k,page):
         """The line that reads the agent, from behind them."""

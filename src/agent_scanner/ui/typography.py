@@ -12,6 +12,7 @@ C='Cinzel_700Bold'
 D='CinzelDecorative_900Black'
 S='Saira_600SemiBold'
 T='Saira_500Medium'
+Z='ZenDots_400Regular'
 
 def font(f,size):
     """A bundled font by name, or whatever a style uses in its place."""

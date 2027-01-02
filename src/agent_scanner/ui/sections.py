@@ -2,7 +2,7 @@
 from PIL import Image
 
 from agent_scanner.ui import boxes, css, lettering, theme
-from agent_scanner.ui.typography import font, B, C, D, M, F, S, T
+from agent_scanner.ui.typography import font, B, C, D, M, F, S, T, Z
 
 # What a part's box is made of. Anything else in a look is about its text.
 BACK=('fill','layers')
@@ -10,7 +10,7 @@ BOX=(*BACK,'border-radius','opacity',*('border-'+s for s in css.AROUND))
 # The fonts that cards are drawn with, as (family, bold, italic). Olive Drab writes in Tahoma.
 FACES={F:('Montserrat',True,False),F+'_Italic':('Montserrat',True,True),B:('Barlow Condensed',True,False),B+'_Italic':('Barlow Condensed',True,True),
        M:('DM Mono',False,False),C:('Cinzel',True,False),D:('Cinzel Decorative Black',False,False),
-       S:('Saira SemiBold',False,False),T:('Saira Medium',False,False),
+       S:('Saira SemiBold',False,False),T:('Saira Medium',False,False),Z:('Zen Dots',False,False),
        None:('Tahoma',False,False),'bold':('Tahoma',True,False)}
 # A build always needs its buttons and choices, and a saved picture its credit line.
 KEPT=('.button','.credit','.choice','.card')

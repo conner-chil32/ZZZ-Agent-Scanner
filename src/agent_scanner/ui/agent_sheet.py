@@ -34,6 +34,9 @@ def card(build):
     if build.starry:
         from agent_scanner.ui import planet_build
         return planet_build.stats(build)
+    if build.pegged:
+        from agent_scanner.ui import lineup_build
+        return lineup_build.stats(build)
     rec=build.record
     stats=attributes(rec)
     raw=rec.get('skills') or {}
